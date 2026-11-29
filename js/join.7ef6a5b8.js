@@ -73,6 +73,7 @@
     question: byId('join-question'),   // US-64
     qHead: byId('jq-head'),
     qPicture: byId('jq-picture'),
+    qImg: byId('jq-img'),
     qText: byId('jq-text'),
     qLang: byId('jq-lang'),
     qTimerValue: byId('jq-timer-value'),
@@ -684,7 +685,7 @@
     const bet = q.goal && app.bet ? myBet(app.bet) : null;
     dom.qBet.hidden = !q.goal || !app.bet;
     dom.qBet.textContent = dom.qBet.hidden ? '' : t('jq.yourBet', { amount: ltr(String(bet === null ? 0 : bet)) });
-    dom.qPicture.hidden = !q.hasImage;
+    showPicture(q);
     const arabic = app.q.lang === 'ar' && !!q.textAr;
     dom.qText.textContent = arabic ? q.textAr : q.text;
     dom.qText.dir = arabic ? 'rtl' : 'ltr';
@@ -692,6 +693,37 @@
     dom.qLang.hidden = !q.textAr;
     dom.qLang.textContent = arabic ? 'English' : 'العربية';
     dom.qLang.setAttribute('aria-label', arabic ? t('lang.showEnglish') : t('lang.showArabic'));
+  }
+
+  /**
+   * D-82: the open question's picture. Shown when the host sent its path (image); the "look at the host
+   * screen" note stays for a question whose picture is missing or fails to load. src is only set when it
+   * changes, so a poll that repeats the same question does not load the picture again.
+   */
+  function showPicture(q) {
+    const img = dom.qImg;
+    if (!q.hasImage) {
+      img.hidden = true;
+      img.removeAttribute('src');
+      dom.qPicture.hidden = true;
+      return;
+    }
+    if (!q.image) { // an older host page sent no path
+      img.hidden = true;
+      dom.qPicture.hidden = false;
+      return;
+    }
+    dom.qPicture.hidden = true; // the note shows again only if the picture fails
+    img.onload = function () { img.hidden = false; dom.qPicture.hidden = true; };
+    img.onerror = function () { img.hidden = true; dom.qPicture.hidden = false; };
+    if (img.getAttribute('src') !== q.image) {
+      img.hidden = true;
+      img.src = q.image;
+    } else if (img.complete) { // the same picture again (a poll or a pause): keep what it showed
+      const ok = img.naturalWidth > 0;
+      img.hidden = !ok;
+      dom.qPicture.hidden = ok;
+    }
   }
 
   function onQuestionLang() {

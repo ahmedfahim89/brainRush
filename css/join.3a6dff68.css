@@ -126,6 +126,8 @@
 .jq-head { margin: 0 0 0.5rem; color: var(--gold); font-size: 1.05rem; overflow-wrap: anywhere; }
 .jq-double { display: inline-block; margin-inline-start: 0.4rem; padding: 0 0.4rem; color: var(--bg); font-size: 0.8rem; background: var(--gold); border-radius: var(--radius); }
 .jq-picture { margin: 0 0 0.4rem; }
+.jq-img { display: block; max-width: 100%; max-height: 40vh; margin: 0 auto 0.6rem; object-fit: contain; border-radius: var(--radius); }
+.jq-img[hidden] { display: none; }
 .jq-text { margin: 0 0 0.5rem; font-size: 1.25rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .jq-lang { margin: 0 0 0.6rem; }
 .jq-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0 0 0.7rem; }
