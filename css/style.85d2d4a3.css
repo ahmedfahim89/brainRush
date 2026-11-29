@@ -2158,7 +2158,7 @@ html[dir="rtl"] .bracket-name { text-align: right; }
 .answers-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; margin: 0; padding: 0; overflow-y: auto; scrollbar-gutter: stable; list-style: none; }
 .answer-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) max-content max-content; align-items: baseline; gap: 0.6rem; min-width: 0; padding-inline-end: 0.3rem; }
 .answer-name { justify-self: start; max-width: 100%; overflow: hidden; padding: 0.05rem 0.45rem; font-size: 0.85rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radius); }
-.answer-said { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } /* full text in the tooltip */
+.answer-said { min-width: 0; font-weight: 600; white-space: normal; overflow-wrap: anywhere; } /* wraps: the whole answer stays readable */
 .answer-time { white-space: nowrap; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .answers-hint { margin: 0; }
 /* US-66: the phone helper tags of a row (froze X, frozen by X, hint, x2); a row with tags but no answer yet */
@@ -2167,6 +2167,14 @@ html[dir="rtl"] .bracket-name { text-align: right; }
 .answer-row.is-pending .answer-said { color: var(--muted); font-weight: 400; font-style: italic; }
 .room-player-x2 { flex: none; padding: 0 0.4rem; color: var(--bg); font-size: 0.8rem; font-weight: 800; background: var(--gold); border-radius: var(--radius); }
 .answers-hint[hidden] { display: none; }
+@media (max-width: 640px) {
+  /* narrow phone host screen: name, helper tags and time on the first line, the full answer under them */
+  .answer-row { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content; grid-template-areas: "name tags time" "said said said"; row-gap: 0.1rem; align-items: center; padding-block: 0.2rem; }
+  .answer-row > .answer-name { grid-area: name; }
+  .answer-row > .answer-tags { grid-area: tags; }
+  .answer-row > .answer-time { grid-area: time; }
+  .answer-row > .answer-said { grid-area: said; }
+}
 @media (max-width: 480px) {
   .room-qr { width: 9rem; height: 9rem; }
   .room-code { font-size: 1.6rem; }
