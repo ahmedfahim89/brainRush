@@ -161,7 +161,7 @@ All runs were against `php -S localhost:8007`. The server was stopped afterwards
 
 ## Deviations and decisions
 
-1. **No picture path on phones.** A picture's file name can name the answer (for example a flag's file), which would put the answer in the network response. Phones get `hasImage: true` and show "Look at the host screen for the picture." Showing pictures on phones would need opaque picture URLs, a later change request.
+1. **No picture path on phones.** *(Superseded 2026-11-29 by D-82: phones now get the path and show the picture; the answer-in-file-name risk was accepted.)* A picture's file name can name the answer (for example a flag's file), which would put the answer in the network response. Phones get `hasImage: true` and show "Look at the host screen for the picture." Showing pictures on phones would need opaque picture URLs, a later change request.
 2. **The 3 choices hold the answer text by design** (D-80 g puts the options on the phones). They are in the host's order with no mark of the right one.
 3. **Choice tap fills, it does not send.** The coordinator's brief said "fill and send"; the US-64 AC says the player still taps Send. I followed the AC. Auto-send would be a one-line change.
 4. **Back to the board straight away when the question closes.** I first held a "closed" screen for 2.5 s, but that broke the AC "back to the live board within about 1 s". Now the board's status line says "The question is closed." (or "Too late") for 3 s.

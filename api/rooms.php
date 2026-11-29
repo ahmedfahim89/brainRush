@@ -69,8 +69,10 @@
 // - Replies carry the version stored by their own update (LAST_INSERT_ID(expr), per connection).
 // - Questions (US-64): the host opens a question (a new seq), may update it (pause, resume, reset)
 //   and closes it (timer 0, answer shown, Back). The question payload is
-//   rebuilt from known fields only (room_question()): never the answer, never the picture path (a
-//   picture's file name can name the answer: hasImage only). One answer per contestant per seq, accepted
+//   rebuilt from known fields only (room_question()): never the answer. D-82: the picture is sent as
+//   its path (img/questions/...) so the phone can show it, validated against ROOM_IMAGE_PATTERN; the
+//   file name can name the answer, accepted: a 30-second round leaves no time to read it from the
+//   network traffic, and almost all players are on a phone. One answer per contestant per seq, accepted
 //   only while that seq is open (one atomic INSERT ... SELECT), stamped with server time in ms.
 // - Phone helpers (US-66, D-81; ABC, Swap and ½ are Host control only): ❄ Freeze, 💡 Hint and ×2, each
 //   once per contestant per game (the room_helpers key), only when the room was made with the Admin
@@ -89,6 +91,8 @@
 // - A missing token gives 401, a wrong one 403, an unknown or expired room 404, bad input 400.
 //   A database without the tables or columns (sql/migrate-add-rooms.sql not run) gives 503.
 require_once __DIR__ . '/db.php';
+
+const ROOM_IMAGE_PATTERN = '/^img\/questions\/[a-z0-9][a-z0-9-]*\.(svg|jpg|jpeg|png|webp)$/D'; // as IMAGE_PATH_PATTERN
 
 const ROOM_IDLE_HOURS = 6;
 const ROOM_CODE_LENGTH = 6;
@@ -128,6 +132,18 @@ function rooms_main(): void
         }
         throw $e;
     }
+}
+
+/** D-82: the picture of the open question: a known question-picture path, or null (no picture). */
+function room_question_image($value): ?string
+{
+    if ($value === null) {
+        return null;
+    }
+    if (!is_string($value) || preg_match(ROOM_IMAGE_PATTERN, $value) !== 1) {
+        bad_request('question.image must look like img/questions/flag-japan.svg');
+    }
+    return $value;
 }
 
 function route_room_request(PDO $pdo): void
@@ -813,6 +829,7 @@ function room_question($input, int $now): array
         'text' => question_text($q['text'] ?? null, 'question.text', ROOM_TEXT_MAX, false),
         'textAr' => question_text($q['textAr'] ?? null, 'question.textAr', ROOM_TEXT_MAX, true),
         'hasImage' => state_bool($q['hasImage'] ?? false, 'question.hasImage'),
+        'image' => room_question_image($q['image'] ?? null),
         'timer' => [
             'totalMs' => $total,
             'remainingMs' => $left,

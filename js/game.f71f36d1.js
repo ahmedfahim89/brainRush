@@ -9479,7 +9479,8 @@
 
   /**
    * The open question as the phones may see it: the category, points, the ×2 cell mark and the texts.
-   * Never the answer or the picture's path (its file name can name the answer: hasImage only).
+   * Never the answer. D-82: the picture's path is sent (image) so the phones can show it; its file
+   * name can name the answer, accepted (30-second round, players on phones).
    * US-66: no 3 choices in a Phone buzzer game (ABC, Swap and ½ are Host control only).
    */
   function phoneQuestion(g) {
@@ -9501,6 +9502,7 @@
       text: q.question,
       textAr: hasArabic(q) ? q.question_ar : null,
       hasImage: !!q.image,
+      image: q.image || null,
       timer: phoneTimer(),
     };
   }
@@ -9548,6 +9550,7 @@
       text: q.question,
       textAr: hasArabic(q) ? q.question_ar : null,
       hasImage: !!q.image,
+      image: q.image || null,
       timer: phoneTimer(), // no helpers in Golden Goal (US-66: no hint is sent with it)
     };
   }
