@@ -175,12 +175,14 @@
 .jover-score { flex: none; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 #join-again { margin-top: 0.4rem; }
 #join-ended-screen .btn-home { margin-inline-start: 0.6rem; }
-.btn-home { display: inline-block; margin: 0.4rem 0 0; text-decoration: none; text-align: center; background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+.btn-home { display: inline-block; margin: 0.4rem 0 0; text-decoration: none; text-align: center; color: var(--gold); border-color: var(--gold-dark); font-weight: 600; }
+@media (hover: hover) { .btn-home:hover { background: rgba(245, 197, 24, 0.12); } }
 
 /* ---------- Phone helpers (US-66, D-81) ---------- */
 .jh-box[hidden], .jh-row[hidden], .jh-chip[hidden], .jh-picker[hidden], .jh-hint[hidden], .jh-frozen[hidden], .jh-on[hidden], .jb-score-helpers[hidden] { display: none; }
 .jh-box { margin: 0 0 0.8rem; }
-.jh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; }
+.jh-title { flex: 1 0 100%; margin: 0; font-size: 0.95rem; color: var(--gold); }
+.jh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.8rem 0 0.6rem; }
 .jh-chip {
   display: inline-flex;
   align-items: center;
@@ -211,7 +213,8 @@
 .jh-word { display: inline-block; max-width: 100%; } /* a word stays on one line unless it is wider than the line */
 .jh-frozen { margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; color: var(--bg); font-weight: 800; background: var(--ice); border-radius: var(--radius); overflow-wrap: anywhere; }
 .jb-score-helpers { display: flex; flex: 1 0 100%; gap: 0.25rem; font-size: 0.75rem; font-weight: 800; }
-.jb-score-helper { padding: 0.05rem 0.35rem; background: rgba(255, 255, 255, 0.35); border-radius: 999px; } /* ds-allow-hardcode: as .score-helper on the host */
+.jb-score-helper { padding: 0.05rem 0.35rem; font: inherit; color: inherit; background: rgba(255, 255, 255, 0.35); border: 0; border-radius: 999px; cursor: pointer; } /* ds-allow-hardcode: as .score-helper on the host */
+.jb-score-helper:disabled { cursor: default; }
 .jb-score-helper.is-used { opacity: 0.35; text-decoration: line-through; }
 .jb-score-helper.is-armed { color: var(--bg); background: var(--gold); }
 
