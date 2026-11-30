@@ -965,16 +965,24 @@
   function renderHelpersLeft(hs) {
     const icons = { freeze: FREEZE_ICON, hint: String.fromCodePoint(0x1f4a1), double: TIMES + '2' };
     const keys = ['freeze', 'hint', 'double'];
+    const handlers = { freeze: onFreeze, hint: onHint, double: onDouble };
     const left = keys.filter((k) => hs.left[k]).map((k) => t('jh.' + k));
     let text = left.length ? t('jh.left', { list: left.join(t('list.sep')) }) : t('jh.none');
     if (hs.double === 'armed') text += ' ' + t('jh.armed');
     return h('span', { className: 'jb-score-helpers', title: text }, [h('span', { className: 'visually-hidden', text: text })]
-      .concat(keys.map((k) => h('span', {
-        className: 'jb-score-helper' + (!hs.left[k] && !(k === 'double' && hs.double === 'armed') ? ' is-used' : '') +
-          (k === 'double' && hs.double === 'armed' ? ' is-armed' : ''),
-        text: icons[k],
-        'aria-hidden': 'true',
-      }))));
+      .concat(keys.map((k) => {
+        const used = !hs.left[k] && !(k === 'double' && hs.double === 'armed');
+        // a tap on a helper here works as on its own button (the question card's or the board's)
+        return h('button', {
+          type: 'button',
+          className: 'jb-score-helper' + (used ? ' is-used' : '') + (k === 'double' && hs.double === 'armed' ? ' is-armed' : ''),
+          text: icons[k],
+          title: t('jh.' + k),
+          'aria-label': t('jh.' + k),
+          disabled: !hs.left[k],
+          onclick: handlers[k],
+        });
+      })));
   }
 
   /** Use a helper on the server; true when it was accepted. The new state comes with an immediate poll. */
@@ -1022,10 +1030,9 @@
       app.q.sent === null && !app.q.late && !app.q.locked;
   }
 
-  /** ❄: confirm, then the picker of whom to freeze (a fresh poll brings the newest list). */
+  /** ❄: open the picker of whom to freeze at once, no confirm (a fresh poll brings the newest list). */
   function onFreeze() {
     if (!canUseOnQuestion('freeze')) return;
-    if (!window.confirm(t('jh.askFreeze', { s: ltr(String(freezeSeconds(app.q.data))) }))) return;
     app.hv.msg = null;
     app.hv.picking = true;
     app.hv.pickerKey = null;
