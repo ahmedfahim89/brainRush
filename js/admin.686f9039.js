@@ -82,6 +82,7 @@
     settingBannerEnabled: byId('setting-banner-enabled'),
     settingBannerText: byId('setting-banner-text'),
     settingChristmasTheme: byId('setting-christmas-theme'), // CHRISTMAS (US-55)
+    settingAdminUnslop: byId('setting-admin-unslop'), // Admin redesign toggle (unslop)
     settingChristmasText: byId('setting-christmas-text'), // CHRISTMAS (US-55)
     settingStartHidden: byId('setting-start-hidden'),
     settingHelpersEnabled: byId('setting-helpers-enabled'),
@@ -102,6 +103,8 @@
     settingAdsClient: byId('setting-ads-client'),
     settingAdsSlot: byId('setting-ads-slot'),
     settingsMsg: byId('settings-msg'),
+    togglesForm: byId('toggles-form'), // Feature toggles panel
+    togglesMsg: byId('toggles-msg'),
     pointsForm: byId('points-form'),
     pointNew: byId('point-new'),
     pointsMsg: byId('points-msg'),
@@ -410,6 +413,14 @@
 
   // ---------- Settings (US-18) ----------
 
+  /** unslop: body.unslop switches the Admin page to the new design. The last value is remembered on this
+      device so the page opens in the right design before the settings arrive. */
+  function applyAdminDesign(on) {
+    document.body.classList.toggle('unslop', on);
+    try { localStorage.setItem('admin_unslop', on ? '1' : '0'); } catch (e) { /* storage blocked: no early apply */ }
+  }
+  try { document.body.classList.toggle('unslop', localStorage.getItem('admin_unslop') === '1'); } catch (e) { /* see above */ }
+
   function fillSettings(settings) {
     state.settings = settings;
     dom.settingCategories.value = settings.categories_per_game === null ? '' : String(settings.categories_per_game);
@@ -426,6 +437,8 @@
     dom.settingAdsEnabled.checked = settings.ads_enabled === 1; // a missing row means off
     // CHRISTMAS (US-55): a missing row means off / empty greeting
     dom.settingChristmasTheme.checked = settings.christmas_theme === 1;
+    dom.settingAdminUnslop.checked = settings.admin_unslop === 1; // unslop: a missing row means the old UI
+    applyAdminDesign(settings.admin_unslop === 1);
     dom.settingChristmasText.value = typeof settings.christmas_banner_text === 'string' ? settings.christmas_banner_text : '';
     dom.settingAdsClient.value = typeof settings.ads_client === 'string' ? settings.ads_client : '';
     dom.settingAdsSlot.value = typeof settings.ads_slot === 'string' ? settings.ads_slot : '';
@@ -540,10 +553,6 @@
     if (!bannerText) bannerError = 'Banner text is required.';
     // Array.from counts characters like the server does (an emoji is one, not two)
     else if (Array.from(bannerText).length > BANNER_MAX) bannerError = 'Banner text must be at most ' + BANNER_MAX + ' characters.';
-    // CHRISTMAS (US-55): the greeting may be empty (the game then shows its built-in one)
-    const christmasText = dom.settingChristmasText.value.trim();
-    const christmasError = Array.from(christmasText).length > BANNER_MAX
-      ? 'Christmas greeting must be at most ' + BANNER_MAX + ' characters.' : '';
     const adsEnabled = dom.settingAdsEnabled.checked;
     const adsClient = dom.settingAdsClient.value.trim();
     const adsSlot = dom.settingAdsSlot.value.trim();
@@ -551,7 +560,7 @@
     if (!ADS_CLIENT_PATTERN.test(adsClient)) adsError = 'The publisher ID must look like ca-pub-1234567890123456.';
     else if (!ADS_SLOT_PATTERN.test(adsSlot)) adsError = 'The ad unit slot ID must be digits only.';
     else if (adsEnabled && (!adsClient || !adsSlot)) adsError = 'To show ads, enter the publisher ID and the ad unit slot ID.';
-    const errors = [perGame.error, timer.error, bannerError, christmasError /* CHRISTMAS */, adsError].filter(Boolean);
+    const errors = [perGame.error, timer.error, bannerError, adsError].filter(Boolean);
     if (errors.length) {
       showError(dom.settingsMsg, errors.join('\n'));
       return;
@@ -573,11 +582,35 @@
         ads_enabled: adsEnabled ? 1 : 0,
         ads_client: adsClient,
         ads_slot: adsSlot,
-        christmas_theme: dom.settingChristmasTheme.checked ? 1 : 0, // CHRISTMAS (US-55)
-        christmas_banner_text: christmasText, // CHRISTMAS (US-55)
       });
       fillSettings(saved);
       showSuccess(dom.settingsMsg, 'Settings saved.');
+    });
+  }
+
+  /** Feature toggles panel: saves only the Admin design and Christmas theme settings. */
+  function onTogglesSubmit(event) {
+    event.preventDefault();
+    clearMessage(dom.togglesMsg);
+    // CHRISTMAS (US-55): the greeting may be empty (the game then shows its built-in one)
+    const christmasText = dom.settingChristmasText.value.trim();
+    if (Array.from(christmasText).length > BANNER_MAX) {
+      showError(dom.togglesMsg, 'Christmas greeting must be at most ' + BANNER_MAX + ' characters.');
+      return;
+    }
+    const submit = dom.togglesForm.querySelector('button[type="submit"]');
+    runAction(dom.togglesMsg, [submit], async () => {
+      const saved = await api('settings.php', 'PUT', {
+        admin_unslop: dom.settingAdminUnslop.checked ? 1 : 0,
+        christmas_theme: dom.settingChristmasTheme.checked ? 1 : 0, // CHRISTMAS (US-55)
+        christmas_banner_text: christmasText, // CHRISTMAS (US-55)
+      });
+      state.settings = saved;
+      dom.settingAdminUnslop.checked = saved.admin_unslop === 1;
+      applyAdminDesign(saved.admin_unslop === 1);
+      dom.settingChristmasTheme.checked = saved.christmas_theme === 1;
+      dom.settingChristmasText.value = saved.christmas_banner_text;
+      showSuccess(dom.togglesMsg, 'Feature toggles saved.');
     });
   }
 
@@ -1695,6 +1728,7 @@
 
   function bindEvents() {
     dom.settingsForm.addEventListener('submit', onSettingsSubmit);
+    dom.togglesForm.addEventListener('submit', onTogglesSubmit);
     dom.pointsForm.addEventListener('submit', onPointSubmit);
     dom.tournamentPointsForm.addEventListener('submit', onTournamentPointsSubmit); // US-61
     dom.botAccuracyForm.addEventListener('submit', onBotAccuracySubmit); // US-63

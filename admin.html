@@ -8,7 +8,7 @@
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.85d2d4a3.css">
+  <link rel="stylesheet" href="css/style.72bcc49d.css">
 </head>
 <body class="admin">
   <header class="page-header">
@@ -23,11 +23,24 @@
     <button type="button" id="auth-retry" class="btn btn-small btn-primary">Log in</button>
   </div>
 
+  <div class="admin-shell">
+  <!-- Section links: a sticky column on wide screens, a scrolling strip on narrow ones -->
+  <nav class="admin-nav" aria-label="Admin sections">
+    <a href="#logs-panel">Game logs</a>
+    <a href="#settings-panel">Game settings</a>
+    <a href="#toggles-panel">Feature toggles</a>
+    <a href="#points-panel">Point values</a>
+    <a href="#categories-panel">Categories</a>
+    <a href="#questions-panel">Questions</a>
+    <a href="#reports-panel">Reports</a>
+    <a href="#streaks-panel">Streak leaderboard</a>
+    <a href="#speed-runs-panel">Speed leaderboard</a>
+  </nav>
   <main class="admin-grid">
     <!-- Game logs: read-only view of the .log/.txt files in the logs folder -->
     <section class="panel panel-wide" id="logs-panel" aria-labelledby="logs-title">
       <h2 id="logs-title">Game logs</h2>
-      <p class="hint">The files in the <code>logs</code> folder, newest first. Click a file name to view its content.</p>
+      <p class="hint"><span class="copy-old">The files in the <code>logs</code> folder, newest first. Click a file name to view its content.</span><span class="copy-new">Files in the <code>logs</code> folder, newest first. Click a name to view it</span></p>
       <div class="actions">
         <button type="button" id="logs-reload" class="btn btn-small">Reload</button>
       </div>
@@ -66,7 +79,7 @@
               <input id="setting-start-hidden" name="start_game_hidden" type="checkbox">
               Maintenance mode: hide the Start Game button
             </label>
-            <p class="hint">When on, players see a "back within 24 hours" popup instead of the game.</p>
+            <p class="hint"><span class="copy-old">When on, players see a "back within 24 hours" popup instead of the game.</span><span class="copy-new">Players see a "back within 24 hours" popup instead of the game</span></p>
           </div>
           <!-- "New questions" banner on the game setup screen -->
           <div class="setting-cell">
@@ -78,23 +91,12 @@
             <input id="setting-banner-text" name="banner_text" class="wide-input" type="text" maxlength="150" required aria-describedby="setting-banner-hint">
             <p id="setting-banner-hint" class="hint">For example: New questions added in Egyptians category &mdash; try it now!</p>
           </div>
-          <!-- CHRISTMAS (US-55, D-66): seasonal theme on the game page; remove after Christmas -->
-          <div class="setting-cell">
-            <label class="check-label" for="setting-christmas-theme">
-              <input id="setting-christmas-theme" name="christmas_theme" type="checkbox">
-              Christmas theme on the game page
-            </label>
-            <label for="setting-christmas-text">Christmas greeting</label>
-            <input id="setting-christmas-text" name="christmas_banner_text" class="wide-input" type="text" maxlength="150" aria-describedby="setting-christmas-hint">
-            <p id="setting-christmas-hint" class="hint">Shown in a strip on the game's setup screen while the theme is on. Leave empty for the built-in greeting (Merry Christmas from Mokh Rush!, in English or Arabic).</p>
-          </div>
-          <!-- /CHRISTMAS -->
           <div class="setting-cell">
             <label class="check-label" for="setting-helpers-enabled">
               <input id="setting-helpers-enabled" name="helpers_enabled" type="checkbox">
               Game helpers: 3 choices, Swap and Skip
             </label>
-            <p class="hint">When off, the helper buttons are hidden for new games. A game already in progress keeps its helpers.</p>
+            <p class="hint"><span class="copy-old">When off, the helper buttons are hidden for new games. A game already in progress keeps its helpers.</span><span class="copy-new">When off, new games hide the helper buttons. A game in progress keeps its helpers</span></p>
           </div>
           <!-- Phone buzzer (US-64, owner 2026-11-27): helpers in Phone buzzer games; off by default -->
           <div class="setting-cell">
@@ -102,15 +104,15 @@
               <input id="setting-phone-helpers" name="phone_helpers_enabled" type="checkbox">
               Helpers in Phone buzzer mode
             </label>
-            <p class="hint">Off by default: in a Phone buzzer game everyone answers at once, and a helper used after an answer came in can throw that answer away. When on (and Game helpers is on), Phone buzzer games show the 3 choices, Swap and Skip buttons. Host control and Tournament are not affected.</p>
+            <p class="hint"><span class="copy-old">Off by default: in a Phone buzzer game everyone answers at once, and a helper used after an answer came in can throw that answer away. When on (and Game helpers is on), Phone buzzer games show the 3 choices, Swap and Skip buttons. Host control and Tournament are not affected.</span><span class="copy-new">Off by default, because everyone answers at once and a helper used after an answer came in can throw it away. When on (with Game helpers on), Phone buzzer games show 3 choices, Swap and Skip. Host control and Tournament are not affected</span></p>
           </div>
           <!-- Final round (US-44, D-48), shown as "Golden Goal" (D-50): a tiebreaker before the results (D-51) -->
           <div class="setting-cell">
             <label class="check-label" for="setting-final-round">
               <input id="setting-final-round" name="final_round_enabled" type="checkbox">
-              <span>Golden Goal <span aria-hidden="true">&#9917;</span>: a tiebreaker question with bets, offered only when players are tied for first</span>
+              <span class="copy-old"><span>Golden Goal <span aria-hidden="true">&#9917;</span>: a tiebreaker question with bets, offered only when players are tied for first</span></span><span class="copy-new"><span>Golden Goal: a tiebreaker question with bets when players tie for first</span></span>
             </label>
-            <p class="hint">When on, and 2 or more players are tied for first when a new game ends, End Game asks "It's a tie! Golden Goal?" ("Go for goal" or "Skip to results"). Everyone bets from 0 up to their score or the largest point value, whichever is higher. Rounds repeat while the tie lasts. With no tie, the results show as usual.</p>
+            <p class="hint"><span class="copy-old">When on, and 2 or more players are tied for first when a new game ends, End Game asks "It's a tie! Golden Goal?" ("Go for goal" or "Skip to results"). Everyone bets from 0 up to their score or the largest point value, whichever is higher. Rounds repeat while the tie lasts. With no tie, the results show as usual.</span><span class="copy-new">When 2 or more players tie for first as a new game ends, End Game asks "It's a tie! Golden Goal?" ("Go for goal" or "Skip to results"). Each player bets 0 up to their score or the largest point value, whichever is higher. Rounds repeat while the tie lasts</span></p>
           </div>
           <!-- Daily Challenge (US-43, D-74): shows or hides the Daily Challenge button on the game page -->
           <div class="setting-cell">
@@ -118,7 +120,7 @@
               <input id="setting-daily" name="daily_enabled" type="checkbox">
               Daily Challenge
             </label>
-            <p class="hint">When on, a "Daily Challenge" button shows on the game page: the same 3 questions for everyone each day (UTC). When off, the button is hidden; a challenge a player already started on their device can still be finished.</p>
+            <p class="hint"><span class="copy-old">When on, a "Daily Challenge" button shows on the game page: the same 3 questions for everyone each day (UTC). When off, the button is hidden; a challenge a player already started on their device can still be finished.</span><span class="copy-new">Shows a "Daily Challenge" button on the game page: the same 3 questions for everyone each day (UTC). When off, a challenge already started on a device can still be finished</span></p>
           </div>
           <!-- Daily Crossword (US-58, D-72): shows or hides the crossword button on the game page -->
           <div class="setting-cell">
@@ -126,7 +128,7 @@
               <input id="setting-crossword" name="crossword_enabled" type="checkbox">
               Daily Crossword
             </label>
-            <p class="hint">When on, a "Daily Crossword" button shows next to the Daily Challenge button: one small crossword a day for everyone, built from text questions at enabled point values. Run sql/migrate-add-daily-crossword.sql first.</p>
+            <p class="hint"><span class="copy-old">When on, a "Daily Crossword" button shows next to the Daily Challenge button: one small crossword a day for everyone, built from text questions at enabled point values. Run sql/migrate-add-daily-crossword.sql first.</span><span class="copy-new">Shows a "Daily Crossword" button next to Daily Challenge: one small crossword a day, built from text questions at enabled point values. Run <code>sql/migrate-add-daily-crossword.sql</code> first</span></p>
           </div>
           <!-- Speed Round (US-59, D-73): shows or hides the Speed Round button on the game page -->
           <div class="setting-cell">
@@ -134,7 +136,7 @@
               <input id="setting-speed" name="speed_enabled" type="checkbox">
               Speed Round
             </label>
-            <p class="hint">When on, a "Speed Round" button shows next to the Daily Challenge button: a solo race against one clock, where fast correct answers earn extra time. The personal best is kept on each device; a run with 1 or more correct answers goes on the shared Speed leaderboard under the name the player enters (see the Speed leaderboard panel below).</p>
+            <p class="hint"><span class="copy-old">When on, a "Speed Round" button shows next to the Daily Challenge button: a solo race against one clock, where fast correct answers earn extra time. The personal best is kept on each device; a run with 1 or more correct answers goes on the shared Speed leaderboard under the name the player enters (see the Speed leaderboard panel below).</span><span class="copy-new">Shows a "Speed Round" button next to Daily Challenge: a solo race against one clock where fast correct answers add time. Each device keeps its personal best. Runs with 1 or more correct answers go on the Speed leaderboard below</span></p>
           </div>
           <!-- Ads (D-41): Google AdSense banner on the Streak leaderboard screen -->
           <div class="setting-cell">
@@ -146,7 +148,7 @@
             <input id="setting-ads-client" name="ads_client" class="id-input" type="text" maxlength="30" placeholder="ca-pub-1234567890123456" autocomplete="off" spellcheck="false">
             <label for="setting-ads-slot">Ad unit slot ID</label>
             <input id="setting-ads-slot" name="ads_slot" type="text" maxlength="20" inputmode="numeric" placeholder="1234567890" autocomplete="off" spellcheck="false" aria-describedby="setting-ads-hint">
-            <p id="setting-ads-hint" class="hint">From AdSense: Account &gt; Account information (publisher ID) and Ads &gt; By ad unit &gt; Display ads (slot ID). On this computer (localhost) ads run in test mode.</p>
+            <p id="setting-ads-hint" class="hint"><span class="copy-old">From AdSense: Account &gt; Account information (publisher ID) and Ads &gt; By ad unit &gt; Display ads (slot ID). On this computer (localhost) ads run in test mode.</span><span class="copy-new">From AdSense: Account &gt; Account information (publisher ID) and Ads &gt; By ad unit &gt; Display ads (slot ID). On localhost ads run in test mode</span></p>
           </div>
         </div>
         <div class="actions">
@@ -154,6 +156,38 @@
         </div>
       </form>
       <p id="settings-msg" class="msg" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- Feature toggles: on/off switches saved on their own (Save feature toggles sends only these) -->
+    <section class="panel panel-wide" id="toggles-panel" aria-labelledby="toggles-title">
+      <h2 id="toggles-title">Feature toggles</h2>
+      <form id="toggles-form" class="stack" novalidate>
+        <div class="settings-grid">
+          <!-- Admin page redesign (unslop, 2026-12-01): on = new Admin UI, off = the old one -->
+          <div class="setting-cell">
+            <label class="check-label" for="setting-admin-unslop">
+              <input id="setting-admin-unslop" name="admin_unslop" type="checkbox">
+              New Admin page design
+            </label>
+            <p class="hint">Switches this Admin page between the new design and the old one. It does not change the game.</p>
+          </div>
+          <!-- CHRISTMAS (US-55, D-66): seasonal theme on the game page; remove after Christmas -->
+          <div class="setting-cell">
+            <label class="check-label" for="setting-christmas-theme">
+              <input id="setting-christmas-theme" name="christmas_theme" type="checkbox">
+              Christmas theme on the game page
+            </label>
+            <label for="setting-christmas-text">Christmas greeting</label>
+            <input id="setting-christmas-text" name="christmas_banner_text" class="wide-input" type="text" maxlength="150" aria-describedby="setting-christmas-hint">
+            <p id="setting-christmas-hint" class="hint"><span class="copy-old">Shown in a strip on the game's setup screen while the theme is on. Leave empty for the built-in greeting (Merry Christmas from Mokh Rush!, in English or Arabic).</span><span class="copy-new">Shown in a strip on the setup screen while the theme is on. Leave empty for the built-in greeting (Merry Christmas from Mokh Rush!) in English or Arabic</span></p>
+          </div>
+          <!-- /CHRISTMAS -->
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Save feature toggles</button>
+        </div>
+      </form>
+      <p id="toggles-msg" class="msg" role="status" aria-live="polite" hidden></p>
     </section>
 
     <!-- Point values (US-19): full width under Game settings; the list and the tournament board side by side -->
@@ -167,7 +201,7 @@
             <button type="submit" class="btn btn-primary">Add</button>
           </form>
           <p id="points-msg" class="msg" role="status" aria-live="polite" hidden></p>
-          <p class="hint">Disable a value to hide it from the board without deleting its questions; enable it to bring it back.</p>
+          <p class="hint"><span class="copy-old">Disable a value to hide it from the board without deleting its questions; enable it to bring it back.</span><span class="copy-new">Disabling a value hides it from the board and keeps its questions</span></p>
           <ul id="points-list" class="item-list"></ul>
         </div>
         <div class="points-side">
@@ -176,7 +210,7 @@
             <fieldset id="setting-tournament-points" class="setting-group" aria-describedby="setting-tournament-hint">
               <legend>Tournament board: point values</legend>
               <div id="setting-tournament-list" class="setting-checks"></div>
-              <p id="setting-tournament-hint" class="hint">Each tournament match uses the ticked point values as its board rows. A disabled point value is left out while it is disabled. With none ticked (or none of the ticked ones enabled), a match uses the 3 lowest enabled values.</p>
+              <p id="setting-tournament-hint" class="hint"><span class="copy-old">Each tournament match uses the ticked point values as its board rows. A disabled point value is left out while it is disabled. With none ticked (or none of the ticked ones enabled), a match uses the 3 lowest enabled values.</span><span class="copy-new">Each tournament match uses the ticked values as its board rows, skipping disabled ones. With none usable, a match uses the 3 lowest enabled values</span></p>
               <div class="actions">
                 <button type="submit" class="btn btn-primary">Save tournament board</button>
               </div>
@@ -193,7 +227,7 @@
               </div>
               <input id="setting-bot-accuracy" class="range-input" type="range" min="0" max="100" step="10" value="30" aria-describedby="setting-bot-accuracy-hint">
               <p id="setting-bot-accuracy-hint" class="hint">Out of 10 answers: 3 right, 4 wrong, 3 I don't know.</p>
-              <p class="hint">The bot uses it on every board and Golden Goal question, and for its Golden Goal bet. It applies to matches started after the save.</p>
+              <p class="hint"><span class="copy-old">The bot uses it on every board and Golden Goal question, and for its Golden Goal bet. It applies to matches started after the save.</span><span class="copy-new">Used on every board and Golden Goal question and for the bot's Golden Goal bet. Applies to matches started after saving</span></p>
               <div class="actions">
                 <button type="submit" class="btn btn-primary">Save bot accuracy</button>
               </div>
@@ -214,7 +248,7 @@
         <input id="category-new-ar" type="text" maxlength="100" placeholder="Arabic name (optional)" dir="rtl" lang="ar" autocomplete="off" aria-describedby="category-ar-hint">
         <button type="submit" class="btn btn-primary">Add</button>
       </form>
-      <p id="category-ar-hint" class="hint">The Arabic name is shown in the game when its interface is Arabic. Without one, the game shows the English name.</p>
+      <p id="category-ar-hint" class="hint"><span class="copy-old">The Arabic name is shown in the game when its interface is Arabic. Without one, the game shows the English name.</span><span class="copy-new">Shown when the game is in Arabic. Without one, the game shows the English name</span></p>
       <p id="categories-msg" class="msg" role="status" aria-live="polite" hidden></p>
       <p id="categories-summary" class="hint"></p>
       <div class="table-wrap">
@@ -230,7 +264,7 @@
     <!-- Questions (US-21) -->
     <section class="panel panel-wide" id="questions-panel" aria-labelledby="questions-title">
       <h2 id="questions-title">Questions</h2>
-      <p class="hint">A category can have several questions per point value. Every new game draws one of them at random for each board cell.</p>
+      <p class="hint"><span class="copy-old">A category can have several questions per point value. Every new game draws one of them at random for each board cell.</span><span class="copy-new">A category can hold several questions per point value. Each new game picks one at random for every board cell</span></p>
 
       <form id="question-form" class="question-form" novalidate>
         <h3 id="question-form-title">Add question</h3>
@@ -259,7 +293,7 @@
             <input id="question-wrong-2" type="text" maxlength="255" autocomplete="off" aria-describedby="question-wrong-hint">
           </div>
         </div>
-        <p id="question-wrong-hint" class="hint">Shown with the answer by the "3 choices" helper. Fill in both or neither; they must differ from each other and from the answer. A question with an Arabic version needs the Arabic wrong options below too. Leave them empty and the helper is greyed out on this question.</p>
+        <p id="question-wrong-hint" class="hint"><span class="copy-old">Shown with the answer by the "3 choices" helper. Fill in both or neither; they must differ from each other and from the answer. A question with an Arabic version needs the Arabic wrong options below too. Leave them empty and the helper is greyed out on this question.</span><span class="copy-new">Used by the "3 choices" helper. Fill both or neither, each different from the other and from the answer. A question with an Arabic version also needs the Arabic wrong options. Left empty, the helper is greyed out for this question</span></p>
         <label for="question-text-ar">Arabic question (optional)</label>
         <textarea id="question-text-ar" rows="3" maxlength="5000" dir="rtl" lang="ar"></textarea>
         <label for="question-answer-ar">Arabic answer (optional, required if the Arabic question is filled)</label>
@@ -278,10 +312,10 @@
         <div class="image-field">
           <div class="image-field-input">
             <input id="question-image" type="text" maxlength="255" placeholder="img/questions/flag-japan.svg" spellcheck="false" autocomplete="off" aria-describedby="question-image-hint">
-            <p id="question-image-hint" class="hint">A file in the project's <code>img/questions/</code> folder: lowercase letters, digits and hyphens, ending in .svg, .jpg, .jpeg, .png or .webp. The picture is shown above the question text.</p>
+            <p id="question-image-hint" class="hint"><span class="copy-old">A file in the project's <code>img/questions/</code> folder: lowercase letters, digits and hyphens, ending in .svg, .jpg, .jpeg, .png or .webp. The picture is shown above the question text.</span><span class="copy-new">A file in <code>img/questions/</code>: lowercase letters, digits and hyphens, ending in .svg, .jpg, .jpeg, .png or .webp. Shown above the question text</span></p>
             <label for="question-image-credit">Image credit (optional)</label>
             <input id="question-image-credit" type="text" maxlength="255" placeholder="Jane Doe / CC BY-SA 4.0" autocomplete="off" aria-describedby="question-image-credit-hint">
-            <p id="question-image-credit-hint" class="hint">Photo author and licence, shown in small text under the picture as "Photo: ...". Leave empty for no caption.</p>
+            <p id="question-image-credit-hint" class="hint"><span class="copy-old">Photo author and licence, shown in small text under the picture as "Photo: ...". Leave empty for no caption.</span><span class="copy-new">Author and licence, shown under the picture as "Photo: ...". Leave empty for no caption</span></p>
           </div>
           <img id="question-image-preview" class="image-preview" alt="Preview of the question picture" hidden>
         </div>
@@ -325,7 +359,7 @@
     <!-- Reports (US-42, D-45): open question reports from the game, grouped by question -->
     <section class="panel panel-wide" id="reports-panel" aria-labelledby="reports-title">
       <h2 id="reports-title">Reports <span id="reports-count" class="hint"></span></h2>
-      <p class="hint">Problems players reported from the game, grouped by question, the most reported first. Fix the question with <strong>Edit question</strong>, then <strong>Resolve</strong> its reports; <strong>Dismiss</strong> junk. Both keep the reports in the database but take them off this list. A report holds only the reason, the note and the time.</p>
+      <p class="hint"><span class="copy-old">Problems players reported from the game, grouped by question, the most reported first. Fix the question with <strong>Edit question</strong>, then <strong>Resolve</strong> its reports; <strong>Dismiss</strong> junk. Both keep the reports in the database but take them off this list. A report holds only the reason, the note and the time.</span><span class="copy-new">Player reports grouped by question, most reported first. Fix the question with <strong>Edit question</strong>, then <strong>Resolve</strong> its reports, or <strong>Dismiss</strong> junk. Both keep the reports in the database and take them off this list. A report holds only the reason, the note and the time</span></p>
       <div class="actions">
         <button type="button" id="reports-reload" class="btn btn-small">Reload</button>
       </div>
@@ -343,7 +377,7 @@
     <!-- Streak leaderboard (US-34): every saved run, so junk or offensive names can be removed -->
     <section class="panel panel-wide" id="streaks-panel" aria-labelledby="streaks-title">
       <h2 id="streaks-title">Streak leaderboard</h2>
-      <p class="hint">Every saved Streak Challenge run, newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</p>
+      <p class="hint"><span class="copy-old">Every saved Streak Challenge run, newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</span><span class="copy-new">Every saved Streak Challenge run, newest first. The game shows each challenger's best run (names are not case-sensitive). Delete a run to take it off the leaderboard</span></p>
       <div class="actions">
         <button type="button" id="streaks-reload" class="btn btn-small">Reload</button>
       </div>
@@ -361,7 +395,7 @@
     <!-- Speed leaderboard (US-60, D-76): every saved Speed Round run, so junk or offensive names can be removed -->
     <section class="panel panel-wide" id="speed-runs-panel" aria-labelledby="speed-runs-title">
       <h2 id="speed-runs-title">Speed leaderboard</h2>
-      <p class="hint">Every saved Speed Round run (1 or more correct answers), newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</p>
+      <p class="hint"><span class="copy-old">Every saved Speed Round run (1 or more correct answers), newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</span><span class="copy-new">Every saved Speed Round run with 1 or more correct answers, newest first. The game shows each challenger's best run (names are not case-sensitive). Delete a run to take it off the leaderboard</span></p>
       <div class="actions">
         <button type="button" id="speed-runs-reload" class="btn btn-small">Reload</button>
       </div>
@@ -377,7 +411,8 @@
     </section>
 
   </main>
+  </div>
 
-  <script src="js/admin.cc30aa42.js"></script>
+  <script src="js/admin.686f9039.js"></script>
 </body>
 </html>
