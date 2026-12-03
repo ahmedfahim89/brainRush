@@ -23,15 +23,26 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://brainrush.integration.ninja/#organization",
+        "name": "Mokh Rush",
+        "url": "https://brainrush.integration.ninja/",
+        "logo": "https://brainrush.integration.ninja/img/mokh-logo-512.png",
+        "sameAs": ["https://www.instagram.com/ahmedfahim89/"],
+        "email": "ahmedfahim89@gmail.com",
+        "contactPoint": { "@type": "ContactPoint", "contactType": "customer support", "email": "ahmedfahim89@gmail.com", "url": "https://brainrush.integration.ninja/contact.html" }
+      },
+      {
         "@type": "WebSite",
         "name": "Mokh Rush",
-        "url": "https://brainrush.integration.ninja/"
+        "url": "https://brainrush.integration.ninja/",
+        "publisher": { "@id": "https://brainrush.integration.ninja/#organization" }
       },
       {
         "@type": "WebApplication",
         "name": "Mokh Rush",
         "url": "https://brainrush.integration.ninja/",
-        "description": "Free Jeopardy-style trivia quiz game for parties, classrooms and family nights. Players or teams pick questions from a board of categories and point values on one shared screen. Questions in English and Arabic, with a solo Sudden Death streak mode and a top-10 leaderboard.",
+        "description": "Free trivia quiz game for parties, classrooms and family nights. Players or teams pick questions from a board of categories and point values on one shared screen, or play a knockout tournament. Questions in English and Arabic. Solo modes: the Streak Challenge, the Speed Round, the Daily Challenge and the Daily Crossword, with shared leaderboards.",
         "image": "https://brainrush.integration.ninja/img/mokh-logo-512.png",
         "applicationCategory": "GameApplication",
         "genre": ["Trivia", "Quiz", "Party game"],
@@ -43,6 +54,8 @@
     ]
   }
   </script>
+  <!-- A plain-text summary of the site for AI agents -->
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">

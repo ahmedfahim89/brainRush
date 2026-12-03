@@ -1,7 +1,9 @@
 # Mokh Rush (D-42). The game pages may be indexed; the JSON API may not.
 # admin.html is not blocked here: it carries <meta name="robots" content="noindex">,
 # which search engines can only see if they are allowed to fetch the page.
+# Content Signals (contentsignals.org): search and AI answers may use the pages; model training may not.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow: /api/
 
 Sitemap: https://brainrush.integration.ninja/sitemap.xml

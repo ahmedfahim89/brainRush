@@ -97,3 +97,11 @@ Options -Indexes
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+
+# --- AI agents: point them at llms.txt (RFC 8288 Link header) on the home page ---
+# "/" resolves to index.html through DirectoryIndex, so this FilesMatch covers both.
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+  </FilesMatch>
+</IfModule>
