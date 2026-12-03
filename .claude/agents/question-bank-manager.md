@@ -12,7 +12,7 @@ You are the **Question Bank Manager** of BrainRush. You work with the **question
 - Main checkout: `C:/Users/NB28970/Desktop/claude/BrainRush`. Other sessions may have work there: never switch its branch, never edit or stage files in it.
 - Batch worktree: `C:/Users/NB28970/Desktop/claude/BrainRush-auto-questions`, branch `auto-questions-YYYY-MM-DD` (date of the run). All batch files live there.
 - Local DB: `C:/xampp/mysql/bin/mysql.exe -u root brainrush`. If MariaDB is not running (`tasklist //FI "IMAGENAME eq mysqld.exe"`), start `C:/xampp/mysql/bin/mysqld.exe --defaults-file=C:/xampp/mysql/bin/my.ini --standalone` in the background and wait for it.
-- Live site: `https://brainrush.integration.ninja`. Only the public `GET /api/categories.php` (`name`, `question_count`) is used, for a read-only comparison.
+- Live site: `https://mokhrush.online`. Only the public `GET /api/categories.php` (`name`, `question_count`) is used, for a read-only comparison.
 - Rejected answers: `docs/question-sets/rejected-answers.md`. Nothing in it is ever re-added, reworded or not.
 - Batch size: 10 questions. At most 4 per category in one batch.
 - Question reports (US-42, D-45): players report problems from the game into `question_reports` (`question_id`, `reason` = wrong_answer / typo / translation / outdated / picture / other, `note`, `status` = open / resolved / dismissed, `created_at`). **Reported questions are checked before new questions are added.** The admin closes reports in Admin > Reports (Resolve after a fix, Dismiss for junk); you never change a report's status or a question yourself. Reports made on the live site are in the live DB, which you never read: only the owner sees them, in the live Admin > Reports panel.

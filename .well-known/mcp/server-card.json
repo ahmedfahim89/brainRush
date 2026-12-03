@@ -3,16 +3,16 @@
   "title": "Mokh Rush Trivia",
   "version": "1.0.0",
   "description": "Mokh Rush trivia in a multiple-choice card: tap an answer, see right or wrong, keep score. No sign-in.",
-  "websiteUrl": "https://brainrush.integration.ninja/",
+  "websiteUrl": "https://mokhrush.online/",
   "icons": [
-    { "src": "https://brainrush.integration.ninja/img/mokh-icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] }
+    { "src": "https://mokhrush.online/img/mokh-icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] }
   ],
   "protocolVersion": "2025-06-18",
   "supportedProtocolVersions": ["2025-11-25", "2025-06-18", "2025-03-26"],
   "serverInfo": { "name": "brainrush-trivia", "title": "Mokh Rush Trivia", "version": "1.0.0" },
-  "transport": { "type": "streamable-http", "endpoint": "https://brainrush.integration.ninja/api/mcp.php" },
+  "transport": { "type": "streamable-http", "endpoint": "https://mokhrush.online/api/mcp.php" },
   "remotes": [
-    { "type": "streamable-http", "url": "https://brainrush.integration.ninja/api/mcp.php" }
+    { "type": "streamable-http", "url": "https://mokhrush.online/api/mcp.php" }
   ],
   "capabilities": {
     "tools": { "listChanged": false },

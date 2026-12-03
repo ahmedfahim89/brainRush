@@ -15,7 +15,7 @@
 const QUESTIONS_INCLUDE_ONLY = true; // questions.php: define its functions, handle no request
 require_once __DIR__ . '/questions.php';
 
-const MCP_SITE = 'https://brainrush.integration.ninja'; // where the card loads its script and pictures
+const MCP_SITE = 'https://mokhrush.online'; // where the card loads its script and pictures
 const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const MCP_DEFAULT_PROTOCOL = '2025-06-18';
 const MCP_CARD_URI = 'ui://brainrush/trivia-card';

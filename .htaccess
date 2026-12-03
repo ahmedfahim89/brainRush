@@ -21,6 +21,16 @@ Options -Indexes
   RewriteCond %{HTTP:Authorization} .
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+  # --- Old domain: everything moves to mokhrush.online, same path and query (D-83) ---
+  # api/ gets 307 so a POST stays a POST (a 301 turns it into a GET). The Search Console
+  # file google<hex>.html stays on the old host so its property stays verified for Change of Address.
+  RewriteCond %{HTTP_HOST} ^brainrush\.integration\.ninja(:[0-9]+)?$ [NC]
+  RewriteCond %{REQUEST_URI} !/google[0-9a-f]+\.html$
+  RewriteRule ^api/ https://mokhrush.online%{REQUEST_URI} [R=307,L]
+  RewriteCond %{HTTP_HOST} ^brainrush\.integration\.ninja(:[0-9]+)?$ [NC]
+  RewriteCond %{REQUEST_URI} !/google[0-9a-f]+\.html$
+  RewriteRule ^ https://mokhrush.online%{REQUEST_URI} [R=301,L]
+
   # --- Force HTTPS, except on this computer (localhost / 127.0.0.1 / ::1) ---
   # X-Forwarded-Proto only *skips* the redirect (TLS ended at a proxy/CDN); it never grants access.
   RewriteCond %{HTTPS} !=on
