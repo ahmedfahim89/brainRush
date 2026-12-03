@@ -1,6 +1,6 @@
 {
   "packageId": "ninja.integration.brainrush",
-  "host": "brainrush.integration.ninja",
+  "host": "mokhrush.online",
   "name": "Mokh Rush",
   "launcherName": "Mokh Rush",
   "display": "standalone",
@@ -13,18 +13,18 @@
   "backgroundColor": "#0B1026",
   "enableNotifications": false,
   "startUrl": "/?source=twa",
-  "iconUrl": "https://brainrush.integration.ninja/img/mokh-icon-512.png",
-  "maskableIconUrl": "https://brainrush.integration.ninja/img/mokh-icon-maskable-512.png",
+  "iconUrl": "https://mokhrush.online/img/mokh-icon-512.png",
+  "maskableIconUrl": "https://mokhrush.online/img/mokh-icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "C:\\Users\\NB28970\\keys\\brainrush-upload.keystore",
     "alias": "brainrush-upload"
   },
-  "appVersionName": "1",
-  "appVersionCode": 1,
+  "appVersionName": "2",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://brainrush.integration.ninja/manifest.webmanifest",
+  "webManifestUrl": "https://mokhrush.online/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://brainrush.integration.ninja/",
+  "fullScopeUrl": "https://mokhrush.online/",
   "minSdkVersion": 24,
   "orientation": "default",
   "fingerprints": [
@@ -48,5 +48,5 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "1"
+  "appVersion": "2"
 }

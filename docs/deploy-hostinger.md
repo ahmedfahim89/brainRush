@@ -274,15 +274,15 @@ The database content and `api/config.php` belong to the live site. A redeploy on
 
 The code ships with ads **off**, so you can deploy it before AdSense approves the site. There is no database change.
 
-1. **Deploy the code** (section 8, step 3). With File Manager/FTP, upload `api/settings.php`, `index.html`, `admin.html`, `privacy.html` (new), `terms.html`, `how-to-play.html`, `llms.txt`, `.htaccess`, the new site icon files `img/logo.svg`, `img/favicon-32.png` and `img/apple-touch-icon.png`, and the new hashed `js/game.*.js`, `js/admin.*.js` and `css/style.*.css`, then delete the old js/css files they replace. Check that `https://brainrush.integration.ninja/privacy.html` opens.
-2. **Apply for AdSense** at adsense.google.com. Under **Sites**, add the **root domain `integration.ninja`**: AdSense lists root domains, and it covers `brainrush.integration.ninja`.
-3. **Create ads.txt on the root domain.** Google reads it from `https://integration.ninja/ads.txt`, not from the BrainRush folder.
-   1. Find your publisher ID: AdSense → **Account → Settings → Account information** (`pub-` and 16 digits), or **Sites → integration.ninja → ads.txt snippet**, which shows the whole line.
+1. **Deploy the code** (section 8, step 3). With File Manager/FTP, upload `api/settings.php`, `index.html`, `admin.html`, `privacy.html` (new), `terms.html`, `how-to-play.html`, `llms.txt`, `.htaccess`, the new site icon files `img/logo.svg`, `img/favicon-32.png` and `img/apple-touch-icon.png`, and the new hashed `js/game.*.js`, `js/admin.*.js` and `css/style.*.css`, then delete the old js/css files they replace. Check that `https://mokhrush.online/privacy.html` opens.
+2. **Apply for AdSense** at adsense.google.com. Under **Sites**, add **`mokhrush.online`**. Since the move of section 14 the game is on its own root domain (before it, the site was the root domain `integration.ninja` of `brainrush.integration.ninja`).
+3. **Create ads.txt in the game's own folder.** Google reads it from `https://mokhrush.online/ads.txt`.
+   1. Find your publisher ID: AdSense → **Account → Settings → Account information** (`pub-` and 16 digits), or **Sites → mokhrush.online → ads.txt snippet**, which shows the whole line.
    2. Create a plain-text file named exactly `ads.txt` with this one line, using your own ID: `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`. Use `pub-…` here, not `ca-pub-…`. `f08c47fec0942fa0` is Google's fixed ID, the same for everyone.
-   3. In hPanel, open **File Manager** for the **`integration.ninja`** website (not the `brainrush` subdomain) and put `ads.txt` in its `public_html/` folder.
-   4. Open `https://integration.ninja/ads.txt` in a private window. It must show the line as plain text (status 200), with at most one redirect. If it shows an old copy or 404, purge the CDN cache (section 6).
+   3. In hPanel, open **File Manager** for the **`mokhrush.online`** website and put `ads.txt` in its `public_html/` folder, next to `index.html`. It is not in git, so a Git deploy leaves it alone.
+   4. Open `https://mokhrush.online/ads.txt` in a private window. It must show the line as plain text (status 200), with at most one redirect. If it shows an old copy or 404, purge the CDN cache (section 6).
    5. AdSense → **Sites** shows the ads.txt status. It can take a few days to change to **Authorized**.
-4. **Consent messages:** AdSense → **Privacy & messaging** → create and publish the **European regulations** message (EEA/UK/Switzerland) and the **US state regulations** message. Enter `https://brainrush.integration.ninja/privacy.html` as the privacy policy URL. The AdSense script shows these messages itself; there is no code for them.
+4. **Consent messages:** AdSense → **Privacy & messaging** → create and publish the **European regulations** message (EEA/UK/Switzerland) and the **US state regulations** message. Enter `https://mokhrush.online/privacy.html` as the privacy policy URL. The AdSense script shows these messages itself; there is no code for them.
 5. **After approval:** AdSense → **Ads → By ad unit → Display ads** → **Responsive** → create it, then copy the number from `data-ad-slot="…"`.
 6. **Turn ads on:** Admin → **Game settings** → enter the publisher ID (`ca-pub-…`) and the slot ID, tick **Show ads**, and save. Open **Streak leaderboard** from the setup screen (or finish a Streak Challenge run): the banner shows under the buttons. That is also when a first-time European visitor sees the consent message. A new ad unit can take up to an hour to show real ads; until then the area may stay blank.
 7. **Optional, later: H5 Games Ads** (interstitial and rewarded ads, for example between questions). This needs a separate approval. With an approved AdSense account, apply with Google's H5 Games Ads form (adsense.google.com/start/h5-beta/). The loader already defines `adBreak`/`adConfig`, so only the placements need code.
@@ -291,12 +291,12 @@ To turn ads off, untick **Show ads**. Maintenance mode also hides them.
 
 ## 10. Search engines and link previews (US-39, D-42)
 
-1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html`, `llms.txt`, the new `robots.txt`, `sitemap.xml` and `img/og-image.png`, and the new hashed `css/style.*.css` (delete the old one). Check that `https://brainrush.integration.ninja/robots.txt` and `/sitemap.xml` open.
+1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html`, `llms.txt`, the new `robots.txt`, `sitemap.xml` and `img/og-image.png`, and the new hashed `css/style.*.css` (delete the old one). Check that `https://mokhrush.online/robots.txt` and `/sitemap.xml` open.
 2. **Google Search Console** (search.google.com/search-console, same Google account as AdSense):
-   1. **Add property** → **URL prefix** → `https://brainrush.integration.ninja/`.
+   1. **Add property** → **URL prefix** → `https://mokhrush.online/`.
    2. Verify with **HTML file**: download Google's `google….html` file and upload it unchanged into the BrainRush folder in File Manager (next to `index.html`), then click **Verify**. **Keep the file there**: deleting it un-verifies the site. A Git deploy does not remove it, because it is not in the repository.
    3. **Sitemaps** → enter `sitemap.xml` → **Submit**. The status should become **Success**.
-   4. **URL inspection** → paste `https://brainrush.integration.ninja/` → **Request indexing**. Do the same for `/how-to-play.html`.
+   4. **URL inspection** → paste `https://mokhrush.online/` → **Request indexing**. Do the same for `/how-to-play.html`.
    5. Google needs days to a few weeks to index a new site. **Performance** then shows which searches find BrainRush.
 3. **Optional checks:**
    - Structured data: search.google.com/test/rich-results with the game URL. It should find the `WebSite` and `WebApplication` items with no errors.
@@ -315,27 +315,27 @@ The Android app is a Trusted Web Activity: it opens this site full screen in Chr
    - `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html` (it shares the stylesheet), `sitemap.xml`, and the new hashed `js/game.*.js`, `js/app.*.js` (new: app mode, loaded by the game, guide, Terms and Privacy pages) and `css/style.*.css`; then delete the old js/css files they replace.
 2. **Purge the Hostinger CDN cache** (section 6), so the new `sw.js`, `manifest.webmanifest` and `assetlinks.json` are served instead of a missing or old copy.
 3. **Checks** in Chrome on a computer:
-   - `https://brainrush.integration.ninja/manifest.webmanifest` opens. DevTools (F12) → **Application → Manifest** shows no errors and all three icons, including the maskable one.
+   - `https://mokhrush.online/manifest.webmanifest` opens. DevTools (F12) → **Application → Manifest** shows no errors and all three icons, including the maskable one.
    - **Application → Service workers** shows `sw.js` as activated. Tick **Offline** there and reload: the "You're offline" page shows. Untick it again.
-   - `https://brainrush.integration.ninja/.well-known/assetlinks.json` opens with status 200 as JSON. With Git deployment, `/android/` returns 403 once the app project exists.
-   - `https://brainrush.integration.ninja/?source=twa` in a new tab: the Admin link is hidden, the Streak leaderboard shows no ad, and How to play / Terms / Privacy open in the same tab. A normal tab without `?source=twa` is unchanged.
+   - `https://mokhrush.online/.well-known/assetlinks.json` opens with status 200 as JSON. With Git deployment, `/android/` returns 403 once the app project exists.
+   - `https://mokhrush.online/?source=twa` in a new tab: the Admin link is hidden, the Streak leaderboard shows no ad, and How to play / Terms / Privacy open in the same tab. A normal tab without `?source=twa` is unchanged.
 4. **Signing fingerprint in `assetlinks.json` (before the app is tested).** Since 2026-10-26 the file in the repository holds the upload key's fingerprint (also listed in `android/README.md`), so steps 1 and 2 are done; step 3 is still open. Chrome only opens the app without a URL bar when the file lists the SHA-256 fingerprint of the key that signed the app.
    1. When the Android project is created, Bubblewrap creates the upload key (outside the repository) and prints its SHA-256 fingerprint (`AB:CD:…`, 32 pairs). `bubblewrap fingerprint generateAssetLinks` writes a ready `assetlinks.json` with it. `keytool -list -v -keystore <keystore file>` also shows it.
    2. Replace the placeholder with that fingerprint, merge it through a pull request, deploy, and **purge the CDN** again.
    3. After the first upload to Play Console, copy the **App signing key certificate** SHA-256 (Play Console → your app → **App integrity** → **App signing**) into `sha256_cert_fingerprints` as a second entry. Apps installed from Google Play are signed with that key, so without it they show a URL bar. Deploy and **purge the CDN** again.
-   4. Check the live file in a private window (status 200, the right fingerprints), then with Google's checker: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://brainrush.integration.ninja&relation=delegate_permission/common.handle_all_urls` must list the package `ninja.integration.brainrush`.
+   4. Check the live file in a private window (status 200, the right fingerprints), then with Google's checker: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://mokhrush.online&relation=delegate_permission/common.handle_all_urls` must list the package `ninja.integration.brainrush`.
    Fingerprints are public and safe to commit. The keystore and its passwords are not: keep them outside the repository and back them up.
 5. **Later changes.** A changed `offline.html` needs a new `CACHE` version in `sw.js` (for example `brainrush-offline-v2`), or phones keep showing the old copy. A changed icon needs a new file name, like the question pictures.
 
 ## 12. About and Contact pages (US-41, D-44)
 
 1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload the new `about.html` and `contact.html`, the changed `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `sitemap.xml` and `llms.txt`, and the new hashed `css/style.*.css` (delete the old one). No database change.
-2. Check that `https://brainrush.integration.ninja/about.html` and `/contact.html` open, and that the footer links work on the game's setup screen and on the guide.
+2. Check that `https://mokhrush.online/about.html` and `/contact.html` open, and that the footer links work on the game's setup screen and on the guide.
 3. In Google Search Console, **Sitemaps** → open `sitemap.xml` → it is read again on its own; to speed it up, use **URL inspection** → **Request indexing** for the two new pages.
 
 ## 13. Integration Quiz (hidden team page)
 
-`integration-quiz.html` is a Sudden Death quiz with its own questions and its own leaderboard, for the team. It is not in `sitemap.xml` or `llms.txt`, nothing links to it, and it has `noindex`: share the link `https://brainrush.integration.ninja/integration-quiz.html` yourself. Do not submit it in Search Console.
+`integration-quiz.html` is a Sudden Death quiz with its own questions and its own leaderboard, for the team. It is not in `sitemap.xml` or `llms.txt`, nothing links to it, and it has `noindex`: share the link `https://mokhrush.online/integration-quiz.html` yourself. Do not submit it in Search Console.
 
 1. **Back up** the database (section 8, step 2).
 2. **Create the tables, BEFORE the code.** In phpMyAdmin, select your database, open **Import**, choose **`sql/migrate-add-integration-quiz.sql`** and click **Import** (or **Go**). Expected result: a green success message and two new, empty tables: `integration_questions` (`id`, `question`, `answer`, `wrong_1`, `wrong_2`, `enabled`, `created_at`) and `integration_scores` (`id`, `name`, `streak`, `created_at`). Safe to import again. Deployed without them, the page opens but **Start the quiz** shows "The Integration Quiz is not set up on this server yet."
@@ -343,6 +343,37 @@ The Android app is a Trusted Web Activity: it opens this site full screen in Chr
 4. **Load the questions.** Copy `sql/add-integration-quiz-questions.example.sql` on your computer, replace its two placeholder rows with your questions (the file explains the format: question, answer and two wrong choices per row), and import your copy the same way as step 2. `INSERT IGNORE` skips a question text that is already there, so you can add rows to the same file and import it again. There is no Admin tab for these questions: to change or remove one, edit it in phpMyAdmin (`integration_questions` → **Browse**), or set `enabled` to `0` to keep it out of the quiz.
 5. **Smoke check:** open the page, enter a challenger name, answer one question right and one wrong, and check that **See results** shows the run on the **Integration Quiz leaderboard** (This week and All time). Open the public game: its **Streak leaderboard** does not show that name. `https://your-domain.example/api/integration-quiz.php?period=bogus` must answer 400.
 6. **Remove a junk name** from the quiz leaderboard: as admin, `DELETE https://your-domain.example/api/integration-quiz.php?id=<id>` (the ids come from `GET …/api/integration-quiz.php?all=1`, also admin only; both ask for the admin login), or delete the row in phpMyAdmin (`integration_scores` → **Browse** → **Delete**). Admin's **Streak leaderboard** panel lists the public runs only.
+
+## 14. Moving to mokhrush.online (D-83)
+
+On 2026-12-04 the game moved from `brainrush.integration.ninja` to its own domain, `mokhrush.online`. The database is copied into a new database for the new site. The old domain then sends every URL to the same path on the new one: 301 for pages, 307 for `api/`, so a POST stays a POST. The rule is in `.htaccess` and only matches the old host name, so the new site runs the same file unchanged. Do the steps in this order. The new site must work **before** the old one starts redirecting, and the old database must stop getting writes **before** the final copy, so no game, score or report is lost.
+
+**A. Prepare mokhrush.online (the old site keeps running)**
+1. hPanel → mokhrush.online: PHP 8.x and SSL (section 1). SSL is already active.
+2. Delete the redirect page that is in its `public_html` now (`index.html` and anything else there; File Manager). Git deploy only works into an empty folder.
+3. Create the new database and user (section 2). Do **not** import `schema-hosted.sql`: the copy in step B brings the tables.
+4. Git deploy `main` into it (section 4, option A).
+5. Create `api/config.php` (section 5) with the **new** database name, user and password. Copy `admin_user` and `admin_password_hash` from the old site's `api/config.php` (File Manager → open it there), so the admin login stays the same. Never paste the file into a chat.
+6. Optional: copy the old site's `logs/` folder to the new site (File Manager: compress, download, upload, extract). Admin's Game logs reads those files; they are not in git.
+
+**B. Cut over (about 5 minutes; do it at a quiet time)**
+1. Old site → **Advanced → Git → Deploy**. From now on, every visit to the old domain lands on mokhrush.online, and the old database gets no more writes.
+2. phpMyAdmin of the **old** database → **Export** → **Custom** → tick **Add DROP TABLE / VIEW / PROCEDURE / FUNCTION / EVENT / TRIGGER statement** → **Go**. You get one `.sql` file.
+3. phpMyAdmin of the **new** database → select it → **Import** → that file → **Go**. Expected: a green message and the same tables as the old database (Structure tab: compare the row counts of `questions`, `streaks`, `speed_scores`).
+4. Purge the CDN cache of **both** sites (section 6).
+
+**C. Check**
+1. `https://mokhrush.online/` loads, the board shows questions, Admin asks for the login and the login works.
+2. `https://brainrush.integration.ninja/how-to-play.html?x=1` ends on `https://mokhrush.online/how-to-play.html?x=1`. In a private window, `curl -sI https://brainrush.integration.ninja/api/categories.php` shows `307` with `location: https://mokhrush.online/api/categories.php`.
+3. `https://mokhrush.online/sql/schema.sql` and `/api/config.php` are blocked (403/404), and `/.well-known/assetlinks.json` opens as JSON.
+
+**D. After the move**
+- **Search Console:** add a property for `https://mokhrush.online/` and verify it (Google gives a new file or meta tag for it). Then open the **old** property → **Settings → Change of address** → pick the new one. The old property must stay verified. Its `google….html` file stays reachable on the old host, because the redirect rule skips it. Submit `https://mokhrush.online/sitemap.xml` in the new property.
+- **AdSense:** add `mokhrush.online` under **Sites**, put `ads.txt` in the new site's `public_html` (section 9, step 3), and change the privacy policy URL in the consent messages to `https://mokhrush.online/privacy.html`.
+- **Android app:** build a new version (versionCode 2, which now opens mokhrush.online) with Bubblewrap and upload it (section 11). The package name `ninja.integration.brainrush` and the signing key stay the same, so `.well-known/assetlinks.json` works on the new domain unchanged. Check it with Google's checker using `source.web.site=https://mokhrush.online`. An installed old version follows the redirect, but shows a Chrome address bar until it is updated.
+- **Claude connector:** the connector URL is now `https://mokhrush.online/api/mcp.php` (`docs/claude-connector.md`). Existing connectors keep working through the 307, but re-add them with the new URL.
+- **What does not move:** what each browser keeps for itself (localStorage: a running game, streak name and hearts, Daily and Crossword progress). It belongs to the old domain, and browsers do not share it with another domain. Players start fresh there once. Everything in the database moves.
+- Keep the old domain and its hosting for at least a year, so old links and Google keep finding the game.
 
 ## Troubleshooting
 

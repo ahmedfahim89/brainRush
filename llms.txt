@@ -24,13 +24,13 @@ This file lists no questions or answers, on purpose.
 
 ## Play
 
-- [Play Mokh Rush](https://brainrush.integration.ninja/): set up players or teams, pick categories and start a game
-- [How to play](https://brainrush.integration.ninja/how-to-play.html): player guide covering setup, the board, answering, scoring, helpers, ending the game, the Golden Goal tiebreaker, Tournament mode, the Streak Challenge, the Daily Challenge, the Daily Crossword and the Speed Round
+- [Play Mokh Rush](https://mokhrush.online/): set up players or teams, pick categories and start a game
+- [How to play](https://mokhrush.online/how-to-play.html): player guide covering setup, the board, answering, scoring, helpers, ending the game, the Golden Goal tiebreaker, Tournament mode, the Streak Challenge, the Daily Challenge, the Daily Crossword and the Speed Round
 
 ## Optional
 
-- [Categories](https://brainrush.integration.ninja/api/categories.php): JSON list of the current categories and how many questions each has
-- [About](https://brainrush.integration.ninja/about.html): what Mokh Rush is, who makes it and how the questions are made
-- [Contact](https://brainrush.integration.ninja/contact.html): email for corrections, ideas and data requests
-- [Terms of Service](https://brainrush.integration.ninja/terms.html): rules for using the site
-- [Privacy Policy](https://brainrush.integration.ninja/privacy.html): what the game saves, and how the Google AdSense ads on the Streak leaderboard screen use cookies
+- [Categories](https://mokhrush.online/api/categories.php): JSON list of the current categories and how many questions each has
+- [About](https://mokhrush.online/about.html): what Mokh Rush is, who makes it and how the questions are made
+- [Contact](https://mokhrush.online/contact.html): email for corrections, ideas and data requests
+- [Terms of Service](https://mokhrush.online/terms.html): rules for using the site
+- [Privacy Policy](https://mokhrush.online/privacy.html): what the game saves, and how the Google AdSense ads on the Streak leaderboard screen use cookies

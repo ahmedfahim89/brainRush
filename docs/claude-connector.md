@@ -6,7 +6,7 @@ It complements the Claude Code mod (`ahmedfahim89/brainrush-trivia-claude-mod`),
 
 ## Add it to Claude
 
-Connector URL: `https://brainrush.integration.ninja/api/mcp.php` (no sign-in). Use one of the two ways below, not both, or Claude gets the same tools twice. Menu names follow Anthropic's [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).
+Connector URL: `https://mokhrush.online/api/mcp.php` (no sign-in). Use one of the two ways below, not both, or Claude gets the same tools twice. Menu names follow Anthropic's [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted).
 
 **Option A: install the plugin.** The mod repository bundles this connector (`.mcp.json`), so the plugin brings the card to Chat and Cowork and the band to Claude Code:
 
@@ -70,8 +70,8 @@ curl -s -X POST http://localhost:8000/api/mcp.php -H "Content-Type: application/
 
 On the live site, after a deploy:
 
-1. The same `curl` against `https://brainrush.integration.ninja/api/mcp.php`.
-2. `curl -sI https://brainrush.integration.ninja/mcp/ext-apps-1.7.5.js` shows `Access-Control-Allow-Origin: *`.
+1. The same `curl` against `https://mokhrush.online/api/mcp.php`.
+2. `curl -sI https://mokhrush.online/mcp/ext-apps-1.7.5.js` shows `Access-Control-Allow-Origin: *`.
 3. In Claude: add the connector, ask for Mokh Rush trivia, **Allow**, and play a few questions (one with a picture), in light and dark mode, then in Cowork.
 
 ## Limits

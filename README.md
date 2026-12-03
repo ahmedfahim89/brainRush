@@ -108,7 +108,7 @@ The Android app (US-40, D-43) is a Trusted Web Activity: a thin wrapper, kept in
 
 `integration-quiz.html` is a team quiz on software integration and APIs. It plays like Sudden Death (the Streak Challenge): one player, 3 choices, the timer, and one wrong answer or time's up ends the run. Its questions (`integration_questions`) and its leaderboard (`integration_scores`, This week and All time) are its own, apart from the public question bank and the public Streak leaderboard. The page is English only and has no topics or pictures.
 
-- **URL:** `http://localhost:8000/integration-quiz.html` (live: `https://brainrush.integration.ninja/integration-quiz.html`). It is hidden: `noindex`, not in `sitemap.xml` or `llms.txt`, and not linked from any page. Share the link yourself.
+- **URL:** `http://localhost:8000/integration-quiz.html` (live: `https://mokhrush.online/integration-quiz.html`). It is hidden: `noindex`, not in `sitemap.xml` or `llms.txt`, and not linked from any page. Share the link yourself.
 - **Tables:** run `sql/migrate-add-integration-quiz.sql` once (`mysql -u root brainrush < sql/migrate-add-integration-quiz.sql`; hosted: phpMyAdmin → Import, see `docs/deploy-hostinger.md`, section 13). New installs get both tables from `sql/schema.sql`.
 - **Questions, by SQL file only (there is no Admin tab):** copy `sql/add-integration-quiz-questions.example.sql`, replace its two placeholder rows with your questions (question, answer, two wrong choices), and import the copy the same way. `INSERT IGNORE` skips a question text that is already in the table, so the file can be imported again after adding rows. Change or remove a question in phpMyAdmin, or set its `enabled` to `0`. A run draws the enabled questions in random order and ends with the full streak once all of them were asked.
 - **Junk leaderboard names:** as admin, `GET api/integration-quiz.php?all=1` lists every run with its id and `DELETE api/integration-quiz.php?id=<id>` removes one (both need the admin login, like `api/streaks.php`); or delete the row in phpMyAdmin (`integration_scores`).
@@ -116,7 +116,7 @@ The Android app (US-40, D-43) is a Trusted Web Activity: a thin wrapper, kept in
 
 ## Claude connector (trivia card)
 
-`api/mcp.php` is a connector for Claude (Chat and Cowork, on the web, desktop and mobile): add `https://brainrush.integration.ninja/api/mcp.php` as a custom connector, ask Claude for Mokh Rush trivia, and a multiple-choice card opens in the conversation (`mcp/trivia-card.html`, questions from the Streak Challenge draw). The tool Claude calls returns no questions or answers; the card loads them itself. The same URL works in ChatGPT as a custom MCP server. Setup, how it works and how to test it: [`docs/claude-connector.md`](docs/claude-connector.md).
+`api/mcp.php` is a connector for Claude (Chat and Cowork, on the web, desktop and mobile): add `https://mokhrush.online/api/mcp.php` as a custom connector, ask Claude for Mokh Rush trivia, and a multiple-choice card opens in the conversation (`mcp/trivia-card.html`, questions from the Streak Challenge draw). The tool Claude calls returns no questions or answers; the card loads them itself. The same URL works in ChatGPT as a custom MCP server. Setup, how it works and how to test it: [`docs/claude-connector.md`](docs/claude-connector.md).
 
 ## Security
 

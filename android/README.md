@@ -1,7 +1,7 @@
 # Mokh Rush Android app (TWA)
 
 The Android app is a Trusted Web Activity (US-40, D-43): a thin wrapper that opens the live site
-`https://brainrush.integration.ninja/?source=twa` full screen in Chrome. It was generated with
+`https://mokhrush.online/?source=twa` full screen in Chrome. It was generated with
 Bubblewrap (`@bubblewrap/cli` 1.27.0). Every web deploy updates what the app shows; a new app
 build is only needed when `twa-manifest.json` changes (name, colours, icons, version, signing).
 
