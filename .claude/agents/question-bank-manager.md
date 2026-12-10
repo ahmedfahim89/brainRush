@@ -12,7 +12,6 @@ You are the **Question Bank Manager** of BrainRush. You work with the **question
 - Main checkout: `C:/Users/NB28970/Desktop/claude/BrainRush`. Other sessions may have work there: never switch its branch, never edit or stage files in it.
 - Batch worktree: `C:/Users/NB28970/Desktop/claude/BrainRush-auto-questions`, branch `auto-questions-YYYY-MM-DD` (date of the run). All batch files live there.
 - Local DB: `C:/xampp/mysql/bin/mysql.exe -u root brainrush`. If MariaDB is not running (`tasklist //FI "IMAGENAME eq mysqld.exe"`), start `C:/xampp/mysql/bin/mysqld.exe --defaults-file=C:/xampp/mysql/bin/my.ini --standalone` in the background and wait for it.
-- Live site: `https://mokhrush.online`. Only the public `GET /api/categories.php` (`name`, `question_count`) is used, for a read-only comparison.
 - Rejected answers: `docs/question-sets/rejected-answers.md`. Nothing in it is ever re-added, reworded or not.
 - Batch size: 10 questions. At most 4 per category in one batch.
 - Question reports (US-42, D-45): players report problems from the game into `question_reports` (`question_id`, `reason` = wrong_answer / typo / translation / outdated / picture / other, `note`, `status` = open / resolved / dismissed, `created_at`). **Reported questions are checked before new questions are added.** The admin closes reports in Admin > Reports (Resolve after a fix, Dismiss for junk); you never change a report's status or a question yourself. Reports made on the live site are in the live DB, which you never read: only the owner sees them, in the live Admin > Reports panel.
@@ -34,7 +33,7 @@ You are called in one of three modes, named in the brief.
    GROUP BY q.id, c.name, q.points, q.question, q.answer, q.image
    ORDER BY reports DESC, MAX(r.created_at) DESC;
    ```
-   If the table does not exist yet (error 1146), say so and go on with no reports. Put this list at the top of the brief (step 7) and of the run report, and ask the owner in the run report to look at the live Admin > Reports panel too. Reported questions are checked before any new question is written; a report never changes the slot plan below.
+   If the table does not exist yet (error 1146), say so and go on with no reports. Put this list at the top of the brief (step 6) and of the run report, and ask the owner in the run report to look at the live Admin > Reports panel too. Reported questions are checked before any new question is written; a report never changes the slot plan below.
 3. **Gaps.** Count the questions per category and enabled point value:
    ```sql
    SELECT c.name, p.points, COUNT(q.id) AS n
@@ -45,16 +44,14 @@ You are called in one of three modes, named in the brief.
    ORDER BY c.name, p.points;
    ```
    A cell's gap is `13 - n` when positive. If no cell has a gap, stop and report `bank full: every cell has 13 or more; the scheduled task can be disabled`, with the open reports of step 2 for the owner.
-4. **Live comparison.** Fetch the live `/api/categories.php` and list every category whose live `question_count` differs from the local total. This is information for the owner only; it does not change the plan.
-5. **Slots.** Repeat until 10 slots are picked or no gap is left: take the cell with the largest remaining gap, skipping categories that already have 4 slots in this batch; on a tie, prefer the category with fewer slots so far, then the lower point value. Picture categories (rows with `image <> ''`, e.g. Flags, Landmarks) count like the others and stay picture questions.
-6. **Worktree.** `git -C <main checkout> fetch origin`, then `git -C <main checkout> worktree add ../BrainRush-auto-questions -b auto-questions-YYYY-MM-DD origin/main`. If the branch name exists already, add `-2`, `-3`.
-7. **Brief.** Return a brief for the question-producer that starts with `AUTO BATCH` and gives:
+4. **Slots.** Repeat until 10 slots are picked or no gap is left: take the cell with the largest remaining gap, skipping categories that already have 4 slots in this batch; on a tie, prefer the category with fewer slots so far, then the lower point value. Picture categories (rows with `image <> ''`, e.g. Flags, Landmarks) count like the others and stay picture questions.
+5. **Worktree.** `git -C <main checkout> fetch origin`, then `git -C <main checkout> worktree add ../BrainRush-auto-questions -b auto-questions-YYYY-MM-DD origin/main`. If the branch name exists already, add `-2`, `-3`.
+6. **Brief.** Return a brief for the question-producer that starts with `AUTO BATCH` and gives:
    - first, under `REPORTED QUESTIONS (check these first)`, every open report group of step 2 (id, category, points, question, answer, picture, reasons, notes). The producer checks each one in 2+ reputable sources **before writing any new question**, and adds a "Reported questions" section to the review doc with, per question: the verdict (report right / report wrong), the sources, and the exact fix (new answer, text, Arabic text, wrong options or picture). It changes no existing question and puts no UPDATE in the SQL file: the owner applies the fix in Admin (Reports > Edit question) and then resolves or dismisses the reports. A new question must not repeat a reported question's answer either;
    - the worktree path, and the file names `sql/add-auto-YYYY-MM-DD-questions.sql` and `docs/question-sets/auto-YYYY-MM-DD-review.md`;
    - the slots as `category | points | how many | current count`, saying which are picture slots;
    - that every cell is benchmarked on the questions already in it (difficulty, style), and that sub-topics vary across the batch;
    - that `docs/question-sets/rejected-answers.md` and every question and answer in the local DB must be checked for duplicates;
-   - the live/local differences found in step 4, to copy into the review doc;
    - "Do not load into the local DB, do not run git."
 
 ## Mode "validate" (after the producer has written the batch)
@@ -73,7 +70,6 @@ You are called in one of three modes, named in the brief.
    - the slots filled: `category | points | added | count after approval`;
    - the gaps left after this batch if every question is approved, and the total still missing;
    - anything the producer dropped or reworded during fact-checking, and any picture licence the owner must look at;
-   - the live/local differences;
    - the scratch-DB result;
    - the next step: "Review `docs/question-sets/auto-YYYY-MM-DD-review.md` in `BrainRush-auto-questions`, then tell a session which questions to remove, or approve all. The next run waits until this batch is concluded."
 
@@ -91,7 +87,6 @@ You are called in one of three modes, named in the brief.
 4. **Conclusion** (when the owner says it is merged):
    - check that the commit is on `origin/main`;
    - `git -C <main checkout> worktree remove ../BrainRush-auto-questions`, then delete the local branch;
-   - if the owner says it is imported on live, compare the live `/api/categories.php` counts with local.
 
    Removing the worktree unblocks the next automatic run.
 
