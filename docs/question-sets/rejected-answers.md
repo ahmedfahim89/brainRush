@@ -53,6 +53,7 @@ How to read the tables:
 | A cyborg | 400 | Being that is part human and part machine ("cybernetic organism") | 2026-11-11 | auto-2026-11-11-2-review.md |
 | The Mitchells vs. the Machines | 600 | 2021 animated film where the AI assistant PAL turns home robots on humans (owner asked for an easier question) | 2026-11-24 | auto-2026-11-24-review.md |
 | Sperm whales (Project CETI) | 400 | Ocean animals whose click patterns (codas) Project CETI decodes with AI (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
+| Mo Gawdat | 600 | Egyptian former chief business officer of Google X who wrote "Scary Smart" (2021) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-2-review.md |
 
 Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and only the ones above are still named. The owner's ai-2 feedback also rules out whole types: film robots, product feature names, viral incidents, model or version trivia and country-policy news.
 
@@ -401,6 +402,8 @@ Notes: Metropolis and Chadwick Boseman are stated in movies-2-review.md as owner
 | Mathematics (Rhind Papyrus) | 600 | Subject of the Rhind Papyrus | 2026-10-21 | science-2-review.md (inferred) |
 | Polar bear | 600 | Animal that is black under its fur | 2026-10-21 | science-2-review.md |
 | Smallpox | 600 | First human disease wiped out | 2026-10-21 | science-2-review.md |
+| Graphene | 600 | One-atom-thick carbon sheet isolated with sticky tape in Manchester (2004), 2010 Nobel Prize in Physics (replaced by the owner) | 2026-12-10 | auto-2026-12-10-2-review.md |
+| Artemis | 600 | NASA's back-to-the-Moon programme named after Apollo's twin sister, uncrewed test flight November 2022 (replacement for Graphene, replaced again by the owner) | 2026-12-10 | auto-2026-12-10-2-review.md |
 
 Notes: the AI 600 Geoffrey Hinton question in the general review doc was kept by the owner. Only the Science 500 version is listed here. Unknown: the owner removed 9 Science suggestions on 2026-10-19 (300-600), and none of them is still named in the docs.
 
@@ -461,3 +464,4 @@ Notes: Gutenberg and Ada Lovelace were removed twice: the seed questions (points
 | Johannes Gutenberg | 300 | Mainz goldsmith, movable metal type around 1450, the Bible that carries his name (also in Technology) | 2026-11-11 | auto-2026-11-11-2-review.md |
 | Valentina Tereshkova | 500 | Factory worker and amateur parachutist, first woman in space (June 1963), 48 orbits | 2026-11-11 | auto-2026-11-11-2-review.md |
 | Banksy | 500 | Anonymous English street artist, "Girl with Balloon" shredded itself at a London auction in 2018 | 2026-11-16 | auto-2026-11-16-4-review.md |
+| Tim Berners-Lee | 500 | Computer scientist who invented the World Wide Web at CERN (1989), "This is for everyone" at London 2012 (replaced by the owner; also listed under Technology) | 2026-12-10 | auto-2026-12-10-2-review.md |
