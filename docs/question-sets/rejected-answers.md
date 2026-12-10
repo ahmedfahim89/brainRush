@@ -147,6 +147,7 @@ Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and o
 | Oggy | 400 | Lazy blue cat whose life is ruined by three cockroaches in "Oggy and the Cockroaches" (1998 French cartoon) | 2026-11-12 | auto-2026-11-12-review.md |
 | A fox (Nick Wilde) | 500 | What kind of animal Judy Hopps's con-artist partner Nick Wilde is in "Zootopia" (2016) | 2026-11-12 | auto-2026-11-12-review.md |
 | Jake (Adventure Time) | 400 | Finn's magical stretchy dog best friend and adoptive brother in "Adventure Time" (2010, Cartoon Network) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
+| Appa | 600 | Aang's giant flying sky bison in "Avatar: The Last Airbender" (2005, Nickelodeon) (owner asked to replace it) | 2026-12-10 | auto-2026-12-10-3-review.md |
 
 ## Egyptians
 
