@@ -52,6 +52,7 @@ How to read the tables:
 | Computer vision | 500 | Field of AI that teaches computers to understand photos and video (self-driving cars spotting people and road signs) | 2026-11-01 | auto-2026-11-01-review.md |
 | A cyborg | 400 | Being that is part human and part machine ("cybernetic organism") | 2026-11-11 | auto-2026-11-11-2-review.md |
 | The Mitchells vs. the Machines | 600 | 2021 animated film where the AI assistant PAL turns home robots on humans (owner asked for an easier question) | 2026-11-24 | auto-2026-11-24-review.md |
+| Sperm whales (Project CETI) | 400 | Ocean animals whose click patterns (codas) Project CETI decodes with AI (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 
 Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and only the ones above are still named. The owner's ai-2 feedback also rules out whole types: film robots, product feature names, viral incidents, model or version trivia and country-policy news.
 
@@ -144,6 +145,7 @@ Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and o
 | Sid (Ice Age) | 400 | Chatty, clumsy sloth who travels with Manny the mammoth in "Ice Age" (2002) | 2026-11-11 | auto-2026-11-11-2-review.md |
 | Oggy | 400 | Lazy blue cat whose life is ruined by three cockroaches in "Oggy and the Cockroaches" (1998 French cartoon) | 2026-11-12 | auto-2026-11-12-review.md |
 | A fox (Nick Wilde) | 500 | What kind of animal Judy Hopps's con-artist partner Nick Wilde is in "Zootopia" (2016) | 2026-11-12 | auto-2026-11-12-review.md |
+| Jake (Adventure Time) | 400 | Finn's magical stretchy dog best friend and adoptive brother in "Adventure Time" (2010, Cartoon Network) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 
 ## Egyptians
 
@@ -227,6 +229,7 @@ The look-alike rows apply to the Flags category only. Some of these countries ar
 | An opera singer (Nellie Melba) | 600 | What Nellie Melba, honoured by Escoffier's peach Melba, was famous as | 2026-10-27 | auto-2026-10-27-review.md |
 | The Capuchins (cappuccino) | 600 | Order of friars with brown hooded habits that cappuccino is named after | 2026-10-28 | auto-2026-10-28-review.md |
 | Sturgeon (caviar) | 600 | Fish whose salted roe is true caviar, mainly around the Caspian and Black Seas | 2026-11-01 | auto-2026-11-01-review.md |
+| Kombucha | 500 | Fizzy, slightly sour drink of sweet tea fermented with a SCOBY (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 
 The food-2 removals were at 200-600 (one at 200, three at 300, four at 400, three at 500, four at 600), but the doc does not say which was which. Also avoid nutmeg and potato, quinoa or tomato origin questions (too close to mace and Andes).
 
