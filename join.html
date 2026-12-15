@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/style.72bcc49d.css">
   <link rel="stylesheet" href="css/join.97ab5881.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.6155dbb6.js"></script>
+  <script src="js/i18n.f3044bc2.js"></script>
 </head>
 <body class="join">
   <header class="page-header join-header">
@@ -135,6 +135,18 @@
     <nav aria-label="Site" data-i18n-attr="aria-label:nav.site"><a href="how-to-play.html" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a></nav>
   </footer>
 
-  <script src="js/join.b8efd32c.js"></script>
+  <!-- QA 1.2: the in-page confirm (native confirm() does nothing in some embedded browsers); join.js fills it -->
+  <div id="confirm-overlay" class="double-overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
+    <div class="double-card">
+      <p id="confirm-title" class="double-title"></p>
+      <p id="confirm-text"></p>
+      <div class="chance-actions">
+        <button type="button" id="confirm-ok" class="btn btn-primary btn-large"></button>
+        <button type="button" id="confirm-cancel" class="btn btn-large"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/join.1f6ecdba.js"></script>
 </body>
 </html>

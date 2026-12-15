@@ -112,6 +112,11 @@
     jhPicker: byId('jh-picker'),
     jhTargets: byId('jh-targets'),
     jhCancel: byId('jh-cancel'),
+    confirmOverlay: byId('confirm-overlay'), // QA 1.2
+    confirmTitle: byId('confirm-title'),
+    confirmText: byId('confirm-text'),
+    confirmOk: byId('confirm-ok'),
+    confirmCancel: byId('confirm-cancel'),
     jhMsg: byId('jh-msg'),
     jhHintLine: byId('jh-hint-line'),
     jhPattern: byId('jh-pattern'),
@@ -1051,9 +1056,47 @@
     if (app.view === 'board') renderBoard();
   }
 
+  // ---------- In-page confirm (QA 1.2): native confirm() does nothing in some embedded browsers ----------
+
+  let confirmDone = null;
+
+  /** The themed confirm popup: resolves true on OK, false on Cancel or Escape. */
+  function askConfirm(title, text, okLabel) {
+    if (confirmDone) confirmDone(false);
+    const back = document.activeElement;
+    dom.confirmTitle.textContent = title;
+    dom.confirmText.textContent = text;
+    dom.confirmOk.textContent = okLabel;
+    dom.confirmCancel.textContent = t('common.cancel');
+    dom.confirmOverlay.hidden = false;
+    setPageInert(true);
+    dom.confirmOk.focus();
+    return new Promise((resolve) => {
+      confirmDone = (yes) => {
+        confirmDone = null;
+        dom.confirmOverlay.hidden = true;
+        setPageInert(false);
+        if (back && back.isConnected) back.focus();
+        resolve(yes);
+      };
+      dom.confirmOk.onclick = () => confirmDone && confirmDone(true);
+      dom.confirmCancel.onclick = () => confirmDone && confirmDone(false);
+    });
+  }
+
+  /** Everything but the confirm popup, so keyboard focus stays on it. */
+  function setPageInert(on) {
+    document.querySelectorAll('body > header, body > main, body > footer').forEach((node) => { node.inert = on; });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (confirmDone && event.key === 'Escape') confirmDone(false);
+  });
+
   async function onHint() {
     if (!canUseOnQuestion('hint')) return;
-    if (!window.confirm(t('jh.askHint'))) return;
+    if (!await askConfirm(t('jh.hint'), t('jh.askHint'), t('helper.use'))) return;
+    if (!canUseOnQuestion('hint')) return; // the question may have moved on while the popup was open
     await postHelper({ kind: 'hint', seq: app.q.seq }, 'q');
     if (app.view === 'board') renderBoard();
   }
@@ -1061,7 +1104,8 @@
   async function onDouble() {
     const hs = app.helpers;
     if (!hs || !hs.left.double || app.hv.busy || questionShown()) return;
-    if (!window.confirm(t('jh.askDouble'))) return;
+    if (!await askConfirm(t('jh.double'), t('jh.askDouble'), t('helper.use'))) return;
+    if (!app.helpers || !app.helpers.left.double || app.hv.busy || questionShown()) return;
     await postHelper({ kind: 'double' }, 'board');
     if (app.view === 'board') renderBoard();
   }
