@@ -61,11 +61,11 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.72bcc49d.css">
+  <link rel="stylesheet" href="css/style.3a78bac3.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.f3044bc2.js"></script>
+  <script src="js/i18n.ba3149bb.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -267,8 +267,56 @@
       <form id="setup-form" novalidate>
         <fieldset id="players-block" class="setup-block">
           <legend data-i18n="setup.who">Who is playing?</legend>
-          <div class="mode-row">
-            <div class="mode-toggle" role="radiogroup" aria-label="Play mode" data-i18n-attr="aria-label:setup.playMode">
+          <!-- Mode picker (CR mode-picker): Solo or With friends first; the last choice is remembered on this device -->
+          <div class="group-options" role="radiogroup" aria-label="Who is playing?" data-i18n-attr="aria-label:setup.who">
+            <label class="control-option group-option">
+              <input type="radio" name="group" value="solo" aria-describedby="group-solo-hint">
+              <span class="control-text"><span class="control-name" data-i18n="group.solo">Solo</span>
+                <small id="group-solo-hint" class="hint" data-i18n="group.soloHint">Quick runs, your score on the leaderboard</small></span>
+            </label>
+            <label class="control-option group-option">
+              <input type="radio" name="group" value="friends" aria-describedby="group-friends-hint">
+              <span class="control-text"><span class="control-name" data-i18n="group.friends">With friends</span>
+                <small id="group-friends-hint" class="hint" data-i18n="group.friendsHint">One screen, 2 or more players</small></span>
+            </label>
+          </div>
+          <!-- Solo modes: Classic board is Players mode with one name; the others open their own setup or run -->
+          <div id="solo-modes" class="solo-modes" hidden>
+            <button type="button" id="classic-open-btn" class="btn mode-card" aria-pressed="false">
+              <span class="mode-card-name"><span aria-hidden="true">&#8862;</span> <span data-i18n="solo.classic">Classic board</span></span>
+              <span class="mode-card-desc" data-i18n="solo.classicDesc">Pick categories and a timer, play the board alone</span>
+            </button>
+            <!-- Streak Challenge (US-33): opens the challenger name field -->
+            <button type="button" id="streak-open-btn" class="btn mode-card" hidden>
+              <span class="mode-card-name">💀 <span data-i18n="streak.openBtn">Sudden Death Streak</span></span>
+              <span class="mode-card-desc" data-i18n="solo.streakDesc">One wrong answer ends the run</span>
+              <span class="mode-tag" data-i18n="solo.tagBoard">Leaderboard</span>
+            </button>
+            <!-- Speed Round (US-59, D-73): shown when the admin turned it on (speed_enabled); one tap starts a run -->
+            <span id="speed-pair" class="speed-pair" hidden>
+            <button type="button" id="speed-open-btn" class="btn mode-card" hidden>
+              <span class="mode-card-name"><span aria-hidden="true">&#9889;</span> <span id="speed-open-label" data-i18n="speed.name">Speed Round</span></span>
+              <span class="mode-card-desc" data-i18n="solo.speedDesc">Answer fast to earn more time</span>
+              <span class="mode-tag" data-i18n="solo.tagBoard">Leaderboard</span>
+            </button>
+            </span>
+            <!-- Daily Crossword (US-58, D-72): shown when the admin turned it on (crossword_enabled) -->
+            <button type="button" id="crossword-open-btn" class="btn mode-card" hidden>
+              <span class="mode-card-name"><span aria-hidden="true">&#9638;</span> <span id="crossword-open-label" data-i18n="cw.name">Daily Crossword</span></span>
+              <span class="mode-card-desc" data-i18n="solo.crosswordDesc">A new grid every day</span>
+              <span class="mode-tag" data-i18n="solo.tagDaily">Daily</span>
+            </button>
+            <!-- Daily Challenge (US-43, D-46): the same questions for everyone today, with the setup timer;
+                 hidden while the admin flag daily_enabled is off (D-74) -->
+            <button type="button" id="daily-open-btn" class="btn mode-card" hidden>
+              <span class="mode-card-name"><span aria-hidden="true">📅</span> <span id="daily-open-label" data-i18n="daily.name">Daily Challenge</span></span>
+              <span class="mode-card-desc" data-i18n="solo.dailyDesc">The same questions for everyone today</span>
+              <span class="mode-tag" data-i18n="solo.tagDaily">Daily</span>
+            </button>
+          </div>
+          <!-- With friends (and Classic board): the mode toggle and the names -->
+          <div id="entries-area" hidden>
+            <div id="friends-modes" class="mode-toggle" role="radiogroup" aria-label="Play mode" data-i18n-attr="aria-label:setup.playMode">
               <label class="mode-option">
                 <input type="radio" name="mode" value="players" checked>
                 <span><span data-i18n="mode.players">Players</span> <small id="mode-limit-players" class="mode-limit"></small></span>
@@ -283,28 +331,14 @@
                 <span><span data-i18n="mode.tournament">Tournament</span> <small id="mode-limit-tournament" class="mode-limit"></small></span>
               </label>
             </div>
-            <!-- The solo and daily modes as one group (BUG-58-01): beside the toggle when they fit,
-                 otherwise together on the line below it, so they never split over two lines on a laptop -->
-            <div class="mode-extras">
-            <!-- Streak Challenge (US-33): Players mode with exactly 1 player; next to the mode
-                 toggle so it is seen without scrolling, also on small screens -->
-            <button type="button" id="streak-open-btn" class="btn btn-streak" hidden>💀 <span data-i18n="streak.openBtn">Sudden Death Streak</span> <small class="mode-limit" data-i18n="streak.solo">(solo)</small></button>
-            <!-- Daily Challenge (US-43, D-46): the same questions for everyone today, with the setup timer -->
-            <button type="button" id="daily-open-btn" class="btn btn-daily" hidden><span aria-hidden="true">📅</span> <span id="daily-open-label" data-i18n="daily.name">Daily Challenge</span></button>
-            <!-- Daily Crossword (US-58, D-72): shown when the admin turned it on (crossword_enabled) -->
-            <button type="button" id="crossword-open-btn" class="btn btn-daily" hidden><span aria-hidden="true">&#9638;</span> <span id="crossword-open-label" data-i18n="cw.name">Daily Crossword</span></button>
-            <!-- Speed Round (US-59, D-73): shown when the admin turned it on (speed_enabled); one tap starts a run -->
-            <span id="speed-pair" class="speed-pair" hidden>
-            <button type="button" id="speed-open-btn" class="btn btn-daily btn-speed" hidden><span aria-hidden="true">&#9889;</span> <span id="speed-open-label" data-i18n="speed.name">Speed Round</span></button>
-            </span>
-            </div>
+            <p class="hint" data-i18n="setup.colorHint">Click a color circle to switch to the next free color.</p>
+            <ol id="entry-list" class="entry-list"></ol>
+            <p id="entry-limit-msg" class="msg msg-error" role="alert" hidden></p>
+            <!-- US-61 / CR mode-picker: Start with fewer than 3 contestants in Tournament mode or 2 players
+                 in With friends > Players (a field error, D-23) -->
+            <p id="entry-min-error" class="field-error" role="alert" hidden></p>
+            <button type="button" id="entry-add" class="btn">Add player</button>
           </div>
-          <p class="hint" data-i18n="setup.colorHint">Click a color circle to switch to the next free color.</p>
-          <ol id="entry-list" class="entry-list"></ol>
-          <p id="entry-limit-msg" class="msg msg-error" role="alert" hidden></p>
-          <!-- US-61: Start with fewer than 3 contestants in Tournament mode (a field error, D-23) -->
-          <p id="entry-min-error" class="field-error" role="alert" hidden></p>
-          <button type="button" id="entry-add" class="btn">Add player</button>
         </fieldset>
 
         <!-- Streak Challenge (US-33): replaces the player row and the category picker while chosen -->
@@ -317,7 +351,7 @@
             <p id="streak-name-error" class="field-error" hidden></p>
           </div>
           <div class="actions">
-            <button type="button" id="streak-cancel" class="btn" data-i18n="streak.cancel">Back to a normal game</button>
+            <button type="button" id="streak-cancel" class="btn" data-i18n="common.back">Back</button>
             <!-- US-34: the only way to the leaderboard from setup -->
             <button type="button" id="streak-board-btn" class="btn btn-leaderboard"><span aria-hidden="true">🏆</span> <span data-i18n="streak.leaderboard">Streak leaderboard</span></button>
           </div>
@@ -350,7 +384,7 @@
           </div>
         </fieldset>
 
-        <div class="setup-pair">
+        <div id="setup-pair" class="setup-pair">
           <fieldset class="setup-block">
             <legend data-i18n="timer.legend">Timer</legend>
             <label for="timer-input" data-i18n="timer.label">Seconds per question (this game only)</label>
@@ -375,7 +409,7 @@
           </fieldset>
         </div>
 
-        <div class="actions start-row">
+        <div id="start-row" class="actions start-row">
           <button type="submit" id="start-btn" class="btn btn-primary btn-large" disabled data-i18n="setup.start">Start Game</button>
           <!-- Streak Challenge (US-33): takes Start Game's place while the streak setup is open -->
           <button type="button" id="streak-btn" class="btn btn-primary btn-large" hidden data-i18n="streak.start">Start Streak Challenge</button>
@@ -714,6 +748,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.1ba2024c.js"></script>
+  <script src="js/game.fef0fe8c.js"></script>
 </body>
 </html>
