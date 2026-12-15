@@ -185,12 +185,16 @@
   const SPEAKER = String.fromCodePoint(0x1f50a); // speaker with sound waves
   const STOP_SIGN = String.fromCharCode(0x25a0); // black square: stop reading
 
-  // Players or teams: the limit, and the mode's key in the string tables ('entry.add.players', ...).
+  // Players or teams: the limit, the count shown beside the mode (min-limit, CR mode-picker) and the
+  // mode's key in the string tables ('entry.add.players', ...). Only Players (With friends) and
+  // Tournament enforce their min at Start (minEntries); Teams keeps its old rule of 1 or more.
   const MODES = {
-    players: { limit: 6, key: 'players' },
-    teams: { limit: 4, key: 'teams' },
-    tournament: { limit: 8, key: 'tournament' }, // US-61: entries of a knockout tournament (min TOURNAMENT_MIN)
+    players: { min: 2, limit: 6, key: 'players' },
+    teams: { min: 2, limit: 4, key: 'teams' },
+    tournament: { min: 3, limit: 8, key: 'tournament' }, // US-61: entries of a knockout tournament (min TOURNAMENT_MIN)
   };
+  const GROUP_KEY = 'brainrush.setupGroup'; // CR mode-picker: the last Solo / With friends choice on this device
+  const GROUPS = ['solo', 'friends'];
 
   // Six distinct contestant colors; `ink` is the readable text color on that background (dark navy on
   // all six, so every card meets WCAG AA 4.5:1, FU-75); `name` is the key of the color's name
@@ -473,6 +477,13 @@
     },
     setupForm: byId('setup-form'),
     playersBlock: byId('players-block'),
+    groupInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="group"]')), // CR mode-picker
+    soloModes: byId('solo-modes'),
+    classicOpenBtn: byId('classic-open-btn'),
+    entriesArea: byId('entries-area'),        // the mode toggle and the names (With friends, Classic board)
+    friendsModes: byId('friends-modes'),
+    setupPair: byId('setup-pair'),
+    startRow: byId('start-row'),
     catBlock: byId('cat-block'),
     streakBlock: byId('streak-block'),
     streakNameInput: byId('streak-name'),
@@ -1709,7 +1720,26 @@
       starting: false,
       streak: false,      // Streak Challenge chosen (US-33): its name field replaces the player row
       control: 'host',    // US-52: Game control, Host control by default (Players and Teams only)
+      group: loadGroup(), // CR mode-picker: 'solo', 'friends' or null (first visit: only the two cards)
+      classic: false,     // Solo > Classic board: Players mode with exactly one name
     };
+  }
+
+  function loadGroup() {
+    try {
+      const group = window.localStorage.getItem(GROUP_KEY);
+      return GROUPS.indexOf(group) !== -1 ? group : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function saveGroup(group) {
+    try {
+      window.localStorage.setItem(GROUP_KEY, group);
+    } catch (err) {
+      // storage full or disabled: the next visit starts at the two cards again
+    }
   }
 
   function colorsInUse(exceptEntry) {
@@ -1749,6 +1779,7 @@
     dom.modeInputs.forEach((input) => { input.checked = input.value === state.setup.mode; });
     dom.entryAdd.textContent = t('entry.add.' + mode.key);
     dom.entryAdd.disabled = state.setup.entries.length >= mode.limit;
+    dom.entryAdd.hidden = state.setup.classic; // Classic board: exactly one name
     const extra = state.setup.entries.length - mode.limit;
     if (extra > 0) {
       // D-07: entries are kept; Start stays blocked until the host removes the extras.
@@ -1764,11 +1795,19 @@
     dom.entryMinError.hidden = !message;
   }
 
-  /** A tournament needs at least TOURNAMENT_MIN entries; checked at the click on Start (a field error). */
+  /** Entries needed at Start: TOURNAMENT_MIN in a tournament, 2 in With friends > Players (CR mode-picker), else 1. */
+  function minEntries(s) {
+    if (s.mode === 'tournament') return TOURNAMENT_MIN;
+    return s.mode === 'players' && !s.classic ? MODES.players.min : 1;
+  }
+
+  /** Too few entries for the mode; checked at the click on Start (a field error, D-23). */
   function validateTournamentSize() {
     const s = state.setup;
-    const ok = s.mode !== 'tournament' || s.entries.length >= TOURNAMENT_MIN;
-    setEntryMinError(ok ? '' : () => t('tournament.needMin', { n: TOURNAMENT_MIN }));
+    const min = minEntries(s);
+    const ok = s.entries.length >= min;
+    const key = s.mode === 'tournament' ? 'tournament.needMin' : 'entry.needMin.players';
+    setEntryMinError(ok ? '' : () => t(key, { n: min }));
     return ok;
   }
 
@@ -1776,7 +1815,7 @@
     const mode = currentMode();
     const entries = state.setup.entries;
     normalizeColors(); // US-61: only Tournament mode offers the 2 extra colours
-    if (!dom.entryMinError.hidden && (state.setup.mode !== 'tournament' || entries.length >= TOURNAMENT_MIN)) setEntryMinError('');
+    if (!dom.entryMinError.hidden && entries.length >= minEntries(state.setup)) setEntryMinError('');
     clear(dom.entryList);
     entries.forEach((entry, index) => {
       const label = t('entry.label.' + mode.key, { n: index + 1 });
@@ -1881,6 +1920,34 @@
     if (swatch) swatch.focus();
   }
 
+  /** Solo or With friends (CR mode-picker): remembered on this device; a Solo pick starts at the cards. */
+  function onGroupChange(event) {
+    const s = state.setup;
+    if (!s || GROUPS.indexOf(event.target.value) === -1) return;
+    s.group = event.target.value;
+    s.classic = false;
+    saveGroup(s.group);
+    setEntryMinError('');
+    clearMessage(dom.startMsg);
+    renderEntries();
+    renderSetupMode();
+  }
+
+  /** Solo > Classic board: Players mode with one name, Host control, the normal categories and timer. */
+  function onClassicOpen() {
+    const s = state.setup;
+    if (!s) return;
+    s.classic = true;
+    s.mode = 'players';
+    s.entries.length = 1;
+    s.control = 'host';
+    setEntryMinError('');
+    renderEntries();
+    renderCatBlockMode();
+    renderSetupMode();
+    byId('entry-name-' + s.entries[0].key).focus();
+  }
+
   function onModeChange(event) {
     if (!hasOwn(MODES, event.target.value)) return;
     state.setup.mode = event.target.value;
@@ -1904,7 +1971,7 @@
   /** US-52 (D-80 b): the Game control choice under the categories, in Players and Teams modes only. */
   function renderControlBlock() {
     const s = state.setup;
-    dom.controlBlock.hidden = !s || s.streak || s.mode === 'tournament';
+    dom.controlBlock.hidden = !s || s.streak || s.mode === 'tournament' || s.group !== 'friends';
     dom.controlInputs.forEach((input) => { input.checked = !!s && input.value === s.control; });
   }
 
@@ -2185,6 +2252,7 @@
   function startBlockReason() {
     const s = state.setup;
     if (!s) return 'no setup';
+    if (!boardSetupShown(s)) return 'no board setup'; // CR mode-picker: Enter in the timer while only Solo cards show
     if (s.maintenance) return 'maintenance';
     if (s.loading) return 'loading';
     if (s.starting) return 'starting';
@@ -2197,31 +2265,38 @@
   function updateStartButton() {
     dom.startBtn.disabled = startBlockReason() !== '';
     const down = !!state.setup && state.setup.maintenance;
-    dom.startBtn.hidden = down || (!!state.setup && state.setup.streak);
+    dom.startBtn.hidden = down || (!!state.setup && (state.setup.streak || !boardSetupShown(state.setup)));
     dom.maintenanceOverlay.hidden = !down;
     updateStreakButtons(down);
   }
 
+  /** CR mode-picker: the names, categories and Start Game show in With friends and Solo > Classic board. */
+  function boardSetupShown(s) {
+    return s.group === 'friends' || s.classic;
+  }
+
   /**
-   * Streak Challenge buttons (US-33). "Streak Challenge (solo)" sits next to the mode toggle, only
-   * in Players mode with exactly 1 player; "Start Streak Challenge" takes Start Game's place while
-   * the streak setup (which holds the leaderboard button) is open. The streak needs no playable
-   * category pick, so only maintenance, loading, a failed load or a running start block it.
+   * The Solo mode cards (CR mode-picker) and the Streak Challenge buttons (US-33). The cards show in
+   * Solo only; "Start Streak Challenge" takes Start Game's place while the streak setup (which holds
+   * the leaderboard button) is open. The streak needs no playable category pick, so only
+   * maintenance, loading, a failed load or a running start block it.
    */
   function updateStreakButtons(down) {
     const s = state.setup;
-    dom.streakOpenBtn.hidden = !s || down || s.streak || s.mode !== 'players' || s.entries.length !== 1;
+    const solo = !!s && s.group === 'solo';
+    dom.classicOpenBtn.hidden = !solo || down;
+    dom.streakOpenBtn.hidden = !solo || down || s.streak;
     dom.streakBtn.hidden = !s || down || !s.streak;
     dom.streakBtn.disabled = !s || s.loading || s.starting || s.loadError === 'network';
-    // Daily Challenge (US-43): any mode and number of players; it needs no category pick either.
+    // Daily Challenge (US-43): a Solo card (CR mode-picker); it needs no category pick either.
     // Hidden when the admin turned it off (daily_enabled, D-74).
-    dom.dailyOpenBtn.hidden = !s || down || s.streak || !s.dailyOn;
+    dom.dailyOpenBtn.hidden = !solo || down || s.streak || !s.dailyOn;
     dom.dailyOpenBtn.disabled = !s || s.loading || s.starting || s.loadError === 'network';
     // Daily Crossword (US-58): the same rules, and only when the admin turned it on (crossword_enabled).
-    dom.crosswordOpenBtn.hidden = !s || down || s.streak || !s.crosswordOn;
+    dom.crosswordOpenBtn.hidden = !solo || down || s.streak || !s.crosswordOn;
     dom.crosswordOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     // Speed Round (US-59): the same rules, only when the admin turned it on (speed_enabled).
-    dom.speedOpenBtn.hidden = !s || down || s.streak || !s.speedOn;
+    dom.speedOpenBtn.hidden = !solo || down || s.streak || !s.speedOn;
     dom.speedOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     dom.speedPair.hidden = dom.speedOpenBtn.hidden;
   }
@@ -3719,8 +3794,16 @@
   /** Normal game or Streak Challenge: the challenger name field replaces the player row and the categories. */
   function renderSetupMode() {
     const s = state.setup;
+    const board = boardSetupShown(s);
+    dom.groupInputs.forEach((input) => { input.checked = input.value === s.group; });
     dom.playersBlock.hidden = s.streak;
-    dom.catBlock.hidden = s.streak;
+    dom.soloModes.hidden = s.group !== 'solo';
+    dom.classicOpenBtn.setAttribute('aria-pressed', String(s.classic));
+    dom.entriesArea.hidden = !board;
+    dom.friendsModes.hidden = s.classic;
+    dom.catBlock.hidden = s.streak || !board;
+    dom.setupPair.hidden = !s.group && !s.streak; // the timer also serves the Streak and the Daily Challenge
+    dom.startRow.hidden = !board && !s.streak;
     dom.streakBlock.hidden = !s.streak;
     renderControlBlock(); // US-52
     updateStartButton();
@@ -3732,6 +3815,7 @@
     const s = state.setup;
     if (!s || s.streak) return;
     s.streak = true;
+    s.classic = false;
     if (!dom.streakNameInput.value.trim()) {
       dom.streakNameInput.value = cleanName(s.entries[0].name).slice(0, NAME_MAX);
     }
@@ -8995,7 +9079,7 @@
     dom.uiLangBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.getAttribute('data-ui-lang') === lang)));
     Object.keys(MODES).forEach((key) => {
       const limit = byId('mode-limit-' + key); // none in the Integration Quiz
-      if (limit) limit.textContent = t('mode.limit', { n: MODES[key].limit });
+      if (limit) limit.textContent = t('mode.range', { min: MODES[key].min, max: MODES[key].limit });
     });
     // Names are typed left to right or right to left by their own letters in the Arabic page.
     [dom.streakNameInput, dom.speedNameInput].forEach((input) => { // US-60: the Speed name step too
@@ -10258,6 +10342,8 @@
     dom.setupForm.addEventListener('submit', onStart);
     dom.entryAdd.addEventListener('click', addEntry);
     dom.modeInputs.forEach((input) => input.addEventListener('change', onModeChange));
+    dom.groupInputs.forEach((input) => input.addEventListener('change', onGroupChange)); // CR mode-picker
+    dom.classicOpenBtn.addEventListener('click', onClassicOpen);
     dom.timerInput.addEventListener('input', () => setTimerError(''));
     dom.playedReset.addEventListener('click', forgetPlayed);
     dom.endBtn.addEventListener('click', endGame);

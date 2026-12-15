@@ -664,11 +664,19 @@ body[data-screen="board"] .site-footer, body[data-screen="question"] .site-foote
 }
 .setup-block legend { padding: 0 0.4rem; color: var(--gold); font-weight: 700; font-size: 1.15rem; }
 
-/* Mode toggle with the Streak Challenge buttons beside it; they wrap under it on narrow screens */
-.mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.3rem 0 0.2rem; }
-.mode-row .mode-toggle { margin: 0; }
-/* Streak, Daily Challenge and Daily Crossword wrap as one group (BUG-58-01) */
-.mode-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+/* Mode picker (CR mode-picker): Solo / With friends as two radio cards (as Game control), then the
+   Solo mode cards; the selected one in gold */
+.group-options { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.3rem 0 0.6rem; }
+.group-option .control-name { font-size: 1.1rem; }
+.solo-modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.5rem; }
+.solo-modes[hidden], .mode-toggle[hidden], .setup-pair[hidden], .start-row[hidden] { display: none; }
+.solo-modes .speed-pair:not([hidden]) { display: contents; }
+.mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.5rem 0.7rem; text-align: start; white-space: normal; }
+.mode-card[aria-pressed="true"] { border-color: var(--gold); background: rgba(245, 197, 24, 0.12); } /* ds-allow-hardcode: as .control-option */
+.mode-card-name { color: var(--gold); font-weight: 700; }
+.group-option .control-name { color: var(--gold); }
+.mode-card-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.3; }
+.mode-tag { margin-top: auto; padding: 0 0.45rem; color: var(--gold); font-size: 0.75rem; border: 1px solid var(--gold-dark); border-radius: 999px; }
 .mode-toggle { display: inline-flex; margin: 0.3rem 0 0.2rem; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .mode-option { position: relative; margin: 0; font-size: 1rem; color: var(--text); }
 .mode-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
