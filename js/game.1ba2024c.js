@@ -369,7 +369,7 @@
   // score = right answers; times = how long each right answer took (ms, the time the question was
   // visible, pauses left out). leftMs = the clock while it is stopped; deadline = Date.now() ms when the
   // clock reaches 0 while it runs, else null (kept as a record; a reload uses leftMs, saved every second
-  // while it runs, BUG-59-03). lang = the language the player last chose ('en' | 'ar' | null = Arabic first). started = the
+  // while it runs, BUG-59-03). lang = the language the player last chose ('en' | 'ar' | null = the preferred language, QA 1.1). started = the
   // countdown is over. picked = null (open), the tapped choice or STREAK_TIME_UP; elapsedMs = the time
   // the question has been visible so far. last = the result on show ({ score, prevBest, newBest,
   // name, save, saved }: save is one of SPEED_SAVES, saved = the server's { rank, best, week_rank,
@@ -640,6 +640,11 @@
     chanceFeedback: byId('chance-feedback'),
     chanceText: byId('chance-text'),
     chanceUse: byId('chance-use'),
+    confirmOverlay: byId('confirm-overlay'), // QA 1.2: only in index.html
+    confirmTitle: byId('confirm-title'),
+    confirmText: byId('confirm-text'),
+    confirmOk: byId('confirm-ok'),
+    confirmCancel: byId('confirm-cancel'),
     chanceEnd: byId('chance-end'),
     resultsWinner: byId('results-winner'),
     resultsList: byId('results-list'),
@@ -2865,9 +2870,9 @@
     setStreakLayout(false);
     setScoringPanelTexts(scoringPanelText());
     renderQuestionHeading(active);
-    // Arabic first when the question has an Arabic version; a restored choice is kept.
+    // The preferred language when the question has an Arabic version; a restored choice is kept.
     if (!hasArabic(q)) cur.lang = 'en';
-    else if (cur.lang !== 'en' && cur.lang !== 'ar') cur.lang = 'ar';
+    else if (cur.lang !== 'en' && cur.lang !== 'ar') cur.lang = preferredQuestionLang();
     clearMessage(dom.helperMsg);
     renderQuestionImage(q);
     renderQuestionLang(q);
@@ -2928,6 +2933,13 @@
         text: t('question.swappedFrom', { cat: iso(columnName(original)) + ' ' + EN_DASH + ' ' + cur.points }),
       }));
     }
+  }
+
+  // QA 1.1: questions start in the interface language; a tap on the language button sticks until the
+  // page is reloaded or the interface language changes.
+  let questionLangPick = null;
+  function preferredQuestionLang() {
+    return questionLangPick || (i18n.isArabic() ? 'ar' : 'en');
   }
 
   function hasArabic(q) {
@@ -3077,6 +3089,7 @@
     const q = activeQuestion(state.game).question;
     if (!hasArabic(q)) return;
     cur.lang = cur.lang === 'ar' ? 'en' : 'ar';
+    questionLangPick = cur.lang;
     renderQuestionLang(q);
     refreshBotRows(); // US-62: the bot's answer in the shown language
     saveState();
@@ -3301,11 +3314,42 @@
 
   // ---------- Helpers: 3 choices, Swap, Skip (US-32, D-36) ----------
 
+  // ---------- In-page confirm (QA 1.2): native confirm() does nothing in some embedded browsers ----------
+
+  let confirmDone = null;
+
+  /** The themed confirm popup: resolves true on OK, false on Cancel or Escape. */
+  function askConfirm(title, text, okLabel) {
+    if (confirmDone) confirmDone(false);
+    const back = document.activeElement;
+    dom.confirmTitle.textContent = title;
+    dom.confirmText.textContent = text;
+    dom.confirmOk.textContent = okLabel;
+    dom.confirmCancel.textContent = t('common.cancel');
+    dom.confirmOverlay.hidden = false;
+    setPageInert(true); // keyboard focus stays on the popup
+    dom.confirmOk.focus();
+    return new Promise((resolve) => {
+      confirmDone = (yes) => {
+        confirmDone = null;
+        dom.confirmOverlay.hidden = true;
+        setPageInert(false);
+        if (back && back.isConnected) back.focus();
+        resolve(yes);
+      };
+      dom.confirmOk.onclick = () => confirmDone && confirmDone(true);
+      dom.confirmCancel.onclick = () => confirmDone && confirmDone(false);
+    });
+  }
+
   /** A helper click: check it is allowed, confirm it (no undo, D-06), then apply it. */
-  function useHelper(contestant, key) {
+  async function useHelper(contestant, key) {
     const g = state.game;
-    if (!g || !g.current || g.control === 'phone' || helperBlockReason(contestant, key)) return; // US-66: Host control only
-    if (!window.confirm(helperConfirmText(contestant, key))) return;
+    const cur = g && g.current;
+    if (!cur || g.control === 'phone' || helperBlockReason(contestant, key)) return; // US-66: Host control only
+    if (!await askConfirm(helperName(key), helperConfirmText(contestant, key), t('helper.use'))) return;
+    // the question may have closed (time's up) while the popup was open
+    if (state.game !== g || g.current !== cur || helperBlockReason(contestant, key)) return;
     clearMessage(dom.helperMsg);
     if (key === 'choices') useChoices(contestant);
     else if (key === 'swap') useSwap(contestant);
@@ -4087,7 +4131,7 @@
     }
     run.current = {
       q: q,
-      lang: isFilled(q.question_ar) ? 'ar' : 'en', // Arabic first, as on the board
+      lang: isFilled(q.question_ar) ? preferredQuestionLang() : 'en', // as on the board
       deadline: Date.now() + run.timerSeconds * 1000,
       picked: null,
     };
@@ -4176,6 +4220,7 @@
     const cur = streak.current;
     if (!isFilled(cur.q.question_ar)) return;
     cur.lang = cur.lang === 'ar' ? 'en' : 'ar';
+    questionLangPick = cur.lang;
     renderStreakLang();
     renderStreakPanel(); // the feedback names the right answer in the shown language
     saveStreak();
@@ -4463,6 +4508,10 @@
   function onKeyDown(event) {
     if (crosswordPlaying()) { // US-58: the grid takes letters, Backspace and the arrows
       onCrosswordKey(event);
+      return;
+    }
+    if (confirmDone) { // QA 1.2: the confirm popup; Escape is Cancel
+      if (event.key === 'Escape') confirmDone(false);
       return;
     }
     if (event.key === 'Escape' && !dom.doubleOverlay.hidden) {
@@ -4943,7 +4992,7 @@
     const q = daily.questions[index];
     daily.current = {
       index: index,
-      lang: isFilled(q.question_ar) ? 'ar' : 'en', // Arabic first, as on the board
+      lang: isFilled(q.question_ar) ? preferredQuestionLang() : 'en', // as on the board
       deadline: Date.now() + daily.timerSeconds * 1000,
       picked: null,
     };
@@ -5007,6 +5056,7 @@
     const q = dailyQuestion();
     if (!isFilled(q.question_ar)) return;
     cur.lang = cur.lang === 'ar' ? 'en' : 'ar';
+    questionLangPick = cur.lang;
     renderRunLang(q, cur, dailyAnswer);
     renderDailyPanel(); // the feedback names the right answer in the shown language
     saveDaily();
@@ -5542,9 +5592,9 @@
     run.queue.slice(0, 3).forEach((q) => { if (q.image) new Image().src = q.image; });
   }
 
-  /** The question's language: the one the player last chose, Arabic first (as the Streak). */
+  /** The question's language: the one the player last chose, else the preferred one (as the Streak). */
   function speedLang(run, q) {
-    return run.lang !== 'en' && isFilled(q.question_ar) ? 'ar' : 'en';
+    return (run.lang || preferredQuestionLang()) === 'ar' && isFilled(q.question_ar) ? 'ar' : 'en';
   }
 
   /** Open the next question; the clock stays frozen while a batch loads. */
@@ -5792,6 +5842,7 @@
     const cur = run.current;
     if (!isFilled(cur.q.question_ar)) return;
     cur.lang = cur.lang === 'ar' ? 'en' : 'ar';
+    questionLangPick = cur.lang;
     run.lang = cur.lang; // the next questions keep the chosen language
     renderRunLang(cur.q, cur, speedAnswer);
     saveSpeed();
@@ -6063,6 +6114,11 @@
     const data = loadSpeed();
     if (!data || (!data.run && !data.onResult)) return false;
     speed = data;
+    if (!data.run && freshVisit) { // QA 1.5: only the result was open
+      speed.onResult = false;
+      saveSpeed();
+      return false;
+    }
     try {
       if (data.run) restoreSpeedRun();
       else showSpeedResult();
@@ -7211,7 +7267,7 @@
     const g = state.game;
     const f = g.final;
     if (!hasArabic(f.question)) f.lang = 'en';
-    else if (f.lang !== 'en' && f.lang !== 'ar') f.lang = 'ar';
+    else if (f.lang !== 'en' && f.lang !== 'ar') f.lang = preferredQuestionLang();
     setStreakLayout(false);
     setFinalPanelTexts();
     setGoalText(dom.qHeading, '', roundSuffix(f.round) + ' ' + EN_DASH + ' ' + iso(finalCategoryName(f)));
@@ -7251,6 +7307,7 @@
     const f = state.game.final;
     if (!hasArabic(f.question)) return;
     f.lang = f.lang === 'ar' ? 'en' : 'ar';
+    questionLangPick = f.lang;
     renderFinalLang();
     refreshBotRows(); // US-62
     saveState();
@@ -8952,6 +9009,7 @@
   }
 
   function onLanguageChanged() {
+    questionLangPick = null; // QA 1.1: the next questions follow the new interface language
     applyStaticTexts();
     refreshTexts(); // messages on screen that were made by a function
     if (state.setup) refreshSetup(); // also while hidden: Back from the leaderboard shows it as it was
@@ -9385,6 +9443,10 @@
     const joined = lobbyJoined();
     phone.shownJoined = JSON.stringify(joined);
     renderRoomButton();
+    // Everyone has joined a board nobody has played yet: Close reads Start Game (it still just closes the panel)
+    const ready = state.screen === 'board' && !g.current && !Object.keys(g.used).length &&
+      g.contestants.every((c, i) => joined[i]);
+    dom.roomClose.textContent = t(ready ? 'setup.start' : 'room.close');
     clear(dom.roomPlayers);
     g.contestants.forEach((c, i) => {
       const dot = h('span', { className: 'room-player-dot', 'aria-hidden': 'true' });
@@ -10249,14 +10311,23 @@
     }
   }
 
+  // QA 1.5: true on a new visit (not a reload or Back/Forward): a finished game's results are not reopened then.
+  let freshVisit = false;
+
   function init() {
+    const nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    freshVisit = !INTEGRATION && !(nav && (nav.type === 'reload' || nav.type === 'back_forward'));
     applyStaticTexts();
     bindEvents();
     initReadAloud();
     initApp();
     registerServiceWorker();
     // The Integration Quiz restores only its own run: the board game and the Daily Challenge are index.html's.
-    const saved = INTEGRATION ? null : loadState();
+    let saved = INTEGRATION ? null : loadState();
+    if (saved && freshVisit && saved.screen === 'results') {
+      clearSavedState();
+      saved = null;
+    }
     if (saved) {
       try {
         restoreGame(saved);
@@ -10269,7 +10340,11 @@
       }
     }
     // US-61: a running tournament comes back where it was (bracket, match, results); a broken save is dropped.
-    const savedTournament = INTEGRATION ? null : loadTournament();
+    let savedTournament = INTEGRATION ? null : loadTournament();
+    if (savedTournament && freshVisit && savedTournament.screen === 'tresults') {
+      clearTournament();
+      savedTournament = null;
+    }
     if (savedTournament) {
       try {
         restoreTournament(savedTournament);
@@ -10322,6 +10397,10 @@
       if (!saved.done) {
         restoreDaily(saved);
         return true;
+      }
+      if (saved.onResult && freshVisit) { // QA 1.5: the Daily Challenge button still shows today's result
+        saved.onResult = false;
+        saveDaily();
       }
       if (saved.onResult && Date.now() < saved.nextAt) {
         showDailyResult();

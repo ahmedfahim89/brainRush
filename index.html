@@ -65,14 +65,14 @@
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.6155dbb6.js"></script>
+  <script src="js/i18n.f3044bc2.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
   <script src="js/christmas.527b5601.js"></script>
   <header class="page-header">
     <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
-    <nav><a class="nav-link" href="how-to-play.html" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a class="nav-link" href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a> &middot; <a class="nav-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a class="nav-link" href="admin.html" data-i18n="nav.admin">Admin</a></nav>
+    <nav><a class="nav-link" href="how-to-play.html" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a class="nav-link" href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a> &middot; <a class="nav-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a></nav>
     <!-- Interface language (US-49): EN / AR, saved on this device; each button is named in its own language -->
     <div class="ui-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.group"><button type="button" class="ui-lang-btn" data-ui-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" class="ui-lang-btn" data-ui-lang="ar" lang="ar" aria-label="العربية" aria-pressed="false">عربي</button></div>
   </header>
@@ -115,6 +115,18 @@
       <div class="chance-actions">
         <button type="button" id="chance-use" class="btn btn-primary btn-large" data-i18n="streak.secondChance">Use second chance</button>
         <button type="button" id="chance-end" class="btn btn-large" data-i18n="run.seeResults">See results</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA 1.2: the in-page confirm (native confirm() does nothing in some embedded browsers); game.js fills it -->
+  <div id="confirm-overlay" class="double-overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
+    <div class="double-card">
+      <p id="confirm-title" class="double-title"></p>
+      <p id="confirm-text"></p>
+      <div class="chance-actions">
+        <button type="button" id="confirm-ok" class="btn btn-primary btn-large"></button>
+        <button type="button" id="confirm-cancel" class="btn btn-large"></button>
       </div>
     </div>
   </div>
@@ -702,6 +714,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.f71f36d1.js"></script>
+  <script src="js/game.1ba2024c.js"></script>
 </body>
 </html>
