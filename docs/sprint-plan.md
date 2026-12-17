@@ -943,10 +943,10 @@ US-56 Challenge a friend (Should, M: new `challenges` table and API) is in `docs
 
 ---
 
-## Change request "Ramadan theme" (US-67, Epic E18) — outside the sprint cycle, planned 2026-12-17 — ON HOLD
+## Change request "Ramadan theme" (US-67, Epic E18) — outside the sprint cycle, planned 2026-12-17 — LIVE 2026-12-18 (switch off)
 
 **Change request (owner, 2026-12-17):** like the Christmas theme (US-55), an Admin toggle for a Ramadan look (Khayamiya tent fabric, picked from 3 prototypes) and greeting on the game page, plus an iftar countdown in the greeting strip, with times for one Admin-set city taken from the Aladhan prayer API by a new server-side proxy `api/iftar.php` (D-85). Branch `ramadan-theme` (worktree `../BrainRush-ramadan`). Developer brief: `docs/sprints/cr-us67-ramadan-dev.md`.
 
 - **Story:** US-67 (Should, M). No migration.
-- **Status:** **On hold.** Plan and brief only; the owner starts it with "implement" (FU-142). First the owner runs the hosted outbound HTTPS check (FU-143, `docs/sprints/cr-us67-outbound-check.php.txt`). Target: live with the switch off before about 1 February 2027 (Ramadan starts around 8 February 2027). Removal after Eid: FU-144.
+- **Status:** **Live 2026-12-18 with the switch off.** Implemented 2026-12-17/18 (owner changes: D-88 iftar per player timezone, Aladhan calls logged in `iftar_api_log`, a moving crescent and stars), merged via PR #210 and deployed; the hosted outbound HTTPS check passed (FU-143 done). Open: FU-150, FU-151, FU-152 (check once the switch is on), removal after Eid (FU-144). History: on hold until the owner said "implement" (FU-142). First the owner runs the hosted outbound HTTPS check (FU-143, `docs/sprints/cr-us67-outbound-check.php.txt`). Target: live with the switch off before about 1 February 2027 (Ramadan starts around 8 February 2027). Removal after Eid: FU-144.
 - **Pipeline when started:** game-developer → game-tester (max 2 fix loops) → product-owner acceptance → owner's local Chrome check → commit, PR, deploy.
