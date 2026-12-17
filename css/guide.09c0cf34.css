@@ -75,3 +75,7 @@
   .guide-table th,
   .guide-table td { padding: 0.4rem; }
 }
+
+/* Short guide on top, full rules folded away (opens on a #link too) */
+.guide-full > summary { display: block; width: fit-content; margin: 1.5rem auto 1rem; cursor: pointer; list-style: none; }
+.guide-full > summary::-webkit-details-marker { display: none; }
