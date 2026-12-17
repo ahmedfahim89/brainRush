@@ -133,7 +133,7 @@
   const CW_WORD_PATTERN = /^[A-Z]{3,10}$/; // CROSSWORD_WORD_PATTERN in api/crossword.php: keep the two the same (BUG-58-02)
   const CW_TICK_MS = 250;   // the running time and the countdown
 
-  // Speed Round (US-59, D-73): one clock for the whole run; fast right answers add time, a wrong one
+  // Beat the Clock (US-59, D-73): one clock for the whole run; fast right answers add time, a wrong one
   // takes some off; the score is the number of right answers. The run and this device's personal best
   // are saved under SPEED_KEY (no server table). All the rules' numbers are here.
   // PLAYTEST AND TUNE: the owner may adjust these after the local test (only answers of about 3 s or
@@ -271,7 +271,8 @@
 
   // Central state. `setup` is the form being filled in (memory only);
   // `game` is the running game and is saved to localStorage on every change:
-  //   { mode, contestants: [{id, name, color, score, helpers: {choices, swap, skip}}], timerSeconds, points,
+  //   { mode, contestants: [{id, name, color, score, helpers: {choices, swap, skip}, bot?}], timerSeconds, points,
+  //     (bot: true = Mokh Bot in a AI Roulette game, US-69; it then has turn, coinShown and botTickets as a bot match)
   //     categories: [{id, name, nameAr, questions, hidden}] (hidden = unopened "Surprise me!" pick, shown as "?";
   //       nameAr = the Arabic name or null, missing in older saves; see localName());
   //       the Kilo Meshakkal column (id MIX, US-53) also has order (its values top to bottom, a shuffled
@@ -311,7 +312,7 @@
   // Countdown of the open question (memory only; restarts at full length after a refresh, D-04).
   // onExpire runs when it reaches 0 (the Streak Challenge ends the run then; a board question notes
   // it for its stats outcome, US-47).
-  // lowMs: the clock turns red at or below it (null = the last third; the Speed Round passes 10 s).
+  // lowMs: the clock turns red at or below it (null = the last third; the Beat the Clock passes 10 s).
   const timer = { totalMs: 0, remainingMs: 0, endAt: 0, running: false, handle: null, onExpire: null, lowMs: null };
   let scoringRows = []; // DOM references of the question screen's scoring rows
   let swapping = null; // id of the contestant whose Swap request is running (memory only)
@@ -364,7 +365,7 @@
   let cwTicker = null;   // interval of the running time or the countdown
   let cwTyping = false;  // the hidden field has the focus (the player types in the grid)
 
-  // Speed Round (US-59), saved under SPEED_KEY on every change; null until first used:
+  // Beat the Clock (US-59), saved under SPEED_KEY on every change; null until first used:
   //   { version, best, bestAt, run, last, onResult }
   // best = this device's highest score (0 = none yet), bestAt = Date.now() ms when it was set (or null).
   // run = null | { name, score, answered, times: [ms], queue: [question], usedIds: [id], statsSent: [id],
@@ -479,8 +480,8 @@
     playersBlock: byId('players-block'),
     groupInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="group"]')), // CR mode-picker
     soloModes: byId('solo-modes'),
-    classicOpenBtn: byId('classic-open-btn'),
-    entriesArea: byId('entries-area'),        // the mode toggle and the names (With friends, Classic board)
+    aiOpenBtn: byId('ai-open-btn'),
+    entriesArea: byId('entries-area'),        // the mode toggle and the names (With friends, AI Roulette)
     friendsModes: byId('friends-modes'),
     setupPair: byId('setup-pair'),
     startRow: byId('start-row'),
@@ -498,7 +499,7 @@
     crosswordOpenLabel: byId('crossword-open-label'),
     speedOpenBtn: byId('speed-open-btn'),     // US-59: only in index.html (stand-ins in the Integration Quiz)
     speedOpenLabel: byId('speed-open-label'),
-    speedPair: byId('speed-pair'),            // the Speed Round button and its trophy, kept on one line
+    speedPair: byId('speed-pair'),            // the Beat the Clock button and its trophy, kept on one line
     speedOverlay: byId('speed-overlay'),
     streakWheel: byId('streak-wheel'),        // US-68: only in index.html (the Integration Quiz has no wheel)
     streakWheelDisc: byId('streak-wheel-disc'),
@@ -1157,7 +1158,8 @@
       const ok = name !== '' && name.length <= NAME_MAX && !names[nameKey] &&
         Number.isInteger(c.id) && !ids[c.id] &&
         paletteFor(mode.key).some((p) => p.value === c.color) && !colors[c.color] &&
-        Number.isInteger(c.score) && isValidHelpers(c.helpers);
+        Number.isInteger(c.score) && isValidHelpers(c.helpers) &&
+        (c.bot === undefined || typeof c.bot === 'boolean'); // US-69
       if (ok) {
         ids[c.id] = true;
         colors[c.color] = true;
@@ -1322,7 +1324,7 @@
   function isValidGame(g) {
     if (!isPlainObject(g) || typeof g.mode !== 'string' || !hasOwn(MODES, g.mode)) return false;
     const range = timerRange();
-    return isValidContestants(g.contestants, MODES[g.mode]) &&
+    return isValidContestants(g.contestants, MODES[g.mode]) && isValidAiBot(g) &&
       Number.isInteger(g.timerSeconds) && g.timerSeconds >= range.min && g.timerSeconds <= range.max &&
       (g.helpersOff === undefined || typeof g.helpersOff === 'boolean') && // games saved before the setting
       isValidBoard(g.points, g.categories) && isValidMixColumns(g) &&
@@ -1335,6 +1337,13 @@
       isValidControl(g) && // US-52
       (g.phoneHelpers === undefined || (g.control === 'phone' && isValidPhoneHelpers(g.phoneHelpers, g))) && // US-66
       isValidUsed(g.used, g) && isValidCurrent(g.current, g);
+  }
+
+  /** US-69: a bot contestant only in a AI Roulette game: Players, two contestants, one bot, turn-based, Host control. */
+  function isValidAiBot(g) {
+    const bots = g.contestants.filter((c) => c.bot === true).length;
+    return bots === 0 || (g.mode === 'players' && g.contestants.length === 2 && bots === 1 &&
+      g.turn !== undefined && g.control === 'host');
   }
 
   /**
@@ -1713,7 +1722,7 @@
       phoneHelpersOn: false, // phone_helpers_enabled (US-64, owner): helpers in Phone buzzer games; off by default
       finalRoundOn: false, // final_round_enabled from settings (US-44); a new game keeps it
       dailyOn: true,      // daily_enabled from settings (D-74): the Daily Challenge button
-      speedOn: false,     // speed_enabled from settings (US-59): the Speed Round button
+      speedOn: false,     // speed_enabled from settings (US-59): the Beat the Clock button
       perGame: null,     // categories_per_game from settings
       timerDefault: null, // timer_seconds from settings
       playable: [],       // [{id, name}] from categories.php?playable=1
@@ -1726,7 +1735,7 @@
       streak: false,      // Streak Challenge chosen (US-33): its name field replaces the player row
       control: 'host',    // US-52: Game control, Host control by default (Players and Teams only)
       group: loadGroup(), // CR mode-picker: 'solo', 'friends' or null (first visit: only the two cards)
-      classic: false,     // Solo > Classic board: Players mode with exactly one name
+      ai: false,          // Solo > AI Roulette (US-69): Players mode with one name, Mokh Bot added at Start
     };
   }
 
@@ -1784,7 +1793,7 @@
     dom.modeInputs.forEach((input) => { input.checked = input.value === state.setup.mode; });
     dom.entryAdd.textContent = t('entry.add.' + mode.key);
     dom.entryAdd.disabled = state.setup.entries.length >= mode.limit;
-    dom.entryAdd.hidden = state.setup.classic; // Classic board: exactly one name
+    dom.entryAdd.hidden = state.setup.ai; // AI Roulette: exactly one name
     const extra = state.setup.entries.length - mode.limit;
     if (extra > 0) {
       // D-07: entries are kept; Start stays blocked until the host removes the extras.
@@ -1803,7 +1812,7 @@
   /** Entries needed at Start: TOURNAMENT_MIN in a tournament, 2 in With friends > Players (CR mode-picker), else 1. */
   function minEntries(s) {
     if (s.mode === 'tournament') return TOURNAMENT_MIN;
-    return s.mode === 'players' && !s.classic ? MODES.players.min : 1;
+    return s.mode === 'players' && !s.ai ? MODES.players.min : 1;
   }
 
   /** Too few entries for the mode; checked at the click on Start (a field error, D-23). */
@@ -1930,7 +1939,7 @@
     const s = state.setup;
     if (!s || GROUPS.indexOf(event.target.value) === -1) return;
     s.group = event.target.value;
-    s.classic = false;
+    s.ai = false;
     saveGroup(s.group);
     setEntryMinError('');
     clearMessage(dom.startMsg);
@@ -1938,11 +1947,11 @@
     renderSetupMode();
   }
 
-  /** Solo > Classic board: Players mode with one name, Host control, the normal categories and timer. */
-  function onClassicOpen() {
+  /** Solo > AI Roulette (US-69, D-87): one name against Mokh Bot, Host control, the normal categories and timer. */
+  function onAiOpen() {
     const s = state.setup;
     if (!s) return;
-    s.classic = true;
+    s.ai = true;
     s.mode = 'players';
     s.entries.length = 1;
     s.control = 'host';
@@ -2275,9 +2284,9 @@
     updateStreakButtons(down);
   }
 
-  /** CR mode-picker: the names, categories and Start Game show in With friends and Solo > Classic board. */
+  /** CR mode-picker: the names, categories and Start Game show in With friends and Solo > AI Roulette. */
   function boardSetupShown(s) {
-    return s.group === 'friends' || s.classic;
+    return s.group === 'friends' || s.ai;
   }
 
   /**
@@ -2289,7 +2298,7 @@
   function updateStreakButtons(down) {
     const s = state.setup;
     const solo = !!s && s.group === 'solo';
-    dom.classicOpenBtn.hidden = !solo || down;
+    dom.aiOpenBtn.hidden = !solo || down;
     dom.streakOpenBtn.hidden = !solo || down || s.streak;
     dom.streakBtn.hidden = !s || down || !s.streak;
     dom.streakBtn.disabled = !s || s.loading || s.starting || s.loadError === 'network';
@@ -2300,7 +2309,7 @@
     // Daily Crossword (US-58): the same rules, and only when the admin turned it on (crossword_enabled).
     dom.crosswordOpenBtn.hidden = !solo || down || s.streak || !s.crosswordOn;
     dom.crosswordOpenBtn.disabled = dom.dailyOpenBtn.disabled;
-    // Speed Round (US-59): the same rules, only when the admin turned it on (speed_enabled).
+    // Beat the Clock (US-59): the same rules, only when the admin turned it on (speed_enabled).
     dom.speedOpenBtn.hidden = !solo || down || s.streak || !s.speedOn;
     dom.speedOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     dom.speedPair.hidden = dom.speedOpenBtn.hidden;
@@ -2510,6 +2519,7 @@
       s.helpersOn = settings.helpers_enabled !== 0;         // a missing row means on
       s.phoneHelpersOn = settings.phone_helpers_enabled === 1; // US-64: a missing row means off
       s.finalRoundOn = settings.final_round_enabled === 1;  // US-44: a missing row means off
+      s.botTickets = botTicketSetting(settings.bot_accuracy); // US-69: AI Roulette's bot strength (D-87 a)
     } catch (err) {
       // keep the values loaded with Setup
     }
@@ -2529,7 +2539,7 @@
   function newBoardGame(board, timerSeconds) {
     const s = state.setup;
     board.categories.forEach((c) => { if (c.id === MIX) dealMixColumn(c, board.points); });
-    return {
+    const game = {
       mode: s.mode,
       contestants: s.entries.map((e, i) => ({
         id: i + 1, name: e.name.trim(), color: e.color, score: 0, helpers: allHelpers(),
@@ -2548,6 +2558,24 @@
       control: s.mode !== 'tournament' && s.control === 'phone' ? 'phone' : 'host', // US-52 (D-80 b)
       current: null,
     };
+    if (s.ai) addAiBot(game, s.botTickets);
+    return game;
+  }
+
+  /**
+   * US-69 (D-87 b): AI Roulette adds Mokh Bot as the second player, turn-based as a bot match: the
+   * coin flip (drawn now, shown on the board) picks who starts. Its strength is the Admin's bot_accuracy.
+   */
+  function addAiBot(game, tickets) {
+    const used = game.contestants.map((c) => c.color);
+    const free = PALETTE.find((p) => used.indexOf(p.value) === -1);
+    game.contestants.push({
+      id: game.contestants.length + 1, name: botLabel(game.contestants), color: free.value,
+      score: 0, helpers: allHelpers(), bot: true,
+    });
+    game.turn = game.contestants[Math.random() < 0.5 ? 0 : 1].id;
+    game.coinShown = false;
+    game.botTickets = botTicketSetting(tickets); // the Setup-time default when the settings were not read
   }
 
   function beginGame(game) {
@@ -2557,6 +2585,7 @@
     renderGame();
     showScreen('board'); // also saves the state (and, in Phone buzzer, sends the board to the phones)
     logGameStart(state.game);
+    armBotTurn(); // US-69: the coin flip of a AI Roulette game
     if (game.control === 'phone') {
       startPhone();
       openRoomPanel(); // the host shares the code before the first question
@@ -3628,7 +3657,7 @@
   }
 
   /**
-   * Move the end of the countdown by `ms` (Speed Round, US-59: plus for a fast right answer, minus for
+   * Move the end of the countdown by `ms` (Beat the Clock, US-59: plus for a fast right answer, minus for
    * a wrong one), running or stopped, kept between 0 and the full length.
    */
   function extendDeadline(ms) {
@@ -3677,7 +3706,7 @@
     const fraction = timer.totalMs > 0 ? timer.remainingMs / timer.totalMs : 0;
     dom.timerValue.textContent = String(Math.ceil(timer.remainingMs / 1000));
     dom.timerBar.style.transform = 'scaleX(' + fraction + ')';
-    // red in the last third, or under lowMs (Speed Round)
+    // red in the last third, or under lowMs (Beat the Clock)
     dom.timerBox.classList.toggle('is-low', timer.lowMs !== null ? timer.remainingMs < timer.lowMs
       : timer.remainingMs <= timer.totalMs / 3);
     dom.timerPause.textContent = timer.running || timer.remainingMs <= 0 ? t('timer.pause') : t('timer.resume');
@@ -3803,9 +3832,9 @@
     dom.groupInputs.forEach((input) => { input.checked = input.value === s.group; });
     dom.playersBlock.hidden = s.streak;
     dom.soloModes.hidden = s.group !== 'solo';
-    dom.classicOpenBtn.setAttribute('aria-pressed', String(s.classic));
+    dom.aiOpenBtn.setAttribute('aria-pressed', String(s.ai));
     dom.entriesArea.hidden = !board;
-    dom.friendsModes.hidden = s.classic;
+    dom.friendsModes.hidden = s.ai;
     dom.catBlock.hidden = s.streak || !board;
     dom.setupPair.hidden = !s.group && !s.streak; // the timer also serves the Streak and the Daily Challenge
     dom.startRow.hidden = !board && !s.streak;
@@ -3820,7 +3849,7 @@
     const s = state.setup;
     if (!s || s.streak) return;
     s.streak = true;
-    s.classic = false;
+    s.ai = false;
     if (!dom.streakNameInput.value.trim()) {
       dom.streakNameInput.value = cleanName(s.entries[0].name).slice(0, NAME_MAX);
     }
@@ -4103,7 +4132,7 @@
    * its own questions in random order; the played list holds public ids only). Throws on errors.
    */
   /**
-   * A batch from the Streak pool. useSeen = false (Speed Round, D-73 ac) sends no played-questions
+   * A batch from the Streak pool. useSeen = false (Beat the Clock, D-73 ac) sends no played-questions
    * list, so the server picks at random from everything except `exclude` (this run's questions).
    */
   async function fetchStreakBatch(exclude, useSeen = true) {
@@ -4294,7 +4323,7 @@
   /** The streak layout of the question screen: the streak panel replaces scoring, answer and Pause/Reset (CSS). */
   function setStreakLayout(on) {
     dom.screens.question.classList.toggle('streak', on);
-    dom.screens.question.classList.remove('speed', 'is-waiting'); // the Speed Round sets them after (US-59)
+    dom.screens.question.classList.remove('speed', 'is-waiting'); // the Beat the Clock sets them after (US-59)
     dom.speedDelta.hidden = true;
     dom.streakPanel.hidden = !on;
     if (on) { // the 3 choices helper list of the board game is not used
@@ -4756,7 +4785,7 @@
     nextStreakQuestion();
   }
 
-  // ---------- Leaderboards: Streak (US-34) and Speed Round (US-60) ----------
+  // ---------- Leaderboards: Streak (US-34) and Beat the Clock (US-60) ----------
   // One screen for both: lbBoard picks the API and the texts (LB_BOARDS). The Streak board after a run
   // has Play again and New Game; the Speed board (from its result or from setup) and a board opened
   // from setup have Back.
@@ -5244,7 +5273,7 @@
     else onStreakNext();
   }
 
-  /** End run for whichever run is on the question screen (the Speed Round has its own, US-59). */
+  /** End run for whichever run is on the question screen (the Beat the Clock has its own, US-59). */
   function onRunEnd() {
     if (speedOnScreen()) onSpeedEnd();
     else onStreakEnd();
@@ -5392,7 +5421,7 @@
     else nextDailyQuestion();
   }
 
-  // ---------- Speed Round (US-59, D-73) ----------
+  // ---------- Beat the Clock (US-59, D-73) ----------
   // A solo race against one clock (SPEED_START_S, at most SPEED_CAP_S). A right answer is a point and
   // adds time by how fast it came (SPEED_TIERS); a wrong one takes SPEED_WRONG_S off and shows the right
   // choice. The run ends when the clock reaches 0. Fair timing: the clock only runs while the question
@@ -5432,7 +5461,7 @@
   }
 
   /**
-   * The saved Speed Round data. A bad run or result is dropped; the personal best is kept when it is valid.
+   * The saved Beat the Clock data. A bad run or result is dropped; the personal best is kept when it is valid.
    * A save from before US-60 (version 1) keeps its best; its run has no name, so it is dropped, and its
    * result is shown without the leaderboard.
    */
@@ -5505,7 +5534,7 @@
       (r.save === 'saved' ? isValidRankReply(r.saved) : r.saved === null);
   }
 
-  /** A Speed Round question is on the question screen (the layout class is set only by the Speed Round). */
+  /** A Beat the Clock question is on the question screen (the layout class is set only by the Beat the Clock). */
   function speedOnScreen() {
     return state.screen === 'question' && dom.screens.question.classList.contains('speed') &&
       !!speed && !!speed.run && !!speed.run.current;
@@ -5542,7 +5571,7 @@
 
   // --- Start: the button, the rules card (first run only) and the countdown ---
 
-  /** "Speed Round" on setup: one tap loads the first questions and starts. */
+  /** "Beat the Clock" on setup: one tap loads the first questions and starts. */
   async function onSpeedOpen() {
     const s = state.setup;
     if (!s || s.streak || dom.speedOpenBtn.disabled) return;
@@ -5803,7 +5832,7 @@
     dom.streakNext.hidden = true; // "Try again" belongs to a failed load only
     showStreakFeedback('', '');
     showScreen('question');
-    updateReportButton(); // none in the Speed Round
+    updateReportButton(); // none in the Beat the Clock
     showTimerAt(SPEED_CAP_S, run.leftMs, SPEED_LOW_S * 1000);
     setTimeUp(false);
     prefetchSpeedImages(run);
@@ -5917,7 +5946,7 @@
     }
     // US-47: right and wrong answers count for the difficulty stats (the clock running out never does)
     sendQuestionStat(run, cur.q.id, right ? STAT.correct : STAT.wrong);
-    // No markSeen (D-73 ac): Speed Round neither uses nor fills the played-questions list; a question
+    // No markSeen (D-73 ac): Beat the Clock neither uses nor fills the played-questions list; a question
     // never repeats within one run (usedIds, sent as exclude).
     extendDeadline(seconds * 1000);
     run.leftMs = timer.remainingMs;
@@ -6218,7 +6247,7 @@
     }
   }
 
-  /** "Mokh Rush Speed Round: 18 correct" (js/share.js adds the site link). */
+  /** "Mokh Rush Beat the Clock: 18 correct" (js/share.js adds the site link). */
   function speedShareText(r) {
     return t('speed.share', { count: tn('speed.correctCount', r.score) });
   }
@@ -7659,6 +7688,7 @@
       }
       renderGame();
       showScreen('board');
+      armBotTurn(); // US-69: AI Roulette's bot picks again if it is its turn
       return;
     }
     if (!window.confirm(t('final.backConfirm'))) return;
@@ -8519,16 +8549,17 @@
   // US-63 (D-79): every answer is a roll of a 10-face dice; the Admin's bot_accuracy sets its tickets. Every bot action is one timeout (botTimer),
   // cleared on any screen change and armed again from the saved state, so a reload resumes it.
 
-  /** The contestant / entry is the tournament's bot. */
+  /** The contestant / entry is the bot: AI Roulette's (US-69) or the tournament's. */
   function isBot(c) {
+    if (c && c.bot === true) return true;
     if (!c || !tourney) return false;
     const e = entryOf(tourney, c.id);
     return !!e && e.bot === true;
   }
 
-  /** The bot of this match board, or null (any other game). */
+  /** The bot of this match board or AI Roulette game (US-69), or null (any other game). */
   function botOf(g) {
-    return isMatch(g) ? g.contestants.find(isBot) || null : null;
+    return g ? g.contestants.find(isBot) || null : null;
   }
 
   function otherContestant(g, id) {
@@ -8562,8 +8593,10 @@
     return { id: humans.length + 1, name: botLabel(humans), color: free.value, bot: true };
   }
 
-  /** The bot's name follows the page language: in the tournament and on the match board (g). */
+  /** The bot's name follows the page language: in the tournament and on the match board (g), or in a AI Roulette game (US-69). */
   function relabelBot(tt, g) {
+    const bot = !tt ? botOf(g) : null;
+    if (bot) bot.name = botLabel(g.contestants.filter((c) => c !== bot));
     const e = tt ? tt.entries.find((entry) => entry.bot === true) : null;
     if (!e) return;
     e.name = botLabel(tt.entries.filter((entry) => entry.bot !== true));
@@ -9163,7 +9196,7 @@
     applyStaticTexts();
     refreshTexts(); // messages on screen that were made by a function
     if (state.setup) refreshSetup(); // also while hidden: Back from the leaderboard shows it as it was
-    if (tourney) { // US-62: the bot's name in the new language, saved
+    if (tourney || botOf(state.game)) { // US-62, US-69: the bot's name in the new language, saved
       relabelBot(tourney, state.game);
       saveState();
     }
@@ -10409,7 +10442,7 @@
     dom.entryAdd.addEventListener('click', addEntry);
     dom.modeInputs.forEach((input) => input.addEventListener('change', onModeChange));
     dom.groupInputs.forEach((input) => input.addEventListener('change', onGroupChange)); // CR mode-picker
-    dom.classicOpenBtn.addEventListener('click', onClassicOpen);
+    dom.aiOpenBtn.addEventListener('click', onAiOpen);
     dom.timerInput.addEventListener('input', () => setTimerError(''));
     dom.playedReset.addEventListener('click', forgetPlayed);
     dom.endBtn.addEventListener('click', endGame);
@@ -10437,6 +10470,7 @@
   /** US-17: reopen the saved screen. An open question restarts its timer at full length (D-04). */
   function restoreGame(saved) {
     state.game = saved.game;
+    relabelBot(null, state.game); // US-69: AI Roulette's bot in the page language (it may have changed in another tab)
     if (phoneOn()) startPhone(true); // US-52: this tab takes the room over (kept, or renewed if expired)
     if (saved.screen === 'results') {
       renderResults();
@@ -10508,7 +10542,7 @@
         clearTournament();
       }
     }
-    // US-59: one saved solo run at a time; a Speed Round started after the others comes back first.
+    // US-59: one saved solo run at a time; a Beat the Clock started after the others comes back first.
     if (!INTEGRATION && lastSoloMode() === 'speed' && restoreSavedSpeed()) return;
     if (!INTEGRATION && lastSoloMode() === 'daily' && restoreSavedDaily()) return;
     const savedStreak = loadStreak();

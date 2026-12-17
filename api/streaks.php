@@ -13,7 +13,7 @@
 // them (read_json_body() forces a CORS preflight); the full list and DELETE are admin only
 // (require_admin), so the admin can remove junk or offensive names. Accepted limitation (D-37): the
 // answers are in the question payload and the POST is public, so a determined user can fake a score.
-// The Integration Quiz (api/integration-quiz.php) and the Speed Round (api/speed-scores.php, US-60)
+// The Integration Quiz (api/integration-quiz.php) and the Beat the Clock (api/speed-scores.php, US-60)
 // include this file for their own leaderboards: every function takes the table (one of
 // STREAK_TABLES), and streak_board_request() is the shared routing.
 require_once __DIR__ . '/db.php';
@@ -23,7 +23,7 @@ const STREAK_MAX = 100000;
 const STREAK_TOP = 10;
 const STREAK_PERIODS = ['all', 'week']; // GET ?period= (US-45); no period means 'all'
 // The leaderboard tables, with the same columns: the public Streak Challenge, the Integration Quiz and
-// the Speed Round (US-60: `streak` holds the run's correct answers).
+// the Beat the Clock (US-60: `streak` holds the run's correct answers).
 const STREAK_TABLES = ['streaks', 'integration_scores', 'speed_scores'];
 
 /** $table as it goes into the SQL; a table name cannot be a bound parameter, so only STREAK_TABLES pass. */

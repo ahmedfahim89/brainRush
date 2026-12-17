@@ -5,7 +5,7 @@
 // (its questions come from every category). An Integration Quiz run (integration-quiz.html) sends
 // mode 'integration' the same way; its questions have no category. A Daily Crossword (US-58) sends mode
 // 'crossword' once per device per day, on the first letter, with no name and no categories (players is not read).
-// A Speed Round (US-59, D-73) sends mode 'speed' once per run, when it starts, the same way (no name, no categories).
+// A Beat the Clock (US-59, D-73) sends mode 'speed' once per run, when it starts, the same way (no name, no categories).
 // A Tournament (US-61, D-77 m) sends mode 'tournament' once, at its Start, with all 3 to 8 contestant names
 // and no categories (they are chosen before each match, D-77 ab); the matches themselves are not logged.
 // Appends one line per started game to that day's log file, logs/game-YYYY-MM-DD.log:
@@ -27,7 +27,7 @@ const GAME_LOG_MAX_BY_MODE = ['players' => 6, 'teams' => 4, 'tournament' => 8, '
 const GAME_LOG_MIN_BY_MODE = ['tournament' => 3];
 // The solo modes: exactly 1 name, no categories sent, and what the line logs as its categories.
 const GAME_LOG_SOLO_CATEGORIES = ['streak' => ['all'], 'integration' => ['Integration Quiz'], 'crossword' => ['all'], 'speed' => ['all']];
-// Modes logged without a name (the Daily Crossword, US-58, D-72 o; the Speed Round, US-59): the line shows "-".
+// Modes logged without a name (the Daily Crossword, US-58, D-72 o; the Beat the Clock, US-59): the line shows "-".
 // Modes with names that send no categories, and what the line logs instead (US-61, D-77 ab).
 const GAME_LOG_FIXED_CATEGORIES = ['tournament' => ['chosen per match']];
 const GAME_LOG_NO_NAME = ['crossword', 'speed'];
