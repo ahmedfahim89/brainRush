@@ -11,7 +11,7 @@ Branch `crossword`, 2026-11-20. Story US-58 (Epic E19), decisions D-72 (owner a-
 - Word source: `daily_bank()` from `api/daily.php` (which also loads `questions.php`). That gives every question at an enabled point value, with `CELL_COLUMNS`. Only text questions (`question_kind()`) with a non-empty answer are used.
 - Cleaning (`crossword_word()`), in this order:
   1. `choice_text($answer, false)`, which cuts at the first " (".
-  2. Drop a leading "The " (any case).
+  2. Drop a leading "The ", "A " or "An " (any case; only as a whole first word).
   3. Remove spaces, hyphens (including the Unicode dashes) and apostrophes (', ’, ‘, ʼ, `).
   4. Fold accents. A built-in map is used because the local PHP has no intl. `Normalizer` is used too when it exists.
   5. Uppercase, then keep the word only if it matches `^[A-Z]{3,10}$`.

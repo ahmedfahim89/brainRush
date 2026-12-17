@@ -61,12 +61,12 @@ function crossword_fold(string $text): string
 
 /**
  * The grid word of an answer, or null when it can't be one (D-72 e): cut at the first " (", drop a
- * leading "The ", remove spaces, hyphens and apostrophes, fold accents, upper case; 3-10 letters A-Z.
+ * leading "The ", "A " or "An ", remove spaces, hyphens and apostrophes, fold accents, upper case; 3-10 letters A-Z.
  */
 function crossword_word(string $answer): ?string
 {
     $text = choice_text($answer, false);
-    $text = (string) preg_replace('/^the\s+/iu', '', $text);
+    $text = (string) preg_replace('/^(the|an?)\s+/iu', '', $text);
     $text = (string) preg_replace('/[\s\x{00A0}\-\x{2010}-\x{2015}\'\x{2018}\x{2019}\x{02BC}`]+/u', '', $text);
     $word = crossword_fold($text);
     return preg_match(CROSSWORD_WORD_PATTERN, $word) ? $word : null;
