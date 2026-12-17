@@ -940,3 +940,13 @@ US-56 Challenge a friend (Should, M: new `challenges` table and API) is in `docs
 **Follow-ups (`docs/product-backlog.md`):** FU-100 local check and commit (Must, Owner), FU-101 PR, hosted migration first, deploy (Must, Owner), FU-102 Arabic review of the new strings (Should, Owner), FU-103 Arabic setup row wrap at 1366 px (Could, Owner).
 
 **Outcome (2026-11-26):** Tested: 52 PASS, 2 FAIL, 7 PENDING. BUG-60-01 (Major) and BUG-60-03 (Minor) were fixed in fix loop 1. **PO accepted US-60 with follow-ups** (D-76 k to p). The pending rows are covered by the developer's run, by code or by FU-101. New follow-ups: FU-104 (Must, Tester) re-tests the fix loop and blocks the commit. FU-105 (Could, Owner) decides BUG-60-04; the PO recommends "Your leaderboard best is still N." for Speed only. FU-106 (Could, Owner) is the missing question image (BUG-60-02, existed before US-60). Next: FU-104, then FU-100, then FU-101.
+
+---
+
+## Change request "Ramadan theme" (US-67, Epic E18) — outside the sprint cycle, planned 2026-12-17 — ON HOLD
+
+**Change request (owner, 2026-12-17):** like the Christmas theme (US-55), an Admin toggle for a Ramadan look (Khayamiya tent fabric, picked from 3 prototypes) and greeting on the game page, plus an iftar countdown in the greeting strip, with times for one Admin-set city taken from the Aladhan prayer API by a new server-side proxy `api/iftar.php` (D-85). Branch `ramadan-theme` (worktree `../BrainRush-ramadan`). Developer brief: `docs/sprints/cr-us67-ramadan-dev.md`.
+
+- **Story:** US-67 (Should, M). No migration.
+- **Status:** **On hold.** Plan and brief only; the owner starts it with "implement" (FU-142). First the owner runs the hosted outbound HTTPS check (FU-143, `docs/sprints/cr-us67-outbound-check.php.txt`). Target: live with the switch off before about 1 February 2027 (Ramadan starts around 8 February 2027). Removal after Eid: FU-144.
+- **Pipeline when started:** game-developer → game-tester (max 2 fix loops) → product-owner acceptance → owner's local Chrome check → commit, PR, deploy.
