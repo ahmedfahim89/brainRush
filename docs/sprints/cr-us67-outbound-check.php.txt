@@ -1,0 +1,27 @@
+<?php
+// FU-143 (US-67): one-off check that the hosted PHP can call the prayer-times API over HTTPS.
+// How to use: upload as public_html/outbound-check-<random>.php, open it once in the browser,
+// read the single line it prints, then DELETE the file from the server. Never commit it as .php.
+// It sends only a fixed city name; no player or server data.
+header('Content-Type: text/plain; charset=utf-8');
+if (!function_exists('curl_init')) {
+    exit("FAIL: cURL is not enabled\n");
+}
+$ch = curl_init('https://api.aladhan.com/v1/timingsByCity/' . gmdate('d-m-Y') . '?city=Cairo&country=Egypt&method=5');
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT => 5,
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_SSL_VERIFYPEER => true,
+]);
+$body = curl_exec($ch);
+$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$error = curl_error($ch);
+curl_close($ch);
+if ($body === false) {
+    exit("FAIL: no connection ($error)\n");
+}
+$data = json_decode($body, true);
+$maghrib = $data['data']['timings']['Maghrib'] ?? null;
+$zone = $data['data']['meta']['timezone'] ?? null;
+echo ($status === 200 && $maghrib) ? "OK: Maghrib in Cairo today $maghrib ($zone)\n" : "FAIL: HTTP $status, unexpected answer\n";
