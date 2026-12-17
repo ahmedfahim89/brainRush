@@ -42,7 +42,7 @@
         "@type": "WebApplication",
         "name": "Mokh Rush",
         "url": "https://mokhrush.online/",
-        "description": "Free trivia quiz game for parties, classrooms and family nights. Players or teams pick questions from a board of categories and point values on one shared screen, or play a knockout tournament. Questions in English and Arabic. Solo modes: the Streak Challenge, the Speed Round, the Daily Challenge and the Daily Crossword, with shared leaderboards.",
+        "description": "Free trivia quiz game for parties, classrooms and family nights. Players or teams pick questions from a board of categories and point values on one shared screen, or play a knockout tournament. Questions in English and Arabic. Solo modes: AI Roulette against Mokh Bot, Sudden Death, Beat the Clock, the Daily Challenge and the Daily Crossword, with shared leaderboards.",
         "image": "https://mokhrush.online/img/mokh-logo-512.png",
         "applicationCategory": "GameApplication",
         "genre": ["Trivia", "Quiz", "Party game"],
@@ -65,7 +65,7 @@
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.ba3149bb.js"></script>
+  <script src="js/i18n.a115286b.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -133,7 +133,7 @@
 
   <!-- US-68 (D-86): Sudden Death wheel. Before each Streak question a half wheel spins and lands on the
        queued question's category and points, fireworks go off, then the question opens. game.js fills it. -->
-  <div id="streak-wheel" class="double-overlay speed-overlay streak-wheel" role="dialog" aria-modal="true" aria-label="Sudden Death Streak" data-i18n-attr="aria-label:streak.openBtn" hidden>
+  <div id="streak-wheel" class="double-overlay speed-overlay streak-wheel" role="dialog" aria-modal="true" aria-label="Sudden Death" data-i18n-attr="aria-label:streak.openBtn" hidden>
     <div class="wheel-stage">
       <p id="streak-wheel-result" class="wheel-result" aria-live="polite"></p>
       <div class="wheel-window" aria-hidden="true">
@@ -144,13 +144,13 @@
     </div>
   </div>
 
-  <!-- Speed Round (US-59, D-73): one opaque card over the question screen, so the question is never seen
+  <!-- Beat the Clock (US-59, D-73): one opaque card over the question screen, so the question is never seen
        early. It shows the name step (US-60: every run, prefilled; with the rules every time),
        the 3-2-1 countdown, or "Paused" while the run waits for a tap (hidden tab, page reload).
        game.js shows one part at a time. -->
   <div id="speed-overlay" class="double-overlay speed-overlay" role="dialog" aria-modal="true" aria-labelledby="speed-overlay-title" hidden>
     <div class="double-card speed-card">
-      <p id="speed-overlay-title" class="double-title speed-card-title" data-i18n="speed.name">Speed Round</p>
+      <p id="speed-overlay-title" class="double-title speed-card-title" data-i18n="speed.name">Beat the Clock</p>
       <form id="speed-intro" class="speed-intro" novalidate hidden>
         <ul id="speed-rules" class="speed-rules">
           <li data-i18n="speed.rule1">Answer fast to earn time</li>
@@ -272,7 +272,8 @@
       <p id="new-banner" class="new-banner" role="status" hidden></p>
       <!-- CHRISTMAS (US-55): greeting strip, filled and shown by the Christmas script when the theme is on -->
       <p id="xmas-greeting" class="xmas-greeting" hidden></p>
-      <h2 id="setup-title" data-i18n="setup.title">New game</h2>
+      <!-- Not shown (owner 2026-12-17); kept because it names the setup section (aria-labelledby) -->
+      <h2 id="setup-title" data-i18n="setup.title" hidden>New game</h2>
       <!-- Home intro (D-42): visible text that tells players and search engines what Mokh Rush is -->
       <p class="site-intro"><span data-i18n="setup.intro">Free Jeopardy-style trivia quiz game for parties, classrooms and family nights: questions in English and Arabic, players or teams on one shared screen.</span> <a href="how-to-play.html" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a></p>
       <div id="setup-load-msg" class="msg" role="alert" hidden></div>
@@ -285,31 +286,31 @@
             <label class="control-option group-option">
               <input type="radio" name="group" value="solo" aria-describedby="group-solo-hint">
               <span class="control-text"><span class="control-name" data-i18n="group.solo">Solo</span>
-                <small id="group-solo-hint" class="hint" data-i18n="group.soloHint">Quick runs, your score on the leaderboard</small></span>
+                <small id="group-solo-hint" class="hint" data-i18n="group.soloHint">Can you outsmart the algorithm?</small></span>
             </label>
             <label class="control-option group-option">
               <input type="radio" name="group" value="friends" aria-describedby="group-friends-hint">
               <span class="control-text"><span class="control-name" data-i18n="group.friends">With friends</span>
-                <small id="group-friends-hint" class="hint" data-i18n="group.friendsHint">One screen, 2 or more players</small></span>
+                <small id="group-friends-hint" class="hint" data-i18n="group.friendsHint">Crush your competitors</small></span>
             </label>
           </div>
-          <!-- Solo modes: Classic board is Players mode with one name; the others open their own setup or run -->
+          <!-- Solo modes: AI Roulette (US-69) is Players mode with one name against Mokh Bot; the others open their own setup or run -->
           <div id="solo-modes" class="solo-modes" hidden>
-            <button type="button" id="classic-open-btn" class="btn mode-card" aria-pressed="false">
-              <span class="mode-card-name"><span aria-hidden="true">&#8862;</span> <span data-i18n="solo.classic">Classic board</span></span>
-              <span class="mode-card-desc" data-i18n="solo.classicDesc">Pick categories and a timer, play the board alone</span>
+            <button type="button" id="ai-open-btn" class="btn mode-card" aria-pressed="false">
+              <span class="mode-card-name"><span aria-hidden="true">&#129302;</span> <span data-i18n="solo.ai">AI Roulette</span></span>
+              <span class="mode-card-desc" data-i18n="solo.aiDesc">Human vs AI</span>
             </button>
             <!-- Streak Challenge (US-33): opens the challenger name field -->
             <button type="button" id="streak-open-btn" class="btn mode-card" hidden>
-              <span class="mode-card-name">💀 <span data-i18n="streak.openBtn">Sudden Death Streak</span></span>
-              <span class="mode-card-desc" data-i18n="solo.streakDesc">One wrong answer ends the run</span>
+              <span class="mode-card-name">💀 <span data-i18n="streak.openBtn">Sudden Death</span></span>
+              <span class="mode-card-desc" data-i18n="solo.streakDesc">Keep answering or get eliminated</span>
               <span class="mode-tag" data-i18n="solo.tagBoard">Leaderboard</span>
             </button>
-            <!-- Speed Round (US-59, D-73): shown when the admin turned it on (speed_enabled); one tap starts a run -->
+            <!-- Beat the Clock (US-59, D-73): shown when the admin turned it on (speed_enabled); one tap starts a run -->
             <span id="speed-pair" class="speed-pair" hidden>
             <button type="button" id="speed-open-btn" class="btn mode-card" hidden>
-              <span class="mode-card-name"><span aria-hidden="true">&#9889;</span> <span id="speed-open-label" data-i18n="speed.name">Speed Round</span></span>
-              <span class="mode-card-desc" data-i18n="solo.speedDesc">Answer fast to earn more time</span>
+              <span class="mode-card-name"><span aria-hidden="true">&#9889;</span> <span id="speed-open-label" data-i18n="speed.name">Beat the Clock</span></span>
+              <span class="mode-card-desc" data-i18n="solo.speedDesc">Race the clock. Stay alive</span>
               <span class="mode-tag" data-i18n="solo.tagBoard">Leaderboard</span>
             </button>
             </span>
@@ -327,7 +328,7 @@
               <span class="mode-tag" data-i18n="solo.tagDaily">Daily</span>
             </button>
           </div>
-          <!-- With friends (and Classic board): the mode toggle and the names -->
+          <!-- With friends (and AI Roulette): the mode toggle and the names -->
           <div id="entries-area" hidden>
             <div id="friends-modes" class="mode-toggle" role="radiogroup" aria-label="Play mode" data-i18n-attr="aria-label:setup.playMode">
               <label class="mode-option">
@@ -484,7 +485,7 @@
               <button type="button" id="timer-reset" class="btn" data-i18n="timer.reset">Reset</button>
             </div>
             <p id="timer-status" class="timer-status" aria-live="polite"></p>
-            <!-- Speed Round (US-59): the "+5 s" / "−3 s" that floats by the clock (the feedback line announces it) -->
+            <!-- Beat the Clock (US-59): the "+5 s" / "−3 s" that floats by the clock (the feedback line announces it) -->
             <span id="speed-delta" class="speed-delta" aria-hidden="true" hidden></span>
           </div>
 
@@ -680,10 +681,10 @@
       <button type="button" id="daily-play" class="btn btn-primary btn-large" hidden data-i18n="daily.playNew">Play the new challenge</button>
     </section>
 
-    <!-- Speed Round result (US-59, D-73): the score, the personal best of this device, the leaderboard rank
+    <!-- Beat the Clock result (US-59, D-73): the score, the personal best of this device, the leaderboard rank
          (US-60), Play again (a new run from the name step), Leaderboard, Share and New Game -->
     <section id="screen-speed" class="screen daily speed-result" aria-labelledby="speed-title" hidden>
-      <h2 id="speed-title" tabindex="-1" data-i18n="speed.name">Speed Round</h2>
+      <h2 id="speed-title" tabindex="-1" data-i18n="speed.name">Beat the Clock</h2>
       <p class="speed-score-line"><span id="speed-score" class="speed-score"></span> <span id="speed-score-label" class="speed-score-label"></span></p>
       <p id="speed-best" class="speed-best"></p>
       <p id="speed-rank" class="lb-rank speed-rank" hidden></p>
@@ -761,6 +762,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.e7bde5ba.js"></script>
+  <script src="js/game.f686504d.js"></script>
 </body>
 </html>

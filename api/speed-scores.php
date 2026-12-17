@@ -5,8 +5,8 @@
 // POST   /api/speed-scores.php              body { name, streak } -> 201 { rank, best, week_rank, week_best }
 // GET    /api/speed-scores.php?all=1        -> every run [{id, name, streak, created_at}], newest first
 // DELETE /api/speed-scores.php?id=<id>      -> 200 { deleted: id }
-// Speed Round leaderboard (US-60, D-76, owner request 2026-11-25). `streak` is the run's number of
-// correct answers (the Speed Round score); a run with 1 or more is stored, under the challenger name
+// Beat the Clock leaderboard (US-60, D-76, owner request 2026-11-25). `streak` is the run's number of
+// correct answers (the Beat the Clock score); a run with 1 or more is stored, under the challenger name
 // the player enters before the countdown. It is the Streak Challenge's leaderboard (api/streaks.php)
 // on its own table (speed_scores): the best run per person (name compared case-insensitively), the
 // earliest run on equal scores, the top 10 of all time or of the current game week (UTC, D-46) and
@@ -25,7 +25,7 @@ try {
 } catch (PDOException $e) {
     if (is_missing_table($e)) {
         error_log('BrainRush API: the speed_scores table is missing (run sql/migrate-add-speed-scores.sql).');
-        json_response(['error' => 'The Speed Round leaderboard is not set up on this server yet.'], 503);
+        json_response(['error' => 'The Beat the Clock leaderboard is not set up on this server yet.'], 503);
     }
     throw $e;
 }

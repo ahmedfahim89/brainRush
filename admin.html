@@ -130,13 +130,13 @@
             </label>
             <p class="hint"><span class="copy-old">When on, a "Daily Crossword" button shows next to the Daily Challenge button: one small crossword a day for everyone, built from text questions at enabled point values. Run sql/migrate-add-daily-crossword.sql first.</span><span class="copy-new">Shows a "Daily Crossword" button next to Daily Challenge: one small crossword a day, built from text questions at enabled point values. Run <code>sql/migrate-add-daily-crossword.sql</code> first</span></p>
           </div>
-          <!-- Speed Round (US-59, D-73): shows or hides the Speed Round button on the game page -->
+          <!-- Beat the Clock (US-59, D-73): shows or hides the Beat the Clock button on the game page -->
           <div class="setting-cell">
             <label class="check-label" for="setting-speed">
               <input id="setting-speed" name="speed_enabled" type="checkbox">
-              Speed Round
+              Beat the Clock
             </label>
-            <p class="hint"><span class="copy-old">When on, a "Speed Round" button shows next to the Daily Challenge button: a solo race against one clock, where fast correct answers earn extra time. The personal best is kept on each device; a run with 1 or more correct answers goes on the shared Speed leaderboard under the name the player enters (see the Speed leaderboard panel below).</span><span class="copy-new">Shows a "Speed Round" button next to Daily Challenge: a solo race against one clock where fast correct answers add time. Each device keeps its personal best. Runs with 1 or more correct answers go on the Speed leaderboard below</span></p>
+            <p class="hint"><span class="copy-old">When on, a "Beat the Clock" button shows next to the Daily Challenge button: a solo race against one clock, where fast correct answers earn extra time. The personal best is kept on each device; a run with 1 or more correct answers goes on the shared Speed leaderboard under the name the player enters (see the Speed leaderboard panel below).</span><span class="copy-new">Shows a "Beat the Clock" button next to Daily Challenge: a solo race against one clock where fast correct answers add time. Each device keeps its personal best. Runs with 1 or more correct answers go on the Speed leaderboard below</span></p>
           </div>
           <!-- Ads (D-41): Google AdSense banner on the Streak leaderboard screen -->
           <div class="setting-cell">
@@ -217,17 +217,17 @@
             </fieldset>
           </form>
           <p id="tournament-points-msg" class="msg" role="status" aria-live="polite" hidden></p>
-          <!-- Mokh Bot accuracy (US-63, D-79): the bot's right answers out of 10 in tournament matches; saved on its own -->
+          <!-- Mokh Bot accuracy (US-63, D-79; US-69/D-87): the bot's right answers out of 10 in tournament matches and AI Roulette; saved on its own -->
           <form id="bot-accuracy-form" novalidate>
             <fieldset class="setting-group">
-              <legend>Tournament: Mokh Bot</legend>
+              <legend>Mokh Bot (Tournament and AI Roulette)</legend>
               <div class="range-row">
                 <label for="setting-bot-accuracy">Mokh Bot accuracy</label>
                 <output id="setting-bot-accuracy-out" for="setting-bot-accuracy">30%</output>
               </div>
               <input id="setting-bot-accuracy" class="range-input" type="range" min="0" max="100" step="10" value="30" aria-describedby="setting-bot-accuracy-hint">
               <p id="setting-bot-accuracy-hint" class="hint">Out of 10 answers: 3 right, 4 wrong, 3 I don't know.</p>
-              <p class="hint"><span class="copy-old">The bot uses it on every board and Golden Goal question, and for its Golden Goal bet. It applies to matches started after the save.</span><span class="copy-new">Used on every board and Golden Goal question and for the bot's Golden Goal bet. Applies to matches started after saving</span></p>
+              <p class="hint"><span class="copy-old">The bot uses it on every board and Golden Goal question, and for its Golden Goal bet. It applies to tournament matches and AI Roulette games started after the save.</span><span class="copy-new">Used on every board and Golden Goal question and for the bot's Golden Goal bet. Applies to tournament matches and AI Roulette games started after saving</span></p>
               <div class="actions">
                 <button type="submit" class="btn btn-primary">Save bot accuracy</button>
               </div>
@@ -392,10 +392,10 @@
       </div>
     </section>
 
-    <!-- Speed leaderboard (US-60, D-76): every saved Speed Round run, so junk or offensive names can be removed -->
+    <!-- Speed leaderboard (US-60, D-76): every saved Beat the Clock run, so junk or offensive names can be removed -->
     <section class="panel panel-wide" id="speed-runs-panel" aria-labelledby="speed-runs-title">
       <h2 id="speed-runs-title">Speed leaderboard</h2>
-      <p class="hint"><span class="copy-old">Every saved Speed Round run (1 or more correct answers), newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</span><span class="copy-new">Every saved Speed Round run with 1 or more correct answers, newest first. The game shows each challenger's best run (names are not case-sensitive). Delete a run to take it off the leaderboard</span></p>
+      <p class="hint"><span class="copy-old">Every saved Beat the Clock run (1 or more correct answers), newest first. The game's leaderboard shows each challenger's best run (one per challenger name, not case-sensitive). Delete a run to take it off the leaderboard.</span><span class="copy-new">Every saved Beat the Clock run with 1 or more correct answers, newest first. The game shows each challenger's best run (names are not case-sensitive). Delete a run to take it off the leaderboard</span></p>
       <div class="actions">
         <button type="button" id="speed-runs-reload" class="btn btn-small">Reload</button>
       </div>
@@ -413,6 +413,6 @@
   </main>
   </div>
 
-  <script src="js/admin.686f9039.js"></script>
+  <script src="js/admin.6104eab4.js"></script>
 </body>
 </html>

@@ -52,7 +52,7 @@ const SETTING_RULES = [
     'final_round_enabled' => [0, 1], // final wager round before Results (US-44); a missing row counts as off
     'daily_enabled'       => [0, 1], // Daily Challenge button (US-43, D-74); a missing row counts as on
     'crossword_enabled'   => [0, 1], // Daily Crossword button (US-58, D-72 m); a missing row counts as off
-    'speed_enabled'       => [0, 1], // Speed Round button (US-59, D-73); a missing row counts as off
+    'speed_enabled'       => [0, 1], // Beat the Clock button (US-59, D-73); a missing row counts as off
     'christmas_theme'     => [0, 1], // CHRISTMAS (US-55): festive look on the game page; a missing row counts as off
     'admin_unslop'        => [0, 1], // Admin page redesign (unslop, 2026-12-01): 1 = new UI, 0 = old; a missing row counts as off
     'bot_accuracy'        => [0, 10], // Mokh Bot (US-63, D-79): right tickets out of 10; a missing row counts as 3

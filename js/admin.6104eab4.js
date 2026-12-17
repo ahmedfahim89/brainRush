@@ -480,7 +480,7 @@
       state.settings = saved;
       setBotAccuracy(saved.bot_accuracy);
       showSuccess(dom.botAccuracyMsg, 'Mokh Bot accuracy saved: ' + dom.settingBotAccuracyOut.textContent +
-        '. New tournament matches use it.');
+        '. New tournament matches and AI Roulette games use it.');
     });
   }
 
@@ -1538,10 +1538,10 @@
     });
   }
 
-  // ---------- Leaderboards: Streak (US-34) and Speed Round (US-60) ----------
+  // ---------- Leaderboards: Streak (US-34) and Beat the Clock (US-60) ----------
   // Every saved run of each leaderboard, newest first, with Delete, so junk or offensive names can be
   // removed. Each is loaded on its own, so a database without its table (migration not run yet) only
-  // breaks that panel. `streak` is the run's score: the streak, or the Speed Round's correct answers.
+  // breaks that panel. `streak` is the run's score: the streak, or the Beat the Clock's correct answers.
   const RUN_BOARDS = {
     streaks: {
       api: 'streaks.php',
@@ -1554,8 +1554,8 @@
     },
     speed: {
       api: 'speed-scores.php',
-      run: 'Speed Round run',
-      empty: 'No Speed Round runs yet.',
+      run: 'Beat the Clock run',
+      empty: 'No Beat the Clock runs yet.',
       score: (n) => n + ' correct',
       reload: byId('speed-runs-reload'),
       msg: byId('speed-runs-msg'),
