@@ -182,6 +182,22 @@
             <p id="setting-christmas-hint" class="hint"><span class="copy-old">Shown in a strip on the game's setup screen while the theme is on. Leave empty for the built-in greeting (Merry Christmas from Mokh Rush!, in English or Arabic).</span><span class="copy-new">Shown in a strip on the setup screen while the theme is on. Leave empty for the built-in greeting (Merry Christmas from Mokh Rush!) in English or Arabic</span></p>
           </div>
           <!-- /CHRISTMAS -->
+          <!-- RAMADAN (US-67, D-85): seasonal theme and iftar countdown on the game page; remove after Eid -->
+          <div class="setting-cell">
+            <label class="check-label" for="setting-ramadan-theme">
+              <input id="setting-ramadan-theme" name="ramadan_theme" type="checkbox">
+              Ramadan theme on the game page
+            </label>
+            <label for="setting-ramadan-text">Ramadan greeting</label>
+            <input id="setting-ramadan-text" name="ramadan_banner_text" class="wide-input" type="text" maxlength="150" aria-describedby="setting-ramadan-hint">
+            <p id="setting-ramadan-hint" class="hint"><span class="copy-old">Shown in a strip on the game's setup screen while the theme is on. Leave empty for the built-in greeting (Ramadan Kareem from Mokh Rush, in English or Arabic).</span><span class="copy-new">Shown in a strip on the setup screen while the theme is on. Leave empty for the built-in greeting (Ramadan Kareem from Mokh Rush) in English or Arabic</span></p>
+            <label for="setting-ramadan-city">Iftar city</label>
+            <input id="setting-ramadan-city" name="ramadan_city" type="text" maxlength="60" placeholder="Cairo" aria-describedby="setting-ramadan-place-hint">
+            <label for="setting-ramadan-country">Iftar country</label>
+            <input id="setting-ramadan-country" name="ramadan_country" type="text" maxlength="60" placeholder="Egypt" aria-describedby="setting-ramadan-place-hint">
+            <p id="setting-ramadan-place-hint" class="hint"><span class="copy-old">The countdown uses each player's own country, from their device's timezone. This city is used for players whose country is not on the list. Leave empty for no countdown for them.</span><span class="copy-new">The countdown uses each player's own country, from their device's timezone. This city is used for players whose country is not on the list. Leave empty for no countdown for them</span></p>
+          </div>
+          <!-- /RAMADAN -->
         </div>
         <div class="actions">
           <button type="submit" class="btn btn-primary">Save feature toggles</button>
@@ -413,6 +429,6 @@
   </main>
   </div>
 
-  <script src="js/admin.6104eab4.js"></script>
+  <script src="js/admin.2b9b0257.js"></script>
 </body>
 </html>

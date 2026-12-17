@@ -1,0 +1,140 @@
+/* RAMADAN (US-67, D-85): Ramadan theme for the game page (index.html only). Remove after Eid (FU-144).
+   Everything is scoped under body.theme-ramadan, which js/ramadan.js adds only while the Admin
+   switch (ramadan_theme) is on; without the class this file changes nothing.
+   Look (D-85 a): Khayamiya tent fabric. Dark green background and panels, a red, teal and gold fabric
+   band under the header, a gold crescent on the logo, a red greeting strip and a red edge under the
+   category row. The brand gold stays for point values and primary buttons. Every text colour meets
+   WCAG AA on the backgrounds it is used on (measured ratios in docs/sprints/cr-us67-ramadan-dev.md).
+   Only the small crescent and stars in the greeting strip move (a slow rock and a twinkle, transform and
+   opacity only); they stand still under prefers-reduced-motion.
+   Emojis are allowed in this theme (D-85 b); decorative ones are hidden from screen readers. */
+
+/* ---------- Palette (overrides the :root variables of style.css) ---------- */
+.theme-ramadan {
+  --bg: #101714;
+  --panel: #18241f;
+  --panel-2: #1d2b25;
+  --border: #56826b;        /* 3.4:1 on panel-2, 3.7:1 on panel (WCAG 1.4.11) */
+  --text: #f1efe6;
+  --muted: #b5c2b9;
+  --gold: #f5c518;          /* kept: point values, primary buttons */
+  --gold-dark: #c99d00;
+  --danger: #ff8a8a;
+  --danger-bg: rgba(255, 138, 138, 0.12);
+  --focus: 0 0 0 3px rgba(245, 197, 24, 0.5);
+  --rmd-red: #b3261e;       /* fabric band, greeting strip, category edge */
+  --rmd-teal: #1f7a6a;      /* fabric band triangles */
+  --rmd-gold: #e8b33a;      /* fabric band dots, strip border, crescent, gold hovers */
+  --rmd-header: #121c18;
+  --rmd-field: #0e1512;     /* replaces the #0e1433 of fields and tracks */
+}
+
+/* ---------- Hard-coded colours of style.css ---------- */
+@media (hover: hover) {
+  .theme-ramadan a:hover { color: var(--rmd-gold); }
+  .theme-ramadan .btn-primary:hover:not(:disabled) { background: var(--rmd-gold); color: #1a1a1a; }
+  /* opaque equal of a 30% gold tint over the green panel, as style.css does for the navy one */
+  .theme-ramadan .btn-leaderboard:hover:not(:disabled) { background: #5a541d; }
+  .theme-ramadan .streak-choice:hover:not(:disabled) { background: #26382f; }
+}
+.theme-ramadan input,
+.theme-ramadan select,
+.theme-ramadan textarea,
+.theme-ramadan .timer-track,
+.theme-ramadan .played-track { background: var(--rmd-field); }
+/* :not(.speed-overlay): the Speed Round and Sudden Death covers stay opaque (var(--bg) in style.css) */
+.theme-ramadan .maintenance-overlay,
+.theme-ramadan .double-overlay:not(.speed-overlay),
+.theme-ramadan .report-overlay { background: rgba(6, 12, 9, 0.9); }
+.theme-ramadan .new-banner {
+  background: linear-gradient(90deg, var(--gold-dark), var(--gold) 30%, var(--rmd-gold) 70%, var(--gold));
+}
+
+/* ---------- Header: dark green bar, the Khayamiya fabric band under it, a crescent on the logo ---------- */
+.theme-ramadan .page-header { background: var(--rmd-header); }
+/* One 40px fabric tile repeated on x: red base, a teal triangle, a gold dot; it never takes clicks */
+.theme-ramadan .page-header::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14'%3E%3Crect width='40' height='14' fill='%23b3261e'/%3E%3Cpath d='M2 0H22L12 11Z' fill='%231f7a6a'/%3E%3Ccircle cx='31' cy='6' r='2.5' fill='%23e8b33a'/%3E%3Crect y='12' width='40' height='2' fill='%23e8b33a'/%3E%3C/svg%3E") repeat-x 0 0 / 40px 14px;
+}
+
+/* Crescent on the header logo, where the Christmas theme puts the Santa hat */
+.theme-ramadan .page-header h1 { position: relative; }
+.theme-ramadan .page-header h1::before {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  left: 1.5rem; /* over the brain, the right part of the mark (the mark is not mirrored in Arabic) */
+  width: 1.4rem;
+  height: 1.4rem;
+  pointer-events: none;
+  /* BUG-67-01: a dark edge so the gold crescent stays apart from the gold logo mark */
+  filter: drop-shadow(0 0 1px var(--rmd-header)) drop-shadow(0 0 1px var(--rmd-header));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cmask id='m'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Ccircle cx='21' cy='11' r='10' fill='%23000'/%3E%3C/mask%3E%3Ccircle cx='15' cy='17' r='13' fill='%23e8b33a' mask='url(%23m)'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+html[dir="rtl"] .theme-ramadan .page-header h1::before { left: auto; right: 0; }
+
+/* ---------- Greeting strip on the setup screen (text from Admin, or the built-in EN/AR one) ---------- */
+.theme-ramadan .rmd-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 1rem;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--rmd-red);
+  border: 2px solid var(--rmd-gold);
+  border-radius: var(--radius);
+}
+.theme-ramadan .rmd-greeting[hidden] { display: none; }
+.theme-ramadan .rmd-greeting-text { min-width: 0; }
+.theme-ramadan .rmd-countdown { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Crescent and stars at the start of the strip (owner request 2026-12-18), drawn by moonArt() in js/ramadan.js */
+.theme-ramadan .rmd-art { flex: none; width: 2.5rem; height: 2rem; overflow: visible; }
+.theme-ramadan .rmd-moon-disc,
+.theme-ramadan .rmd-star { fill: var(--rmd-gold); }
+.theme-ramadan .rmd-moon-cut { fill: var(--rmd-red); }
+.theme-ramadan .rmd-moon {
+  transform-box: view-box;
+  transform-origin: 14px 17px;
+  animation: rmd-rock 5s ease-in-out infinite alternate;
+}
+.theme-ramadan .rmd-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rmd-twinkle 2.4s ease-in-out infinite;
+}
+.theme-ramadan .rmd-art g:nth-of-type(3) .rmd-star { animation-delay: 0.8s; }
+.theme-ramadan .rmd-art g:nth-of-type(4) .rmd-star { animation-delay: 1.6s; }
+@keyframes rmd-rock { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes rmd-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .theme-ramadan .rmd-moon,
+  .theme-ramadan .rmd-star { animation: none; }
+}
+
+/* ---------- Board: a red edge under the category row; open cells in green ---------- */
+.theme-ramadan .board-cat { border-bottom-color: var(--rmd-red); }
+/* open cells only: played cells keep their owner colour (inline) or the grey of style.css */
+.theme-ramadan .board-cell:not(.is-used) { background: linear-gradient(#22352c, #1a2a23); }
+
+/* ---------- Phones: room for the fabric band above the first line ---------- */
+@media (max-width: 600px) {
+  .theme-ramadan .game-main { padding-top: 1.15rem; }
+  .theme-ramadan .page-header h1::before { top: -0.45rem; } /* keep the crescent inside the page */
+  .theme-ramadan .rmd-greeting { padding: 0.5rem 0.7rem; font-size: 0.95rem; }
+  .theme-ramadan .rmd-countdown { flex-basis: 100%; } /* its own line */
+}

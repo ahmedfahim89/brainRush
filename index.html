@@ -64,12 +64,16 @@
   <link rel="stylesheet" href="css/style.8e7d4c4c.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
+  <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
+  <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
   <script src="js/i18n.a115286b.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
-  <script src="js/christmas.527b5601.js"></script>
+  <script src="js/christmas.8f1e1c5a.js"></script>
+  <!-- RAMADAN (US-67, D-85): right after the Christmas script (Ramadan wins when both are on); remove after Eid -->
+  <script src="js/ramadan.32bc6e1b.js"></script>
   <header class="page-header">
     <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
     <nav><a class="nav-link" href="how-to-play.html" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a class="nav-link" href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a> &middot; <a class="nav-link" href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a></nav>
@@ -272,6 +276,8 @@
       <p id="new-banner" class="new-banner" role="status" hidden></p>
       <!-- CHRISTMAS (US-55): greeting strip, filled and shown by the Christmas script when the theme is on -->
       <p id="xmas-greeting" class="xmas-greeting" hidden></p>
+      <!-- RAMADAN (US-67, D-85): greeting strip and iftar countdown, filled and shown by the Ramadan script when the theme is on -->
+      <p id="rmd-greeting" class="rmd-greeting" hidden></p>
       <!-- Not shown (owner 2026-12-17); kept because it names the setup section (aria-labelledby) -->
       <h2 id="setup-title" data-i18n="setup.title" hidden>New game</h2>
       <!-- Home intro (D-42): visible text that tells players and search engines what Mokh Rush is -->

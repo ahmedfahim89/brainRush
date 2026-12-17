@@ -84,6 +84,10 @@
     settingChristmasTheme: byId('setting-christmas-theme'), // CHRISTMAS (US-55)
     settingAdminUnslop: byId('setting-admin-unslop'), // Admin redesign toggle (unslop)
     settingChristmasText: byId('setting-christmas-text'), // CHRISTMAS (US-55)
+    settingRamadanTheme: byId('setting-ramadan-theme'), // RAMADAN (US-67, D-85)
+    settingRamadanText: byId('setting-ramadan-text'), // RAMADAN (US-67, D-85)
+    settingRamadanCity: byId('setting-ramadan-city'), // RAMADAN (US-67, D-85)
+    settingRamadanCountry: byId('setting-ramadan-country'), // RAMADAN (US-67, D-85)
     settingStartHidden: byId('setting-start-hidden'),
     settingHelpersEnabled: byId('setting-helpers-enabled'),
     settingPhoneHelpers: byId('setting-phone-helpers'), // US-64 (owner): helpers in Phone buzzer games
@@ -440,6 +444,7 @@
     dom.settingAdminUnslop.checked = settings.admin_unslop === 1; // unslop: a missing row means the old UI
     applyAdminDesign(settings.admin_unslop === 1);
     dom.settingChristmasText.value = typeof settings.christmas_banner_text === 'string' ? settings.christmas_banner_text : '';
+    fillRamadan(settings); // RAMADAN (US-67, D-85)
     dom.settingAdsClient.value = typeof settings.ads_client === 'string' ? settings.ads_client : '';
     dom.settingAdsSlot.value = typeof settings.ads_slot === 'string' ? settings.ads_slot : '';
     state.tournamentPoints = parsePointList(settings.tournament_points); // US-61: "" or missing = none ticked
@@ -588,7 +593,16 @@
     });
   }
 
-  /** Feature toggles panel: saves only the Admin design and Christmas theme settings. */
+  // RAMADAN (US-67, D-85): a missing row means off / empty text
+  function fillRamadan(settings) {
+    const text = (name) => (typeof settings[name] === 'string' ? settings[name] : '');
+    dom.settingRamadanTheme.checked = settings.ramadan_theme === 1;
+    dom.settingRamadanText.value = text('ramadan_banner_text');
+    dom.settingRamadanCity.value = text('ramadan_city');
+    dom.settingRamadanCountry.value = text('ramadan_country');
+  }
+
+  /** Feature toggles panel: saves only the Admin design, Christmas and Ramadan theme settings. */
   function onTogglesSubmit(event) {
     event.preventDefault();
     clearMessage(dom.togglesMsg);
@@ -598,18 +612,35 @@
       showError(dom.togglesMsg, 'Christmas greeting must be at most ' + BANNER_MAX + ' characters.');
       return;
     }
+    // RAMADAN (US-67, D-85): same limits as api/settings.php (greeting 150, city and country 60)
+    const ramadanText = dom.settingRamadanText.value.trim();
+    const ramadanCity = dom.settingRamadanCity.value.trim();
+    const ramadanCountry = dom.settingRamadanCountry.value.trim();
+    if (Array.from(ramadanText).length > BANNER_MAX) {
+      showError(dom.togglesMsg, 'Ramadan greeting must be at most ' + BANNER_MAX + ' characters.');
+      return;
+    }
+    if (Array.from(ramadanCity).length > 60 || Array.from(ramadanCountry).length > 60) {
+      showError(dom.togglesMsg, 'Iftar city and country must be at most 60 characters.');
+      return;
+    }
     const submit = dom.togglesForm.querySelector('button[type="submit"]');
     runAction(dom.togglesMsg, [submit], async () => {
       const saved = await api('settings.php', 'PUT', {
         admin_unslop: dom.settingAdminUnslop.checked ? 1 : 0,
         christmas_theme: dom.settingChristmasTheme.checked ? 1 : 0, // CHRISTMAS (US-55)
         christmas_banner_text: christmasText, // CHRISTMAS (US-55)
+        ramadan_theme: dom.settingRamadanTheme.checked ? 1 : 0, // RAMADAN (US-67, D-85)
+        ramadan_banner_text: ramadanText, // RAMADAN (US-67, D-85)
+        ramadan_city: ramadanCity, // RAMADAN (US-67, D-85)
+        ramadan_country: ramadanCountry, // RAMADAN (US-67, D-85)
       });
       state.settings = saved;
       dom.settingAdminUnslop.checked = saved.admin_unslop === 1;
       applyAdminDesign(saved.admin_unslop === 1);
       dom.settingChristmasTheme.checked = saved.christmas_theme === 1;
       dom.settingChristmasText.value = saved.christmas_banner_text;
+      fillRamadan(saved); // RAMADAN (US-67, D-85)
       showSuccess(dom.togglesMsg, 'Feature toggles saved.');
     });
   }
