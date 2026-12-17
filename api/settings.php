@@ -4,6 +4,7 @@
 // Writes need admin access (require_admin: 401/403 otherwise).
 // Also admin_unslop (0/1, missing row = 0): the new Admin page design (unslop, 2026-12-01).
 // CHRISTMAS (US-55, D-66): also christmas_theme (0/1, missing row = 0) and christmas_banner_text (max 150, may be empty, missing row = "").
+// RAMADAN (US-67, D-85): also ramadan_theme (0/1, missing row = 0), ramadan_banner_text (max 150, may be empty), ramadan_city / ramadan_country (max 60, letters, spaces, hyphens, may be empty).
 // Tournament (US-61, D-77 aa): also tournament_points, the point values a tournament match board uses,
 // as an ascending comma list ("200,400,500"); "" (or a missing row) = the 3 lowest enabled values.
 // Mokh Bot (US-63, D-79): also bot_accuracy, the bot's right tickets out of 10 (0..10 = 0..100%, missing row = 3).
@@ -54,6 +55,7 @@ const SETTING_RULES = [
     'crossword_enabled'   => [0, 1], // Daily Crossword button (US-58, D-72 m); a missing row counts as off
     'speed_enabled'       => [0, 1], // Beat the Clock button (US-59, D-73); a missing row counts as off
     'christmas_theme'     => [0, 1], // CHRISTMAS (US-55): festive look on the game page; a missing row counts as off
+    'ramadan_theme'       => [0, 1], // RAMADAN (US-67, D-85): Ramadan look on the game page; a missing row counts as off
     'admin_unslop'        => [0, 1], // Admin page redesign (unslop, 2026-12-01): 1 = new UI, 0 = old; a missing row counts as off
     'bot_accuracy'        => [0, 10], // Mokh Bot (US-63, D-79): right tickets out of 10; a missing row counts as 3
 ];
@@ -62,10 +64,17 @@ const SETTING_RULES = [
 const TEXT_SETTING_RULES = [
     'banner_text' => 150,
     'christmas_banner_text' => 150, // CHRISTMAS (US-55): greeting strip; empty = the game's built-in greeting
+    'ramadan_banner_text' => 150, // RAMADAN (US-67, D-85): greeting strip; empty = the game's built-in greeting
+    'ramadan_city' => 60,         // RAMADAN (US-67, D-85, D-88): iftar city for players whose timezone api/iftar.php does not list; empty = no countdown for them
+    'ramadan_country' => 60,      // RAMADAN (US-67, D-85)
 ];
 
 // CHRISTMAS (US-55): text settings that may be saved empty.
-const EMPTY_TEXT_ALLOWED = ['christmas_banner_text'];
+const EMPTY_TEXT_ALLOWED = ['christmas_banner_text',
+    'ramadan_banner_text', 'ramadan_city', 'ramadan_country']; // RAMADAN (US-67, D-85)
+
+// RAMADAN (US-67, D-85): city and country are sent to the prayer API, so letters, spaces and hyphens only.
+const RAMADAN_PLACE_NAMES = ['ramadan_city', 'ramadan_country'];
 
 // AdSense IDs (D-41): public values that go into the page, so only their format is checked.
 // Empty is allowed so the admin can clear them.
@@ -92,6 +101,11 @@ function load_settings(PDO $pdo): array
     // CHRISTMAS (US-55): a missing row means off / no custom greeting
     $settings['christmas_theme'] = $settings['christmas_theme'] ?? 0;
     $settings['christmas_banner_text'] = $settings['christmas_banner_text'] ?? '';
+    // RAMADAN (US-67, D-85): a missing row means off / no custom greeting / no countdown
+    $settings['ramadan_theme'] = $settings['ramadan_theme'] ?? 0;
+    $settings['ramadan_banner_text'] = $settings['ramadan_banner_text'] ?? '';
+    $settings['ramadan_city'] = $settings['ramadan_city'] ?? '';
+    $settings['ramadan_country'] = $settings['ramadan_country'] ?? '';
     $settings['admin_unslop'] = $settings['admin_unslop'] ?? 0; // unslop: a missing row means the old Admin UI
     $settings['bot_accuracy'] = $settings['bot_accuracy'] ?? 3; // US-63 (D-79): a missing row means 30%
     // US-61 (D-77 aa): a missing row means "" (the 3 lowest enabled values)
@@ -122,6 +136,11 @@ function validate_settings(array $body): array
         $emptyOk = in_array($name, EMPTY_TEXT_ALLOWED, true)
             && ($value === null || (is_string($value) && trim($value) === ''));
         $updates[$name] = $emptyOk ? '' : require_text($value, $name, $maxChars);
+    }
+    foreach (RAMADAN_PLACE_NAMES as $name) { // RAMADAN (US-67, D-85)
+        if (isset($updates[$name]) && !preg_match('/^[\p{L} \-]*$/u', $updates[$name])) {
+            bad_request("$name must be letters, spaces or hyphens");
+        }
     }
     foreach (AD_SETTING_RULES as $name => [$pattern, $message]) {
         if (!array_key_exists($name, $body)) {
@@ -155,6 +174,7 @@ switch ($_SERVER['REQUEST_METHOD']) {
         require_admin();
         $updates = validate_settings(read_json_body());
         $pdo = db();
+        $before = load_settings($pdo); // RAMADAN (US-67, D-85): to see whether the iftar city changed
         $stmt = $pdo->prepare(
             'INSERT INTO settings (name, value) VALUES (:name, :value)
              ON DUPLICATE KEY UPDATE value = VALUES(value)'
@@ -162,6 +182,13 @@ switch ($_SERVER['REQUEST_METHOD']) {
         $pdo->beginTransaction();
         foreach ($updates as $name => $value) {
             $stmt->execute([':name' => $name, ':value' => (string) $value]);
+        }
+        // RAMADAN (US-67, D-85): a new city or country drops the Admin city's cached iftar time (api/iftar.php); the per-timezone rows stay
+        foreach (RAMADAN_PLACE_NAMES as $name) {
+            if (isset($updates[$name]) && $updates[$name] !== $before[$name]) {
+                $pdo->exec("DELETE FROM settings WHERE name = 'ramadan_iftar_cache'");
+                break;
+            }
         }
         $pdo->commit();
         json_response(load_settings($pdo));

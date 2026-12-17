@@ -172,6 +172,8 @@
       if (savedOn()) turnOn('');
       return;
     }
+    // RAMADAN (US-67, D-85 e): Ramadan wins when both are on (js/ramadan.js removes the class); delete with the Ramadan theme (FU-144)
+    if (settings.ramadan_theme === 1) { save(false); return; }
     const on = settings.christmas_theme === 1;
     save(on);
     if (on) {
