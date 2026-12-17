@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b1026">
   <link rel="stylesheet" href="css/style.3a78bac3.css">
-  <link rel="stylesheet" href="css/guide.70c9a392.css">
+  <link rel="stylesheet" href="css/guide.09c0cf34.css">
 </head>
 <body class="guide">
   <header class="page-header">
@@ -28,13 +28,61 @@
 
   <!-- Player guide (US-35, D-38). Keep it free of admin settings that can change (category names, limits, default timer). -->
   <main class="guide-main">
-    <p class="guide-intro">Everything you need to host and play a game of Mokh Rush.</p>
+    <p class="guide-intro">The short version: everything you need in one minute. The full rules are at the bottom if you want them.</p>
+
+    <section id="quick-start" class="guide-section">
+      <h2>Quick start</h2>
+      <ol class="guide-steps">
+        <li><strong>Who is playing?</strong> Choose <strong>Solo</strong> or <strong>With friends</strong>. With friends, choose Players or Teams and enter the names.</li>
+        <li><strong>Pick categories</strong> and click <strong>Start Game</strong>.</li>
+        <li><strong>Pick a cell</strong> on the board: a category and a point value.</li>
+        <li><strong>Answer before the timer runs out.</strong> Stuck? Use one of your 3 <a href="#helpers">helpers</a>. The host clicks <strong>Show Answer</strong> and marks each answer <strong>Correct</strong> or <strong>Wrong</strong>.</li>
+        <li>Go <strong>Back to Board</strong> and keep playing. Click <strong>End Game</strong> to see who won.</li>
+      </ol>
+    </section>
+
+
+    <section id="scoring-short" class="guide-section">
+      <h2>The rules in short</h2>
+      <ul>
+        <li>One person is the <strong>host</strong>: they read the questions and mark answers right or wrong.</li>
+        <li><strong>Right</strong> wins the question's points, <strong>wrong</strong> loses them. Harder questions are worth more.</li>
+        <li>Everyone has <strong>3 helpers</strong>, once each per game: <strong>3 choices</strong>, <strong>Swap</strong> the question, or <strong>Skip</strong> for half the points.</li>
+        <li>One hidden question on every board is worth <strong>double</strong>.</li>
+        <li>Tied for first at the end? <strong>Golden Goal</strong>: everyone bets on one last question.</li>
+      </ul>
+    </section>
+
+    <section id="modes-short" class="guide-section">
+      <h2>Ways to play</h2>
+      <h3>With friends</h3>
+      <ul>
+        <li><strong>Players</strong> (2 to 6) or <strong>Teams</strong> (up to 4) on one shared screen.</li>
+        <li><strong>Phone buzzer</strong>: players scan a QR code and answer on their own phones.</li>
+        <li><strong>Tournament</strong> (3 to 8): a knockout of short matches until one champion is left.</li>
+      </ul>
+      <h3>Solo</h3>
+      <ul>
+        <li><strong>Classic board</strong>: the normal board, just you.</li>
+        <li><strong>💀 Sudden Death Streak</strong>: how many in a row can you get? Earn second chances on the way.</li>
+        <li><strong>Speed Round</strong>: answer fast to win extra time before the clock runs out.</li>
+        <li><strong>📅 Daily Challenge</strong> and <strong>Daily Crossword</strong>: the same puzzle for everyone each day.</li>
+      </ul>
+      <p>Streak and Speed Round have weekly and all-time leaderboards.</p>
+    </section>
+
+    <details id="full-rules" class="guide-full">
+      <summary class="btn btn-large">Full rules</summary>
+
+    <section id="what" class="guide-section">
+      <h2>What is Mokh Rush?</h2>
+      <p>Mokh Rush is a trivia game for a group around one shared screen. Players or teams pick questions from a board of categories and point values. Harder questions are worth more points.</p>
+      <p>One person is the <strong>host</strong>. The host runs the game on the computer, reads each question out, listens to the answers and marks them right or wrong. Players answer <strong>out loud</strong>, or, with <a href="#phones">Phone buzzer</a>, type their answers on their own phones.</p>
+    </section>
 
     <nav class="guide-toc" aria-labelledby="toc-title">
       <h2 id="toc-title">Contents</h2>
       <ol>
-        <li><a href="#what">What is Mokh Rush?</a></li>
-        <li><a href="#quick-start">Quick start</a></li>
         <li><a href="#setup">Setting up a game</a></li>
         <li><a href="#board">The board</a></li>
         <li><a href="#question">Answering a question</a></li>
@@ -52,23 +100,6 @@
         <li><a href="#tips">Tips and questions</a></li>
       </ol>
     </nav>
-
-    <section id="what" class="guide-section">
-      <h2>What is Mokh Rush?</h2>
-      <p>Mokh Rush is a trivia game for a group around one shared screen. Players or teams pick questions from a board of categories and point values. Harder questions are worth more points.</p>
-      <p>One person is the <strong>host</strong>. The host runs the game on the computer, reads each question out, listens to the answers and marks them right or wrong. Players answer <strong>out loud</strong>, or, with <a href="#phones">Phone buzzer</a>, type their answers on their own phones.</p>
-    </section>
-
-    <section id="quick-start" class="guide-section">
-      <h2>Quick start</h2>
-      <ol class="guide-steps">
-        <li><strong>Who is playing?</strong> Choose <strong>Solo</strong> or <strong>With friends</strong>. With friends, choose Players or Teams and enter the names.</li>
-        <li><strong>Pick categories</strong> and click <strong>Start Game</strong>.</li>
-        <li><strong>Pick a cell</strong> on the board: a category and a point value.</li>
-        <li><strong>Answer before the timer runs out.</strong> Stuck? Use one of your 3 <a href="#helpers">helpers</a>. The host clicks <strong>Show Answer</strong> and marks each answer <strong>Correct</strong> or <strong>Wrong</strong>.</li>
-        <li>Go <strong>Back to Board</strong> and keep playing. Click <strong>End Game</strong> to see who won.</li>
-      </ol>
-    </section>
 
     <section id="setup" class="guide-section">
       <h2>Setting up a game</h2>
@@ -364,6 +395,8 @@
         <dd>Play on a big screen or a TV that everyone can see, with one person as the host at the keyboard.</dd>
       </dl>
     </section>
+
+    </details>
 
     <p class="guide-back"><a class="btn btn-primary btn-large" href="index.html">Start playing</a></p>
   </main>
