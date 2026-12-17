@@ -1562,6 +1562,50 @@ body[data-screen="board"] #screen-board > * { width: 100%; }
 .speed-count.is-pop { animation: speed-pop 0.9s ease-out; }
 .speed-paused-text { font-size: 1.4rem; font-weight: 700; }
 @keyframes speed-pop { 0% { opacity: 0; transform: scale(0.5); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 1; transform: scale(1); } }
+/* ---------- Sudden Death wheel (US-68, D-86) ---------- */
+/* A half wheel lands on the next question's "Category - points"; only transform and opacity move */
+.streak-wheel { --wheel: min(100vw - 3rem, 30rem); } /* the overlay pads 1.5rem a side */
+.wheel-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+.wheel-result { min-height: 2.2rem; margin: 0; color: var(--text); font-size: 1.6rem; font-weight: 800; text-align: center; }
+.wheel-window { position: relative; width: var(--wheel); height: calc(var(--wheel) / 2); overflow: hidden; }
+.wheel-pointer {
+  position: absolute; top: 0; left: 50%; z-index: 1; transform: translateX(-50%);
+  border-left: 0.8rem solid transparent; border-right: 0.8rem solid transparent; border-top: 1.3rem solid var(--gold);
+}
+.wheel-disc {
+  position: relative; width: var(--wheel); height: var(--wheel); box-sizing: border-box;
+  border: 3px solid var(--border); border-radius: 50%;
+  transition: transform 3s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.wheel-label {
+  position: absolute; top: 50%; left: 50%; width: 46%; box-sizing: border-box; padding-right: 1rem;
+  overflow: hidden; color: var(--text); font-size: 0.95rem; font-weight: 700; text-align: right;
+  text-overflow: ellipsis; white-space: nowrap; transform-origin: 0 0;
+}
+.wheel-label.is-on { color: var(--bg); }
+/* three bursts over the result once it lands: the answer buttons' spark dots, bigger */
+.wheel-fireworks { position: absolute; top: -4.5rem; left: 0; right: 0; height: 8rem; pointer-events: none; }
+.wheel-fw {
+  position: absolute; top: 0; width: 10rem; height: 10rem; opacity: 0;
+  background:
+    radial-gradient(circle at 50% 0%, var(--gold) 0 6px, transparent 6.5px),
+    radial-gradient(circle at 50% 100%, var(--success) 0 6px, transparent 6.5px),
+    radial-gradient(circle at 0% 50%, var(--heart-on) 0 6px, transparent 6.5px),
+    radial-gradient(circle at 100% 50%, var(--gold) 0 6px, transparent 6.5px),
+    radial-gradient(circle at 15% 15%, var(--success) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 85% 15%, var(--heart-on) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 15% 85%, var(--gold) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 85% 85%, var(--heart-on) 0 5px, transparent 5.5px);
+}
+.wheel-fw:nth-child(1) { left: calc(18% - 5rem); }
+.wheel-fw:nth-child(2) { left: calc(50% - 5rem); top: -1rem; animation-delay: 0.25s; }
+.wheel-fw:nth-child(3) { left: calc(82% - 5rem); animation-delay: 0.5s; }
+.streak-wheel.is-landed .wheel-fw { animation-name: fx-burst; animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc { transition: none; }
+  .wheel-fireworks { display: none; }
+}
+
 /* Question screen: the question shows all at once, once its picture has loaded (game.js sets .is-waiting) */
 .question.speed.is-waiting .question-main > :not(.timer),
 .question.speed.is-waiting .streak-choices { visibility: hidden; }
