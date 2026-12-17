@@ -500,6 +500,9 @@
     speedOpenLabel: byId('speed-open-label'),
     speedPair: byId('speed-pair'),            // the Speed Round button and its trophy, kept on one line
     speedOverlay: byId('speed-overlay'),
+    streakWheel: byId('streak-wheel'),        // US-68: only in index.html (the Integration Quiz has no wheel)
+    streakWheelDisc: byId('streak-wheel-disc'),
+    streakWheelResult: byId('streak-wheel-result'),
     speedIntro: byId('speed-intro'),          // US-60: the name step (a form), with the rules on the first run
     speedRules: byId('speed-rules'),
     speedRule2: byId('speed-rule2'),
@@ -1592,6 +1595,8 @@
   function goBack() {
     if (isRoomTakenOpen()) {
       return;                                        // BUG-52-02: only "Use this tab" leaves it
+    } else if (dom.streakWheel && !dom.streakWheel.hidden) {
+      return;                                        // US-68: the wheel takes a few seconds; Back waits for the question
     } else if (!dom.coinOverlay.hidden) {
       finishCoin();                                  // US-62: the coin flip, skipped to its end
     } else if (isRoomPanelOpen()) {
@@ -4178,13 +4183,72 @@
     nextStreakQuestion();
   }
 
+  // ---------- Sudden Death wheel (US-68, D-86) ----------
+  const WHEEL_SLICES = 8;
+  const WHEEL_SPIN_MS = 3000;      // the owner's choice: short, with slow turns the player can follow (matches the CSS)
+  const WHEEL_FIREWORKS_MS = 1200; // the three bursts, then the question
+  const WHEEL_STILL_MS = 600;      // reduced motion: the landed label only
+  let wheelTurn = 0;               // the disc's rotation, kept so every spin turns forward
+  let wheelSpinning = false;
+
+  /**
+   * The half wheel lands on the queued question's runHeading() (D-86: it shows the next
+   * question, it does not pick one), fireworks go off, then it resolves. The other slices are the
+   * next queued questions. Resolves at once in the Integration Quiz (no categories).
+   */
+  function spinStreakWheel(q, run) {
+    if (INTEGRATION || !dom.streakWheel) return Promise.resolve();
+    const pause = (ms) => new Promise((done) => window.setTimeout(done, ms));
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = 360 / WHEEL_SLICES;
+    const target = Math.floor(Math.random() * WHEEL_SLICES);
+    const others = run.queue.slice(1).map(runHeading);
+    const labels = [];
+    for (let i = 0, j = 0; i < WHEEL_SLICES; i++) {
+      labels.push(i === target || !others.length ? runHeading(q) : others[j++ % others.length]);
+    }
+    const disc = dom.streakWheelDisc;
+    const paint = (on) => {
+      disc.style.background = 'conic-gradient(' + labels.map((_, i) =>
+        (i === on ? 'var(--gold)' : i % 2 ? 'var(--panel)' : 'var(--panel-2)') + ' ' + i * step + 'deg ' + (i + 1) * step + 'deg').join(', ') + ')';
+      Array.from(disc.children).forEach((el, i) => el.classList.toggle('is-on', i === on));
+    };
+    clear(disc);
+    labels.forEach((text, i) => {
+      const label = h('span', { className: 'wheel-label', text: text });
+      label.style.transform = 'rotate(' + (i * step + step / 2 - 90) + 'deg) translateY(-50%)';
+      disc.appendChild(label);
+    });
+    paint(-1);
+    dom.streakWheelResult.textContent = '';
+    dom.streakWheel.classList.remove('is-landed');
+    closeChancePopup(); // US-54: after Use second chance the wheel replaces the popup
+    stopReading();      // US-48: the new question is read once it shows
+    wheelSpinning = true;
+    dom.streakWheel.hidden = false;
+    setPageInert(true);
+    void disc.offsetWidth; // the shown disc is the transition's start
+    wheelTurn = wheelTurn - (wheelTurn % 360) + 360 + (360 - (target * step + step / 2)); // 1 to 2 turns
+    disc.style.transform = 'rotate(' + wheelTurn + 'deg)';
+    return pause(still ? 0 : WHEEL_SPIN_MS).then(() => {
+      paint(target);
+      dom.streakWheelResult.textContent = labels[target];
+      dom.streakWheel.classList.add('is-landed');
+      return pause(still ? WHEEL_STILL_MS : WHEEL_FIREWORKS_MS);
+    }).finally(() => {
+      wheelSpinning = false;
+      dom.streakWheel.hidden = true;
+      setPageInert(false);
+    });
+  }
+
   /**
    * Open the next question (waiting for the next batch when the queue is empty).
    * `useChance` (US-54): this question replaces a missed one; the chance counts as used only once it opens.
    */
   async function nextStreakQuestion(useChance) {
     const run = streak;
-    if (!run || run.over) return;
+    if (!run || run.over || wheelSpinning) return;
     if (!run.queue.length) {
       setStreakLoading(true, useChance);
       let failure = null;
@@ -4206,6 +4270,8 @@
         return;
       }
     }
+    await spinStreakWheel(run.queue[0], run); // US-68: the timer starts only once the question shows
+    if (streak !== run || run.over || !run.queue.length) return;
     const q = run.queue.shift();
     run.usedIds.push(q.id);
     if (useChance) { // US-57: the chance is spent and the counter starts again

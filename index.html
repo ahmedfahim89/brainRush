@@ -61,7 +61,7 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.3a78bac3.css">
+  <link rel="stylesheet" href="css/style.8e7d4c4c.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
@@ -128,6 +128,19 @@
         <button type="button" id="confirm-ok" class="btn btn-primary btn-large"></button>
         <button type="button" id="confirm-cancel" class="btn btn-large"></button>
       </div>
+    </div>
+  </div>
+
+  <!-- US-68 (D-86): Sudden Death wheel. Before each Streak question a half wheel spins and lands on the
+       queued question's category and points, fireworks go off, then the question opens. game.js fills it. -->
+  <div id="streak-wheel" class="double-overlay speed-overlay streak-wheel" role="dialog" aria-modal="true" aria-label="Sudden Death Streak" data-i18n-attr="aria-label:streak.openBtn" hidden>
+    <div class="wheel-stage">
+      <p id="streak-wheel-result" class="wheel-result" aria-live="polite"></p>
+      <div class="wheel-window" aria-hidden="true">
+        <span class="wheel-pointer"></span>
+        <div id="streak-wheel-disc" class="wheel-disc"></div>
+      </div>
+      <div class="wheel-fireworks" aria-hidden="true"><span class="wheel-fw"></span><span class="wheel-fw"></span><span class="wheel-fw"></span></div>
     </div>
   </div>
 
@@ -748,6 +761,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.fef0fe8c.js"></script>
+  <script src="js/game.e7bde5ba.js"></script>
 </body>
 </html>
