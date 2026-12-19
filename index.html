@@ -67,7 +67,7 @@
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
   <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.a115286b.js"></script>
+  <script src="js/i18n.65b05038.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -334,23 +334,42 @@
               <span class="mode-tag" data-i18n="solo.tagDaily">Daily</span>
             </button>
           </div>
+          <!-- Game control (US-52, D-80): Players and Teams only; Phone buzzer makes a room the phones join at Start -->
+          <fieldset id="control-block" class="setup-block control-block">
+            <legend data-i18n="control.legend">Game control</legend>
+            <div class="control-options" role="radiogroup" aria-label="Game control" data-i18n-attr="aria-label:control.group">
+              <label class="control-option">
+                <input type="radio" name="control" value="host" checked aria-describedby="control-host-hint">
+                <span class="control-text"><span class="control-name" data-i18n="control.host">Host control</span>
+                  <small id="control-host-hint" class="hint" data-i18n="control.hostHint">Everyone plays on this screen; the host marks the answers.</small></span>
+              </label>
+              <label class="control-option">
+                <input type="radio" name="control" value="phone" aria-describedby="control-phone-hint">
+                <span class="control-text"><span class="control-name" data-i18n="control.phone">Phone buzzer</span>
+                  <small id="control-phone-hint" class="hint" data-i18n="control.phoneHint">Players join with their phones and follow the board live.</small></span>
+              </label>
+              <!-- Tournament (US-61, D-77): a knockout for 3 to 8 contestants, one short board per match.
+                   Still the "mode" radio for game.js; it sits here as the third game control -->
+              <label class="control-option">
+                <input type="radio" name="mode" value="tournament">
+                <span class="control-text"><span class="control-name"><span data-i18n="mode.tournament">Tournament</span></span>
+                  <small id="control-tournament-hint" class="hint" data-i18n="control.tournamentHint">Road to glory</small></span>
+              </label>
+            </div>
+          </fieldset>
           <!-- With friends (and AI Roulette): the mode toggle and the names -->
           <div id="entries-area" hidden>
             <div id="friends-modes" class="mode-toggle" role="radiogroup" aria-label="Play mode" data-i18n-attr="aria-label:setup.playMode">
               <label class="mode-option">
                 <input type="radio" name="mode" value="players" checked>
-                <span><span data-i18n="mode.players">Players</span> <small id="mode-limit-players" class="mode-limit"></small></span>
+                <span><span data-i18n="mode.players">Players</span></span>
               </label>
               <label class="mode-option">
                 <input type="radio" name="mode" value="teams">
-                <span><span data-i18n="mode.teams">Teams</span> <small id="mode-limit-teams" class="mode-limit"></small></span>
-              </label>
-              <!-- Tournament (US-61, D-77): a knockout for 3 to 8 contestants, one short board per match -->
-              <label class="mode-option">
-                <input type="radio" name="mode" value="tournament">
-                <span><span data-i18n="mode.tournament">Tournament</span> <small id="mode-limit-tournament" class="mode-limit"></small></span>
+                <span><span data-i18n="mode.teams">Teams</span></span>
               </label>
             </div>
+            <p id="max-note" class="msg msg-warning" data-i18n="players.maxNote" hidden>Maximum number of players is 6</p>
             <p class="hint" data-i18n="setup.colorHint">Click a color circle to switch to the next free color.</p>
             <ol id="entry-list" class="entry-list"></ol>
             <p id="entry-limit-msg" class="msg msg-error" role="alert" hidden></p>
@@ -387,31 +406,14 @@
           <p id="cat-error" class="msg msg-error" role="alert" hidden></p>
         </fieldset>
 
-        <!-- Game control (US-52, D-80): Players and Teams only; Phone buzzer makes a room the phones join at Start -->
-        <fieldset id="control-block" class="setup-block control-block">
-          <legend data-i18n="control.legend">Game control</legend>
-          <div class="control-options" role="radiogroup" aria-label="Game control" data-i18n-attr="aria-label:control.group">
-            <label class="control-option">
-              <input type="radio" name="control" value="host" checked aria-describedby="control-host-hint">
-              <span class="control-text"><span class="control-name" data-i18n="control.host">Host control</span>
-                <small id="control-host-hint" class="hint" data-i18n="control.hostHint">Everyone plays on this screen; the host marks the answers.</small></span>
-            </label>
-            <label class="control-option">
-              <input type="radio" name="control" value="phone" aria-describedby="control-phone-hint">
-              <span class="control-text"><span class="control-name" data-i18n="control.phone">Phone buzzer</span>
-                <small id="control-phone-hint" class="hint" data-i18n="control.phoneHint">Players join with their phones and follow the board live.</small></span>
-            </label>
-          </div>
-        </fieldset>
-
         <div id="setup-pair" class="setup-pair">
           <fieldset class="setup-block">
             <legend data-i18n="timer.legend">Timer</legend>
             <label for="timer-input" data-i18n="timer.label">Seconds per question (this game only)</label>
             <input id="timer-input" class="timer-input" type="number" min="5" max="600" step="1" aria-describedby="timer-error">
             <p id="timer-error" class="field-error" hidden></p>
-            <!-- Read aloud (US-48): an on-device choice (saved in this browser); hidden when the browser has no speech -->
-            <div id="read-aloud-field" class="read-aloud-field" hidden>
+            <!-- Read aloud (US-48): option hidden from the UI on purpose; display:none keeps game.js from re-showing it -->
+            <div id="read-aloud-field" class="read-aloud-field" hidden style="display:none">
               <label class="check-label" for="read-aloud">
                 <input id="read-aloud" type="checkbox" aria-describedby="read-aloud-hint">
                 <span data-i18n="readAloud.label">Read questions automatically</span>
@@ -768,6 +770,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.f686504d.js"></script>
+  <script src="js/game.fc9bbb67.js"></script>
 </body>
 </html>

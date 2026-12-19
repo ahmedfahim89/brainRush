@@ -1962,8 +1962,11 @@
     byId('entry-name-' + s.entries[0].key).focus();
   }
 
+  let modeBeforeTournament = 'players';
+
   function onModeChange(event) {
     if (!hasOwn(MODES, event.target.value)) return;
+    if (event.target.value === 'tournament' && state.setup.mode !== 'tournament') modeBeforeTournament = state.setup.mode;
     state.setup.mode = event.target.value;
     renderEntries();
     renderCatBlockMode();
@@ -1978,19 +1981,38 @@
     dom.catBlock.disabled = off;
     dom.catBlock.classList.toggle('is-off', off);
     dom.catTourneyNote.hidden = !off;
+    dom.friendsModes.hidden = state.setup.ai || off;
+    renderMaxNote();
     if (off) clearMessage(dom.catError);
     renderControlBlock();
+  }
+
+  /** The limit notice above the colour hint: one text per mode (Players 6, Teams 4, Tournament 8); none for AI Roulette. */
+  function renderMaxNote() {
+    const s = state.setup;
+    const note = byId('max-note');
+    note.hidden = !s || s.ai;
+    if (!s) return;
+    note.setAttribute('data-i18n', s.mode + '.maxNote'); // so a language switch re-translates it
+    note.textContent = t(s.mode + '.maxNote');
   }
 
   /** US-52 (D-80 b): the Game control choice under the categories, in Players and Teams modes only. */
   function renderControlBlock() {
     const s = state.setup;
-    dom.controlBlock.hidden = !s || s.streak || s.mode === 'tournament' || s.group !== 'friends';
-    dom.controlInputs.forEach((input) => { input.checked = !!s && input.value === s.control; });
+    dom.controlBlock.hidden = !s || s.streak || s.group !== 'friends';
+    // Tournament is the third option of this block (its radio is the "mode" one), so Host/Phone show unticked then
+    dom.controlInputs.forEach((input) => { input.checked = !!s && s.mode !== 'tournament' && input.value === s.control; });
   }
 
   function onControlChange(event) {
-    if (state.setup && CONTROLS.indexOf(event.target.value) !== -1) state.setup.control = event.target.value;
+    if (!state.setup || CONTROLS.indexOf(event.target.value) === -1) return;
+    state.setup.control = event.target.value;
+    if (state.setup.mode === 'tournament') { // leaving Tournament: back to the mode used before it
+      state.setup.mode = modeBeforeTournament;
+      renderEntries();
+      renderCatBlockMode();
+    }
   }
 
   // ---------- Setup: categories and timer (US-04, US-05) ----------
@@ -3834,7 +3856,8 @@
     dom.soloModes.hidden = s.group !== 'solo';
     dom.aiOpenBtn.setAttribute('aria-pressed', String(s.ai));
     dom.entriesArea.hidden = !board;
-    dom.friendsModes.hidden = s.ai;
+    dom.friendsModes.hidden = s.ai || s.mode === 'tournament'; // Tournament is picked in Game control, so Players/Teams go
+    renderMaxNote();
     dom.catBlock.hidden = s.streak || !board;
     dom.setupPair.hidden = !s.group && !s.streak; // the timer also serves the Streak and the Daily Challenge
     dom.startRow.hidden = !board && !s.streak;
