@@ -749,6 +749,10 @@ body[data-screen="board"] .site-footer, body[data-screen="question"] .site-foote
 /* Timer and Played questions side by side, equal width (stacked on phones) */
 .setup-pair { display: flex; gap: 1.25rem; }
 .setup-pair > .setup-block { flex: 1; }
+.setup-pair { align-items: flex-start; }
+/* Timer and Played questions fold away; the summary looks like the old legend */
+.setup-fold > summary { cursor: pointer; color: var(--gold); font-weight: 700; font-size: 1.15rem; }
+.setup-fold[open] > summary { margin-bottom: 0.6rem; }
 /* Same look as the question timer bar */
 .played-track { height: 0.8rem; margin-top: 0.5rem; overflow: hidden; background: #0e1433; border: 1px solid var(--border); border-radius: 999px; }
 .played-track[hidden] { display: none; }
@@ -2339,3 +2343,10 @@ html[dir="rtl"] .bracket-name { text-align: right; }
   .room-qr { width: 9rem; height: 9rem; }
   .room-code { font-size: 1.6rem; }
 }
+
+/* Avatar picker: the swatch shows the avatar on the contestant's colour; the grid opens under the row */
+.swatch { font-size: 1.3rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.avatar-pop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.5rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.avatar-opt { width: 2.6rem; height: 2.6rem; font-size: 1.4rem; background: transparent; border: 1px solid var(--border); border-radius: 0.6rem; cursor: pointer; }
+.avatar-opt.is-picked { border-color: var(--gold); background: rgba(255, 255, 255, 0.12); }
+.avatar-opt:disabled { opacity: 0.3; cursor: not-allowed; }

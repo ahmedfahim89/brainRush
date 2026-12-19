@@ -61,13 +61,13 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.8e7d4c4c.css">
+  <link rel="stylesheet" href="css/style.1d713b41.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
   <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.65b05038.js"></script>
+  <script src="js/i18n.0355e92f.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -370,7 +370,7 @@
               </label>
             </div>
             <p id="max-note" class="msg msg-warning" data-i18n="players.maxNote" hidden>Maximum number of players is 6</p>
-            <p class="hint" data-i18n="setup.colorHint">Click a color circle to switch to the next free color.</p>
+            <p class="hint" data-i18n="setup.colorHint">Click the circle to choose your avatar. Your color is assigned automatically.</p>
             <ol id="entry-list" class="entry-list"></ol>
             <p id="entry-limit-msg" class="msg msg-error" role="alert" hidden></p>
             <!-- US-61 / CR mode-picker: Start with fewer than 3 contestants in Tournament mode or 2 players
@@ -407,8 +407,9 @@
         </fieldset>
 
         <div id="setup-pair" class="setup-pair">
-          <fieldset class="setup-block">
-            <legend data-i18n="timer.legend">Timer</legend>
+          <!-- Folded by default; tap the title to open -->
+          <details class="setup-block setup-fold">
+            <summary data-i18n="timer.legend">Timer</summary>
             <label for="timer-input" data-i18n="timer.label">Seconds per question (this game only)</label>
             <input id="timer-input" class="timer-input" type="number" min="5" max="600" step="1" aria-describedby="timer-error">
             <p id="timer-error" class="field-error" hidden></p>
@@ -420,15 +421,15 @@
               </label>
               <p id="read-aloud-hint" class="hint" data-i18n="readAloud.hint">On this device, when a question opens. The &#128266; button on a question reads it any time.</p>
             </div>
-          </fieldset>
+          </details>
 
-          <fieldset class="setup-block">
-            <legend data-i18n="played.legend">Played questions</legend>
+          <details class="setup-block setup-fold">
+            <summary data-i18n="played.legend">Played questions</summary>
             <div id="played-track" class="played-track" role="progressbar" aria-label="Questions played" data-i18n-attr="aria-label:played.bar"
                  aria-valuemin="0" aria-valuemax="100"><div id="played-bar" class="played-bar"></div></div>
             <p id="played-count" class="hint" aria-live="polite"></p>
             <button type="button" id="played-reset" class="btn" hidden data-i18n="played.reset">Forget played questions</button>
-          </fieldset>
+          </details>
         </div>
 
         <div id="start-row" class="actions start-row">
@@ -770,6 +771,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.fc9bbb67.js"></script>
+  <script src="js/game.3599a721.js"></script>
 </body>
 </html>

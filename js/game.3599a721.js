@@ -216,6 +216,13 @@
   ];
   const FULL_PALETTE = PALETTE.concat(TOURNAMENT_COLORS);
 
+  // Avatars: every contestant picks one (shown beside the name); the colour is assigned automatically.
+  const AVATARS = [0x1f436, 0x1f431, 0x1f42d, 0x1f439, 0x1f430, 0x1f98a, 0x1f43b, 0x1f43c, 0x1f428, 0x1f42f,
+    0x1f981, 0x1f42e, 0x1f437, 0x1f438, 0x1f435, 0x1f414, 0x1f427, 0x1f989, 0x1f984, 0x1f422, 0x1f419,
+    0x1f42c, 0x1f988, 0x1f995].map((cp) => String.fromCodePoint(cp));
+  /** The avatar and a space, or '' (games saved before avatars have none). */
+  function av(c) { return c && typeof c.avatar === 'string' && c.avatar ? c.avatar + ' ' : ''; }
+
   const SCREENS = ['setup', 'board', 'question', 'results', 'final']; // a saved board game may be on these
   // US-61: the tournament's own screens (bracket, match result, tournament results)
   const TOURNAMENT_VIEWS = ['bracket', 'match', 'tresults'];
@@ -1710,7 +1717,7 @@
   // ---------- Setup: contestants (US-01, US-02, US-03) ----------
 
   function newEntry() {
-    return { key: nextEntryKey++, name: '', color: firstFreeColor(), error: '' };
+    return { key: nextEntryKey++, name: '', color: firstFreeColor(), avatar: firstFreeAvatar(null), error: '' };
   }
 
   function freshSetup() {
@@ -1759,6 +1766,13 @@
   function colorsInUse(exceptEntry) {
     return state.setup.entries.filter((e) => e !== exceptEntry).map((e) => e.color);
   }
+
+  function firstFreeAvatar(exceptEntry) {
+    const used = state.setup.entries.filter((e) => e !== exceptEntry).map((e) => e.avatar);
+    return AVATARS.find((a) => used.indexOf(a) === -1) || AVATARS[0];
+  }
+
+  let avatarPickerKey = null; // the entry whose avatar grid is open
 
   function firstFreeColor() {
     const used = colorsInUse(null);
@@ -1836,17 +1850,19 @@
       const inputId = 'entry-name-' + entry.key;
       const errorId = 'entry-error-' + entry.key;
       const color = paletteEntry(entry.color);
-      const colorName = t(color.name);
 
+      if (!entry.avatar) entry.avatar = firstFreeAvatar(entry);
       const swatch = h('button', {
         type: 'button',
         className: 'swatch',
-        title: t('entry.colorTitle', { color: colorName }),
-        'aria-label': t('entry.colorLabel', { label: label, color: colorName }),
+        text: entry.avatar,
+        title: t('entry.avatarTitle'),
+        'aria-label': t('entry.avatarLabel', { label: label }),
+        'aria-expanded': avatarPickerKey === entry.key ? 'true' : 'false',
         'data-swatch': String(entry.key),
-        onclick: () => cycleColor(entry),
+        onclick: () => toggleAvatarPicker(entry),
       });
-      swatch.style.backgroundColor = color.value;
+      swatch.style.backgroundColor = color.value; // the colour is assigned automatically
 
       const input = h('input', {
         type: 'text',
@@ -1878,6 +1894,7 @@
           onclick: () => removeEntry(entry),
         }),
         h('p', { id: errorId, className: 'field-error', text: entry.error ? t(entry.error) : '', hidden: !entry.error }),
+        avatarPickerKey === entry.key ? avatarPicker(entry) : null,
       ]));
     });
     renderMode();
@@ -1915,6 +1932,27 @@
     renderEntries(); // the removed entry's color is free again
     const next = entries[Math.min(index, entries.length - 1)];
     byId('entry-name-' + next.key).focus();
+  }
+
+  function toggleAvatarPicker(entry) {
+    avatarPickerKey = avatarPickerKey === entry.key ? null : entry.key;
+    renderEntries();
+    const swatch = dom.entryList.querySelector('[data-swatch="' + entry.key + '"]');
+    if (swatch) swatch.focus();
+  }
+
+  /** The grid of avatars under the row: the ones other contestants hold are disabled. */
+  function avatarPicker(entry) {
+    const taken = state.setup.entries.filter((e) => e !== entry).map((e) => e.avatar);
+    return h('div', { className: 'avatar-pop', role: 'group', 'aria-label': t('entry.avatarTitle') },
+      AVATARS.map((a) => h('button', {
+        type: 'button',
+        className: 'avatar-opt' + (a === entry.avatar ? ' is-picked' : ''),
+        text: a,
+        disabled: taken.indexOf(a) !== -1,
+        'aria-pressed': a === entry.avatar ? 'true' : 'false',
+        onclick: () => { entry.avatar = a; toggleAvatarPicker(entry); },
+      })));
   }
 
   /** Move to the next palette color not used by another entry (no change if all are taken). */
@@ -2564,7 +2602,7 @@
     const game = {
       mode: s.mode,
       contestants: s.entries.map((e, i) => ({
-        id: i + 1, name: e.name.trim(), color: e.color, score: 0, helpers: allHelpers(),
+        id: i + 1, name: e.name.trim(), color: e.color, avatar: e.avatar, score: 0, helpers: allHelpers(),
       })),
       timerSeconds: timerSeconds, // this game only; the admin setting is not changed
       // admin settings when the game starts: helpers_enabled, and for a Phone buzzer game also
@@ -2592,7 +2630,7 @@
     const used = game.contestants.map((c) => c.color);
     const free = PALETTE.find((p) => used.indexOf(p.value) === -1);
     game.contestants.push({
-      id: game.contestants.length + 1, name: botLabel(game.contestants), color: free.value,
+      id: game.contestants.length + 1, name: botLabel(game.contestants), color: free.value, avatar: ROBOT,
       score: 0, helpers: allHelpers(), bot: true,
     });
     game.turn = game.contestants[Math.random() < 0.5 ? 0 : 1].id;
@@ -2797,7 +2835,7 @@
       double ? h('span', { className: 'cell-double', text: TIMES + DOUBLE_FACTOR, 'aria-hidden': 'true' }) : null,
       label,
       swap ? ownDirection(h('span', { className: 'cell-swap', text: swapName + ' ' + EN_DASH + ' ' + swap.points })) : null,
-      owner ? ownDirection(h('span', { className: 'cell-owner', text: owner.name })) : null,
+      owner ? ownDirection(h('span', { className: 'cell-owner', text: av(owner) + owner.name })) : null,
     ]);
     if (owner) {
       const color = paletteEntry(owner.color);
@@ -2865,7 +2903,7 @@
         saveState();
       };
       const card = h('li', { className: 'score-card' }, [
-        h('span', { className: 'score-name', text: iso(c.name) }),
+        h('span', { className: 'score-name', text: av(c) + iso(c.name) }),
         h('button', {
           type: 'button',
           className: 'score-btn score-minus',
@@ -3279,7 +3317,7 @@
     clear(dom.scoreRows);
     scoringRows = g.contestants.map((c) => {
       const color = paletteEntry(c.color);
-      const name = h('span', { className: 'srow-name', text: iso(c.name) });
+      const name = h('span', { className: 'srow-name', text: av(c) + iso(c.name) });
       name.style.backgroundColor = color.value;
       name.style.color = color.ink;
       const helperBtns = {};
@@ -3785,7 +3823,7 @@
       const row = h('li', { className: 'result-row' + (isWinner ? ' is-winner' : '') }, [
         h('span', { className: 'result-rank', text: rank + '.' }),
         swatch,
-        h('span', { className: 'result-name', text: iso(c.name) }),
+        h('span', { className: 'result-name', text: av(c) + iso(c.name) }),
         isWinner ? h('span', { className: 'result-badge', text: t('results.winner') }) : null,
         h('span', { className: 'result-score', text: formatScore(c.score) }),
       ]);
@@ -7293,7 +7331,7 @@
       swatch.style.backgroundColor = color.value;
       const item = h('li', { className: 'final-wager-item' + (locked ? ' is-locked' : '') + (c === turn ? ' is-turn' : '') }, [
         swatch,
-        h('span', { className: 'final-wager-name', text: iso(c.name) }),
+        h('span', { className: 'final-wager-name', text: av(c) + iso(c.name) }),
         h('span', { className: 'final-wager-score' }, [
           h('span', { className: 'visually-hidden', text: t('final.scoreLabel') }),
           document.createTextNode(formatScore(c.score)),
@@ -7534,7 +7572,7 @@
     clear(dom.scoreRows);
     scoringRows = g.contestants.map((c) => {
       const color = paletteEntry(c.color);
-      const name = h('span', { className: 'srow-name', text: iso(c.name) });
+      const name = h('span', { className: 'srow-name', text: av(c) + iso(c.name) });
       name.style.backgroundColor = color.value;
       name.style.color = color.ink;
       const ref = {
@@ -8027,7 +8065,7 @@
    */
   function beginTournament(timerSeconds) {
     const s = state.setup;
-    const entries = s.entries.map((e, i) => ({ id: i + 1, name: e.name.trim(), color: e.color }));
+    const entries = s.entries.map((e, i) => ({ id: i + 1, name: e.name.trim(), color: e.color, avatar: e.avatar }));
     const bot = botEntry(entries); // US-62: Mokh Bot fills one bye (none with 4 or 8 entries)
     if (bot) entries.push(bot);
     lastPicks = [];
@@ -8376,7 +8414,7 @@
       mode: 'tournament',
       contestants: [m.a, m.b].map((id) => {
         const e = entryOf(tt, id);
-        return { id: e.id, name: e.name, color: e.color, score: 0, helpers: allHelpers() };
+        return { id: e.id, name: e.name, color: e.color, avatar: e.avatar, score: 0, helpers: allHelpers() };
       }),
       timerSeconds: tt.timerSeconds,
       helpersOff: tt.helpersOff,
@@ -8505,7 +8543,7 @@
       const item = h('li', { className: 'result-row tr-row' + (row.rank === 1 ? ' is-winner' : '') }, [
         h('span', { className: 'result-rank tr-rank', text: placeText(row.rank) }),
         swatch,
-        h('span', { className: 'result-name', text: iso(row.entry.name) }),
+        h('span', { className: 'result-name', text: av(row.entry) + iso(row.entry.name) }),
       ]);
       item.style.borderInlineStartColor = paletteEntry(row.entry.color).value;
       dom.trStandings.appendChild(item);
@@ -8613,7 +8651,7 @@
     if (bracketSize(humans.length) === humans.length) return null;
     const used = humans.map((e) => e.color);
     const free = FULL_PALETTE.find((p) => used.indexOf(p.value) === -1);
-    return { id: humans.length + 1, name: botLabel(humans), color: free.value, bot: true };
+    return { id: humans.length + 1, name: botLabel(humans), color: free.value, avatar: ROBOT, bot: true };
   }
 
   /** The bot's name follows the page language: in the tournament and on the match board (g), or in a AI Roulette game (US-69). */
@@ -10021,7 +10059,7 @@
   /** A name in the contestant's colour, for the Answers panel. */
   function answerName(c) {
     const color = paletteEntry(c.color);
-    const name = h('span', { className: 'answer-name', text: iso(c.name) });
+    const name = h('span', { className: 'answer-name', text: av(c) + iso(c.name) });
     name.style.backgroundColor = color.value;
     name.style.color = color.ink;
     return name;
@@ -10245,7 +10283,7 @@
       swatch.style.backgroundColor = color.value;
       const item = h('li', { className: 'final-wager-item' + (sent ? ' is-locked' : '') }, [
         swatch,
-        h('span', { className: 'final-wager-name', text: iso(c.name) }),
+        h('span', { className: 'final-wager-name', text: av(c) + iso(c.name) }),
         h('span', { className: 'final-wager-score' }, [
           h('span', { className: 'visually-hidden', text: t('final.scoreLabel') }),
           document.createTextNode(formatScore(c.score)),
