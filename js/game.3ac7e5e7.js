@@ -37,6 +37,7 @@
     0x1f62d, 0x2728, 0x1f349, 0x1f9c3, 0x1f3af, 0x1f381,  // crying, sparkles, melon, juice box, target, gift
   ].map((code) => String.fromCodePoint(code));
   const TIMER_TICK_MS = 100;
+  const TICK_LAST_S = 5; // US-70: the timer ticks aloud for its last seconds
   const QUESTION_FULL_SIZE_CHARS = 150; // FU-04: longer questions get a smaller font
   const QUESTION_MIN_SCALE = 0.5;
   // Picture questions: same rule as the API (a file under img/questions/, no URLs or "..").
@@ -151,12 +152,7 @@
   const SPEED_FEEDBACK_MS = 800;   // the clock is frozen while the answer's feedback shows
   const SPEED_COUNTDOWN_S = 3;     // "3, 2, 1" before a run
   // Race-start beeps on the countdown (owner request 2026-11-25): a short low beep on 3, 2 and 1,
-  // then a long high one as the run starts. Made with Web Audio, no sound file.
-  const SPEED_BEEP_HZ = 440;
-  const SPEED_BEEP_S = 0.18;
-  const SPEED_GO_HZ = 880;
-  const SPEED_GO_S = 0.6;
-  const SPEED_BEEP_GAIN = 0.15;    // quiet: the page has no volume control
+  // then a long high one as the run starts (js/sound.js).
   const SPEED_SAVE_MS = 1000;      // the time left is saved this often while the clock runs (BUG-59-03)
   const SPEED_IMAGE_WAIT_MS = 5000; // a picture that has not loaded by then: the question starts anyway
   const SPEED_KEY = 'brainrush.speed';
@@ -459,6 +455,10 @@
     betsTimer: null, bets: null, revealTimer: null,
   };
 
+  const sound = window.BrainRushSound || null; // US-70: null on the Integration Quiz, which stays silent
+  /** Play a game sound (US-70); false when it will not be heard. */
+  const sfx = (name) => sound !== null && sound.play(name);
+
   // Read aloud (US-48), memory only apart from the on-device choice: the browser's speech module
   // (null without speech synthesis), whether the open question is being read, and the choice.
   const speech = window.BrainRushSpeech && window.BrainRushSpeech.supported() ? window.BrainRushSpeech : null;
@@ -752,6 +752,7 @@
     reportCancel: byId('report-cancel'),
     reportDone: byId('report-done'),
     reportClose: byId('report-close'),
+    soundBtn: byId('sound-btn'), // US-70
     uiLangBtns: Array.prototype.slice.call(document.querySelectorAll('[data-ui-lang]')), // US-49
   };
   if (INTEGRATION) addStandIns(dom);
@@ -1243,8 +1244,17 @@
       const cell = used[key];
       return isBoardCellKey(key, g) && isPlainObject(cell) &&
         (cell.owner === null || (Number.isInteger(cell.owner) && findContestant(g, cell.owner) !== null)) &&
-        (cell.swap === undefined || isValidUsedSwap(cell.swap));
+        (cell.swap === undefined || isValidUsedSwap(cell.swap)) &&
+        (cell.marks === undefined || isValidAwardData(cell, g)); // US-71; missing in games saved before it
     });
+  }
+
+  /** US-71: a closed cell's marks (real contestants, correct or wrong) and everyone's score after it. */
+  function isValidAwardData(cell, g) {
+    return isPlainObject(cell.marks) && isPlainObject(cell.scores) &&
+      Object.keys(cell.marks).every((id) => findContestant(g, Number(id)) !== null &&
+        (cell.marks[id] === 'correct' || cell.marks[id] === 'wrong')) &&
+      g.contestants.every((c) => Number.isFinite(cell.scores[c.id]));
   }
 
   /**
@@ -1466,6 +1476,10 @@
       stopTimer();
       closeReport(); // US-42: the report form belongs to the question screen
       stopReading(); // US-48: closing the question stops the reading
+    }
+    if (name !== 'results') {
+      window.clearTimeout(rollTimer); // US-70: New Game during the drumroll
+      rollTimer = null;
     }
     if (name !== 'daily') stopDailyCountdown();
     if (name !== 'crossword') stopCrosswordTicker();
@@ -2926,7 +2940,17 @@
     showResults();
   }
 
+  let rollTimer = null; // the drumroll before the winner (US-70) is playing
+
+  /** The drumroll, then the winner with a fanfare (US-70); at once when sounds are off. */
   function showResults() {
+    if (sfx('drumroll')) {
+      rollTimer = window.setTimeout(() => {
+        rollTimer = null;
+        renderResults();
+        sfx('fanfare');
+      }, sound.DRUMROLL_MS);
+    }
     renderResults();
     showScreen('results');
     dom.newGameBtn.focus();
@@ -3513,13 +3537,14 @@
     if (byBot !== true) focusNextScoringButton(); // the bot's own mark never moves the host's focus
   }
 
-  /** Short sparks (correct) / boom (wrong) around the clicked button; purely visual, never saved. */
+  /** Short sparks (correct) / boom (wrong) around the clicked button, with their sound; never saved. */
   function playResultFx(btn, result) {
     const cls = result === 'correct' ? 'fx-spark' : 'fx-boom';
     btn.classList.remove('fx-spark', 'fx-boom');
     void btn.offsetWidth; // restart the animation if it is already running
     btn.classList.add(cls);
     setTimeout(() => btn.classList.remove(cls), 1300);
+    sfx(result);
   }
 
   // ---------- Helpers: 3 choices, Swap, Skip (US-32, D-36) ----------
@@ -3716,6 +3741,10 @@
     if (cur.swap) {
       cell.swap = { catName: cur.swap.catName, catNameAr: cur.swap.catNameAr, points: cur.swap.points, id: cur.swap.question.id };
     }
+    // US-71: what the awards need. A ½ Skip is marked Wrong for its cost, but it is not a wrong answer.
+    cell.marks = cur.skipped ? {} : cur.marks;
+    cell.scores = {};
+    g.contestants.forEach((c) => { cell.scores[c.id] = c.score; });
     g.used[cellKey(cur.catId, cur.points)] = cell;
     if (phoneOn()) phoneCloseQuestion(cur); // US-64: Back to Board and Skip close it on the phones
     g.current = null;
@@ -3795,6 +3824,9 @@
   function tickTimer() {
     timer.remainingMs = Math.max(0, timer.endAt - now());
     const expired = timer.remainingMs === 0;
+    const second = Math.ceil(timer.remainingMs / 1000);
+    if (!expired && second !== timer.second && second <= TICK_LAST_S) sfx('tick');
+    timer.second = second;
     if (expired) {
       stopTimer(); // D-03: stop at 0 (silently), nothing is auto-scored or closed
       setTimeUp(true);
@@ -3851,7 +3883,9 @@
     const ranked = rankedContestants(state.game);
     const top = ranked[0].score;
     const winners = topContestants(state.game);
-    dom.resultsWinner.textContent = winners.length === 1
+    const awards = awardsOf(state.game);
+    dom.resultsList.classList.toggle('is-waiting', rollTimer !== null);
+    dom.resultsWinner.textContent = rollTimer !== null ? t('results.drumroll') : winners.length === 1
       ? t('results.wins', { name: iso(winners[0].name) })
       : t('results.tie', { names: joinNames(winners.map((c) => c.name)) });
     clear(dom.resultsList);
@@ -3864,7 +3898,13 @@
       const row = h('li', { className: 'result-row' + (isWinner ? ' is-winner' : '') }, [
         h('span', { className: 'result-rank', text: rank + '.' }),
         swatch,
-        h('span', { className: 'result-name', text: av(c) + iso(c.name) }),
+        h('span', { className: 'result-main' }, [
+          h('span', { className: 'result-name', text: av(c) + iso(c.name) }),
+          awards ? h('span', { className: 'result-award' }, [
+            h('strong', { text: awardTitle(awards[c.id]) }),
+            document.createTextNode(' ' + EN_DASH + ' ' + awardFact(awards[c.id], state.game)),
+          ]) : null,
+        ]),
         isWinner ? h('span', { className: 'result-badge', text: t('results.winner') }) : null,
         h('span', { className: 'result-score', text: formatScore(c.score) }),
       ]);
@@ -3872,6 +3912,41 @@
       dom.resultsList.appendChild(row);
     });
     dom.resultsShareStatus.textContent = '';
+  }
+
+  // ---------- Awards (US-71) ----------
+
+  const AWARD_ICONS = {
+    comeback: 0x1f680, fire: 0x1f525, fearless: 0x1f981, brain: 0x1f9e0, // rocket, fire, lion, brain
+    sharp: 0x1f3af, hasty: 0x1f648, snacks: 0x1f37f, sport: 0x1f91d,     // target, monkey, popcorn, handshake
+  };
+
+  /**
+   * One award per contestant from the closed board questions (js/awards.js), as { id: award }, or null
+   * when nothing was played or part of the game was played before US-71. Golden Goal does not count.
+   */
+  function awardsOf(g) {
+    const cells = Object.keys(g.used).map((key) => [key.split(':').map(Number), g.used[key]]); // in playing order
+    if (!cells.length || !cells.every((item) => item[1].marks) || !window.BrainRushAwards) return null;
+    const rounds = cells.map(([[catId, points], cell]) => {
+      const category = findCategory(g, catId);
+      const q = category.questions[String(points)];
+      let cat = columnName(category);
+      if (cell.swap) cat = localName(cell.swap.catName, cell.swap.catNameAr);
+      else if (category.id === MIX && q.catName) cat = localName(q.catName, q.catNameAr);
+      return { points: cell.swap ? cell.swap.points : points, cat: cat, marks: cell.marks, scores: cell.scores };
+    });
+    const winners = topContestants(g);
+    return window.BrainRushAwards.pick(g.contestants.map((c) => c.id), winners.length === 1 ? winners[0].id : null,
+      rounds, Math.max(...g.points));
+  }
+
+  function awardTitle(award) {
+    return String.fromCodePoint(AWARD_ICONS[award.key]) + ' ' + t('award.' + award.key, { cat: iso(award.cat) });
+  }
+
+  function awardFact(award, g) {
+    return t('award.' + award.key + '.fact', { n: award.n, right: award.right, wrong: award.wrong, points: Math.max(...g.points) });
   }
 
   // ---------- Share (US-43, US-46) ----------
@@ -3902,7 +3977,9 @@
     const head = winners.length === 1
       ? t('share.won', { name: iso(winners[0].name), score: formatScore(top) })
       : t('share.tie', { names: joinNames(winners.map((c) => c.name)), score: formatScore(top) });
-    return others.length ? head + ' ' + others.join(t('list.sep')) + '.' : head;
+    const text = others.length ? head + ' ' + others.join(t('list.sep')) + '.' : head;
+    const awards = awardsOf(g); // US-71: a line each, "🚀 Comeback of the night: Sara"
+    return awards ? [text].concat(ranked.map((c) => awardTitle(awards[c.id]) + ': ' + iso(c.name))).join('\n') : text;
   }
 
   function onResultsShare() {
@@ -4754,6 +4831,7 @@
       sendQuestionStat(run, cur.q.id, cur.picked === cur.q.correct ? STAT.correct
         : cur.picked === STREAK_TIME_UP ? STAT.timeout : STAT.wrong);
     }
+    if (index !== null) sfx(cur.picked === cur.q.correct ? 'correct' : 'wrong'); // time's up is silent (D-03)
     saveStreak();
     showTimerAt(run.timerSeconds, cur.leftMs);
     if (cur.picked === STREAK_TIME_UP) setTimeUp(true);
@@ -5353,6 +5431,7 @@
     cur.leftMs = Math.max(0, leftMs);
     cur.picked = index === null || leftMs <= 0 ? STREAK_TIME_UP : index;
     daily.results.push(cur.picked === q.correct);
+    if (index !== null) sfx(cur.picked === q.correct ? 'correct' : 'wrong'); // time's up is silent (D-03)
     saveDaily();
     showTimerAt(daily.timerSeconds, cur.leftMs);
     if (cur.picked === STREAK_TIME_UP) setTimeUp(true);
@@ -5763,33 +5842,6 @@
     startSpeedCountdown();
   }
 
-  let beepAudio = null; // one AudioContext for the page, made on the first beep
-
-  /** One race-start beep; silent when the browser has no Web Audio or blocks it. */
-  function playBeep(hz, seconds) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!beepAudio) beepAudio = new Ctx();
-      if (beepAudio.state === 'suspended') beepAudio.resume().catch(() => {});
-      const now = beepAudio.currentTime;
-      const osc = beepAudio.createOscillator();
-      const gain = beepAudio.createGain();
-      osc.type = 'square';
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(SPEED_BEEP_GAIN, now + 0.01); // no click at the start
-      gain.gain.setValueAtTime(SPEED_BEEP_GAIN, now + seconds - 0.05);
-      gain.gain.linearRampToValueAtTime(0, now + seconds);           // nor at the end
-      osc.connect(gain);
-      gain.connect(beepAudio.destination);
-      osc.start(now);
-      osc.stop(now + seconds + 0.02);
-    } catch (err) {
-      // No sound is fine: the numbers still show.
-    }
-  }
-
   /** 3, 2, 1, then the first question (the clock has not started yet). */
   function startSpeedCountdown() {
     stopSpeedTimers();
@@ -5799,7 +5851,7 @@
     const step = () => {
       if (n === 0) {
         speedTicker = null;
-        playBeep(SPEED_GO_HZ, SPEED_GO_S);
+        sfx('go');
         beginSpeedRun();
         return;
       }
@@ -5807,7 +5859,7 @@
       dom.speedCount.classList.remove('is-pop');
       void dom.speedCount.offsetWidth; // restart the pop animation for each number
       dom.speedCount.classList.add('is-pop');
-      playBeep(SPEED_BEEP_HZ, SPEED_BEEP_S);
+      sfx('beep');
       n -= 1;
       speedTicker = window.setTimeout(step, 1000);
     };
@@ -6034,6 +6086,7 @@
     cur.picked = index;
     run.answered += 1;
     const right = index === cur.q.correct;
+    sfx(right ? 'correct' : 'wrong');
     let seconds;
     let label = '';
     if (right) {
@@ -7703,6 +7756,7 @@
     const key = String(contestant.id);
     if (hasOwn(f.marks, key)) return;
     f.marks[key] = result;
+    sfx(result);
     if (phoneBetsHidden(f)) { // US-65: the score changes when the bets are revealed, after the last mark
       updateFinalRows();
       saveState();
@@ -8505,6 +8559,7 @@
       tt.finishedAt = Date.now();
     }
     state.game = null;
+    sfx('fanfare');
     showMatchResult();
   }
 
@@ -8537,8 +8592,10 @@
     const tt = tourney;
     if (!tt || state.screen !== 'match') return;
     tt.last = null;
-    if (tt.finishedAt !== null) showTourneyResults();
-    else showBracket();
+    if (tt.finishedAt !== null) {
+      sfx('fanfare');
+      showTourneyResults();
+    } else showBracket();
   }
 
   // ----- Tournament results -----
@@ -9291,6 +9348,23 @@
     [dom.streakNameInput, dom.speedNameInput].forEach((input) => { // US-60: the Speed name step too
       if (i18n.isArabic()) input.dir = 'auto';
       else input.removeAttribute('dir');
+    });
+  }
+
+  /** The bell in the header (US-70): game sounds on or off, kept on this device. */
+  function renderSoundButton() {
+    dom.soundBtn.textContent = String.fromCodePoint(sound.isOn() ? 0x1f514 : 0x1f515); // bell, bell with a slash
+    dom.soundBtn.setAttribute('aria-pressed', String(sound.isOn()));
+  }
+
+  function initSoundButton() {
+    if (!sound || !dom.soundBtn) return;
+    renderSoundButton();
+    dom.soundBtn.hidden = false;
+    dom.soundBtn.addEventListener('click', () => {
+      sound.setOn(!sound.isOn());
+      renderSoundButton();
+      sfx('correct'); // heard only when it was just turned on
     });
   }
 
@@ -10613,6 +10687,7 @@
     applyStaticTexts();
     bindEvents();
     initReadAloud();
+    initSoundButton();
     initApp();
     registerServiceWorker();
     // The Integration Quiz restores only its own run: the board game and the Daily Challenge are index.html's.

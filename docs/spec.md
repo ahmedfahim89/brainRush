@@ -62,6 +62,8 @@ BrainRush/
   js/game.js            # game state machine, board, timer, scoring
   js/share.js           # sharing (US-43, US-46): share sheet on phones, else copy text + link ("Copied")
   js/speech.js          # read aloud (US-48): browser speech synthesis, a voice per language, start/stop
+  js/sound.js           # game sounds (US-70): Web Audio tones, no audio files, and the mute choice
+  js/awards.js          # end-of-game awards (US-71): one title per contestant; test: node tests/awards.test.js
   js/i18n.js            # interface language (US-49): EN/AR string tables, lookup with English fallback, lang/dir of the game page
   js/admin.js           # admin CRUD UI
   api/config.example.php # DB settings template (committed); copied to api/config.php (git-ignored)

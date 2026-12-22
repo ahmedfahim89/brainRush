@@ -162,7 +162,7 @@ The database content and `api/config.php` belong to the live site. A redeploy on
      - `css/style.*.css` is used by all seven pages: `index.html`, `admin.html`, `how-to-play.html`, `about.html`, `contact.html`, `privacy.html` and `terms.html`.
      - `js/app.*.js` is used by all of them except `admin.html`.
      - `css/guide.*.css` is used by `how-to-play.html`, `about.html`, `contact.html`, `privacy.html` and `terms.html`.
-     - `js/game.*.js`, `js/share.*.js` and `js/speech.*.js` are used by `index.html`; `js/admin.*.js` is used by `admin.html`.
+     - `js/game.*.js`, `js/share.*.js`, `js/speech.*.js`, `js/sound.*.js` and `js/awards.*.js` are used by `index.html`; `js/admin.*.js` is used by `admin.html`.
      - The hidden `integration-quiz.html` (section 13) also uses `css/style.*.css`, `js/i18n.*.js`, `js/speech.*.js` and `js/game.*.js`: upload it whenever one of them changes.
      - Delete the old `js/`/`css/` file only **after** every page that used it is uploaded: a page still on the old name loses its styling or script (404). To check, search the pages for the old name, or compare their `<link>`/`<script>` names with `main`.
      - Question pictures in `img/questions/` are **not** content-hashed: upload new ones as they are, and give a changed picture a **new file name** (and update its question in Admin), because browsers and the CDN may keep showing the old copy of an unchanged name for days.
