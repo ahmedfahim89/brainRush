@@ -597,6 +597,7 @@
     roomTaken: byId('room-taken-overlay'),   // BUG-52-02: "This game is open in another tab"
     roomTakenUse: byId('room-taken-use'),
     controlBlock: byId('control-block'),     // US-52: Game control (Players and Teams only)
+    maxNote: byId('max-note'),
     controlInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="control"]')),
     roomBtn: byId('room-btn'),               // US-52: "Phones 2/4" on the board bar opens the share panel
     roomOverlay: byId('room-overlay'),
@@ -2028,7 +2029,7 @@
   /** The limit notice above the colour hint: one text per mode (Players 6, Teams 4, Tournament 8); none for AI Roulette. */
   function renderMaxNote() {
     const s = state.setup;
-    const note = byId('max-note');
+    const note = dom.maxNote;
     note.hidden = !s || s.ai;
     if (!s) return;
     note.setAttribute('data-i18n', s.mode + '.maxNote'); // so a language switch re-translates it
