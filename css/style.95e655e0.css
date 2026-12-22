@@ -1458,6 +1458,19 @@ body[data-screen="board"] #screen-board > * { width: 100%; }
 .result-rank { min-width: 2.2rem; color: var(--muted); font-size: 1.3rem; font-weight: 800; }
 .result-swatch { flex: none; width: 1.3rem; height: 1.3rem; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%; }
 .result-name { flex: 1; min-width: 0; font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; }
+/* US-71: the award is a second line, so the rows are tighter: 6 of them still fit 1366x768 (FU-08) */
+#results-list { gap: 0.4rem; }
+#results-list .result-row { padding-block: 0.3rem; }
+.result-main { flex: 1; min-width: 0; }
+.result-main .result-name { display: block; }
+.result-award { display: block; color: var(--muted); font-size: 0.9rem; line-height: 1.3; overflow-wrap: anywhere; } /* US-71 */
+.result-award strong { color: var(--gold); }
+@media (max-width: 600px) { /* the award under the whole row: beside the Winner badge there is no room */
+  #results-list .result-row { flex-wrap: wrap; row-gap: 0; }
+  .result-main { display: contents; }
+  .result-award { order: 1; flex-basis: 100%; }
+}
+.results-list.is-waiting { visibility: hidden; } /* US-70: the drumroll before the winner */
 .result-badge { padding: 0.15rem 0.6rem; color: #1a1a1a; font-size: 0.85rem; font-weight: 800; background: var(--gold); border-radius: 999px; }
 /* FU-08: tight line height; the big score no longer sets a taller row than the name needs,
    so 6 rows + headline + New Game fit 1366x768 */
@@ -2120,6 +2133,20 @@ body[data-screen="crossword"] .site-footer { display: none; }
    phone it sits on the logo's line (the links keep their own line), and a 48px-tall invisible tap
    area (US-40) adds no height to the header, so the board keeps its room (D-30). */
 .game .page-header nav { margin-inline-start: auto; }
+.sound-btn { /* US-70: the bell beside EN / AR */
+  position: relative;
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.sound-btn[hidden] { display: none; }
+@media (hover: hover) { .sound-btn:hover { background: var(--panel-2); } }
 .ui-lang { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 999px; }
 .ui-lang-btn {
   position: relative;
@@ -2137,8 +2164,9 @@ body[data-screen="crossword"] .site-footer { display: none; }
 @media (hover: hover) { .ui-lang-btn[aria-pressed="false"]:hover { background: var(--panel-2); } }
 @media (max-width: 600px) {
   .ui-lang { order: 1; margin-inline-start: auto; }
+  .sound-btn { order: 3; margin-inline-start: auto; margin-block: -0.4rem; } /* on the links' line, without making it taller */
   .game .page-header nav { order: 2; margin-inline-start: 0; }
-  .ui-lang-btn::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 48px; transform: translateY(-50%); }
+  .sound-btn::after, .ui-lang-btn::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 48px; transform: translateY(-50%); }
 }
 
 /* Arabic is right to left (html[dir="rtl"], set by js/i18n.js). Only the rules with a physical left or
