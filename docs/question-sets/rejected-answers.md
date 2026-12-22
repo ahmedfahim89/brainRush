@@ -466,3 +466,4 @@ Notes: Gutenberg and Ada Lovelace were removed twice: the seed questions (points
 | Valentina Tereshkova | 500 | Factory worker and amateur parachutist, first woman in space (June 1963), 48 orbits | 2026-11-11 | auto-2026-11-11-2-review.md |
 | Banksy | 500 | Anonymous English street artist, "Girl with Balloon" shredded itself at a London auction in 2018 | 2026-11-16 | auto-2026-11-16-4-review.md |
 | Tim Berners-Lee | 500 | Computer scientist who invented the World Wide Web at CERN (1989), "This is for everyone" at London 2012 (replaced by the owner; also listed under Technology) | 2026-12-10 | auto-2026-12-10-2-review.md |
+| Simon Cowell | 300 | British TV judge and producer, "American Idol", pioneer of TV talent shows ("The X Factor", "Got Talent") | 2026-12-22 | auto-2026-12-22-review.md |
