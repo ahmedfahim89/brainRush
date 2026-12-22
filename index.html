@@ -61,7 +61,7 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.1d713b41.css">
+  <link rel="stylesheet" href="css/style.d34b2ae1.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
@@ -458,6 +458,28 @@
         <button type="button" id="board-done-btn" class="btn btn-primary btn-large" data-i18n="board.doneBtn">End Game and show results</button>
       </div>
       <div id="board" class="board"></div>
+      <!-- A new game's board: Mokh Bot (the brain mark, without its speed streaks) boxes questions from its pile and throws them (game.js playBoardBuild) -->
+      <template id="build-bot">
+        <div class="build-stage" aria-hidden="true">
+          <svg class="build-bot" viewBox="0 -20 220 140" focusable="false">
+            <g class="bb-card-fill">
+              <rect x="12" y="98" width="46" height="14" rx="3"/><rect x="16" y="88" width="46" height="14" rx="3"/>
+              <rect x="11" y="78" width="46" height="14" rx="3"/><rect x="15" y="68" width="46" height="14" rx="3"/>
+            </g>
+            <path class="bb-line" d="M110 28V12M99 70v42M121 70v42"/><circle class="bb-light" cx="110" cy="8" r="5"/>
+            <svg x="74" y="22" width="72" height="64" viewBox="149 112.8 275 244"><image href="img/mokh-mark.svg" x="57.3" y="112.8" width="366.5" height="244"/></svg>
+            <rect class="bb-dark" x="87" y="40" width="46" height="22" rx="11"/>
+            <circle class="bb-light" cx="100" cy="51" r="5"/><circle class="bb-light" cx="120" cy="51" r="5"/>
+            <path class="bb-line bb-arm-pick" d="M82 64L58 74"/>
+            <g class="bb-card"><rect class="bb-card-fill" x="18" y="52" width="36" height="26" rx="3"/><text class="bb-q" x="36" y="72">?</text></g>
+            <g class="bb-box">
+              <rect class="bb-box-side" x="146" y="74" width="48" height="38" rx="3"/><path class="bb-gold" d="M165 74h10v38h-10z"/>
+              <g class="bb-lid"><rect class="bb-box-side" x="142" y="64" width="56" height="11" rx="3"/><path class="bb-gold" d="M165 64h10v11h-10z"/></g>
+            </g>
+            <path class="bb-line bb-arm-throw" d="M138 64L152 92"/>
+          </svg>
+        </div>
+      </template>
       <section class="scoreboard" aria-labelledby="scoreboard-title">
         <h2 id="scoreboard-title" class="visually-hidden" data-i18n="board.scoreboard">Scoreboard</h2>
         <ul id="scoreboard" class="scoreboard-list"></ul>
@@ -771,6 +793,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.3599a721.js"></script>
+  <script src="js/game.289749a8.js"></script>
 </body>
 </html>

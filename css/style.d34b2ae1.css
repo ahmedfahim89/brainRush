@@ -972,6 +972,70 @@ body[data-screen="board"] #screen-board > * { width: 100%; }
 }
 @keyframes cell-sweep { to { inset-inline-start: 130%; } }
 @media (prefers-reduced-motion: reduce) { .board-cell.is-opening, .board-cell.is-opening::after { animation: none; } }
+/* A new game's board (game.js playBoardBuild): names drop in, then Mokh Bot boxes questions from its pile
+   and throws them; a box opens where it lands. JS sets --build-delay, --bot-x, --bot-y and --fast-throws. */
+.board.is-building { position: relative; --bot-w: clamp(9rem, 22vw, 16rem); }
+.board.is-building .board-cat { animation: cat-drop 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) var(--build-delay) backwards; }
+@keyframes cat-drop { from { opacity: 0; transform: translateY(-0.8rem); } }
+/* Sideways at an even speed, upwards slowing down: together a throw. No "to" frames: a locked cell
+   rests at its own opacity. */
+.board.is-building .board-cell:not(.is-opening) {
+  position: relative;
+  animation: throw-x 0.5s linear var(--build-delay) backwards, throw-y 0.5s cubic-bezier(0.2, 0.7, 0.4, 1.15) var(--build-delay) backwards;
+}
+@keyframes throw-x { from { translate: calc(var(--bot-x) * (100% + var(--gap)) + var(--bot-w) * 0.27) 0; } }
+@keyframes throw-y {
+  from { opacity: 0; transform: translateY(calc(var(--bot-y) * (100% + var(--gap)))) rotate(-200deg) scale(0.35); }
+  10% { opacity: 1; }
+}
+/* The closed box over the value; it opens on landing */
+.board.is-building .board-cell:not(.is-opening)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent 42%, var(--gold) 42% 58%, transparent 58%), var(--gold-dark);
+  transform-origin: top;
+  animation: box-open 0.2s ease-in calc(var(--build-delay) + 0.45s) both;
+}
+@keyframes box-open { to { opacity: 0; transform: scaleY(0); } }
+/* Covers the board, so a tap skips the build instead of opening a question */
+.build-stage { position: absolute; inset: 0; z-index: 3; cursor: pointer; animation: bot-leave 0.5s ease-in var(--build-delay) forwards; }
+@keyframes bot-leave { to { opacity: 0; } }
+.build-bot { position: absolute; inset-inline: 0; bottom: 0; width: var(--bot-w); margin-inline: auto; overflow: visible; }
+.bb-card-fill { fill: var(--text); stroke: var(--border); stroke-width: 2; }
+.bb-light { fill: var(--text); }
+.bb-dark { fill: var(--bg); }
+.bb-gold { fill: var(--gold); }
+.bb-line { fill: none; stroke: var(--muted); stroke-width: 7; stroke-linecap: round; }
+.bb-q { fill: var(--bg); font-size: 22px; font-weight: 800; text-anchor: middle; }
+.bb-box-side { fill: var(--gold-dark); }
+/* One cycle = pick, box, throw: 0.9 s, 0.45 s, then 0.2 s each (thrownAt in game.js) */
+.bb-card, .bb-lid, .bb-box, .bb-arm-pick, .bb-arm-throw {
+  transform-box: view-box;
+  animation-duration: 0.9s, 0.45s, 0.2s;
+  animation-delay: 0s, 0.9s, 1.35s;
+  animation-iteration-count: 1, 1, var(--fast-throws);
+}
+.bb-card { opacity: 0; animation-name: bb-card, bb-card, bb-card; }
+.bb-lid { transform-origin: 197px 74px; animation-name: bb-lid, bb-lid, bb-lid; }
+.bb-box { transform-origin: 170px 93px; animation-name: bb-box, bb-box, bb-box; }
+.bb-arm-pick { transform-origin: 82px 64px; animation-name: bb-arm-pick, bb-arm-pick, bb-arm-pick; }
+.bb-arm-throw { transform-origin: 138px 64px; animation-name: bb-arm-throw, bb-arm-throw, bb-arm-throw; }
+@keyframes bb-card {
+  0% { opacity: 1; transform: none; animation-timing-function: linear; }
+  14% { transform: translate(12px, -50px) rotate(4deg); animation-timing-function: linear; } /* up and over the head */
+  26% { transform: translate(44px, -86px) rotate(8deg); animation-timing-function: linear; }
+  40% { transform: translate(106px, -80px) rotate(12deg); animation-timing-function: linear; }
+  55% { opacity: 1; transform: translate(134px, 14px) scale(0.9); }
+  56%, 100% { opacity: 0; transform: translate(134px, 14px) scale(0.9); }
+}
+@keyframes bb-lid { 0%, 55% { transform: rotate(80deg); } 70%, 100% { transform: none; } }
+@keyframes bb-box { 0%, 72% { opacity: 1; transform: none; } 82% { transform: translateY(5px); } 100% { opacity: 0; transform: translateY(-45px) rotate(-20deg); } }
+@keyframes bb-arm-pick { 0%, 60%, 100% { transform: none; } 30% { transform: rotate(80deg); } }
+@keyframes bb-arm-throw { 0%, 75% { transform: none; } 100% { transform: rotate(-95deg); } }
+/* The coin flip or the phone panel covers the board (page behind is inert): wait for it to close */
+[inert] .board.is-building *, [inert] .board.is-building .board-cell::before { animation-play-state: paused !important; }
 /* Used cells (US-08): owner color is set inline by JS; no correct answer = grey */
 .board-cell.is-used { cursor: default; background-image: none; border-color: rgba(0, 0, 0, 0.35); }
 .board-cell.is-owned { box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25); }

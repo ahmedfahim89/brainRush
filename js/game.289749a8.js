@@ -2643,6 +2643,7 @@
     stopPhone();
     state.game = game;
     renderGame();
+    playBoardBuild();
     showScreen('board'); // also saves the state (and, in Phone buzzer, sends the board to the phones)
     logGameStart(state.game);
     armBotTurn(); // US-69: the coin flip of a AI Roulette game
@@ -2743,6 +2744,7 @@
     const g = state.game;
     const digits = Math.max.apply(null, g.points.map((p) => String(p).length));
     clear(dom.board);
+    dom.board.classList.remove('is-building'); // a redraw shows the finished board
     // Grid columns = number of categories; label size derives from column width and digit count.
     dom.board.style.setProperty('--cols', String(g.categories.length));
     dom.board.style.setProperty('--rows', String(g.points.length));
@@ -2756,6 +2758,44 @@
     g.points.forEach((p, i) => {
       g.categories.forEach((c) => dom.board.appendChild(c.id === MIX ? renderCell(c, c.order[i], c.faces[i]) : renderCell(c, p)));
     });
+  }
+
+  /**
+   * A new game's board is built once by Mokh Bot: it takes a question from its pile, hides it in a box
+   * and throws it to its cell. Two throws at a readable pace, then faster ones (at most 1.6 s for the
+   * rest, whatever the board size). A tap skips it; the bot's own pick waits for it (botPickCell). CSS
+   * holds it while the coin flip or the phone panel covers the board, so no timer ends it.
+   */
+  function playBoardBuild() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cols = state.game.categories.length;
+    const rows = state.game.points.length;
+    const tiles = Array.from(dom.board.children);
+    const cells = tiles.slice(cols);
+    const side = document.documentElement.dir === 'rtl' ? -1 : 1; // the columns run right to left in Arabic
+    const gap = Math.min(200, 1600 / Math.max(1, cells.length - 2));
+    const thrownAt = (i) => Math.round(i === 0 ? 900 : 1350 + (i - 1) * gap); // as the bot's cycles in the CSS
+    tiles.slice(0, cols).forEach((cat, i) => cat.style.setProperty('--build-delay', Math.round(i / cols * 200) + 'ms'));
+    cells.forEach((cell, i) => {
+      cell.style.setProperty('--build-delay', thrownAt(i) + 'ms');
+      // How many cells away the bot is: the middle of the bottom row
+      cell.style.setProperty('--bot-x', String(side * ((cols - 1) / 2 - i % cols)));
+      cell.style.setProperty('--bot-y', String(rows - 1 - Math.floor(i / cols)));
+    });
+    const last = thrownAt(cells.length - 1);
+    const stage = document.getElementById('build-bot').content.firstElementChild.cloneNode(true);
+    stage.style.setProperty('--build-delay', last + 200 + 'ms');
+    stage.style.setProperty('--fast-throws', String(Math.max(1, Math.ceil((last - 1350) / 200))));
+    stage.addEventListener('click', endBoardBuild);
+    stage.addEventListener('animationend', (e) => { if (e.target === stage) endBoardBuild(); }); // it leaves last
+    dom.board.appendChild(stage);
+    dom.board.classList.add('is-building');
+  }
+
+  function endBoardBuild() {
+    dom.board.classList.remove('is-building');
+    const stage = dom.board.querySelector('.build-stage');
+    if (stage) stage.remove();
   }
 
   /** Board name of a category: a "Surprise me!" pick stays a mystery until one of its questions is opened. */
@@ -8436,6 +8476,7 @@
     tt.started = true;
     tt.playing = ref;
     renderGame();
+    playBoardBuild();
     showScreen('board'); // one write: the bracket with the match being played and its board
     armBotTurn();
   }
@@ -8759,6 +8800,10 @@
   function botPickCell() {
     const g = state.game;
     if (!g || state.screen !== 'board' || g.current || !isBotTurn(g)) return;
+    if (dom.board.classList.contains('is-building')) { // the new board is still being thrown together
+      botLater(300, botPickCell);
+      return;
+    }
     const pick = botChooseCell(g);
     if (!pick) return;
     const find = () => dom.board.querySelector('[data-cell="' + cellKey(pick.id, pick.points) + '"]');
