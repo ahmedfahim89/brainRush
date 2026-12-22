@@ -54,6 +54,7 @@ How to read the tables:
 | The Mitchells vs. the Machines | 600 | 2021 animated film where the AI assistant PAL turns home robots on humans (owner asked for an easier question) | 2026-11-24 | auto-2026-11-24-review.md |
 | Sperm whales (Project CETI) | 400 | Ocean animals whose click patterns (codas) Project CETI decodes with AI (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 | Mo Gawdat | 600 | Egyptian former chief business officer of Google X who wrote "Scary Smart" (2021) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-2-review.md |
+| Rembrandt | 500 | Dutch painter of "The Night Watch", whose lost edges a museum recreated with AI in 2021 (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 
 Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and only the ones above are still named. The owner's ai-2 feedback also rules out whole types: film robots, product feature names, viral incidents, model or version trivia and country-policy news.
 
@@ -148,6 +149,7 @@ Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and o
 | A fox (Nick Wilde) | 500 | What kind of animal Judy Hopps's con-artist partner Nick Wilde is in "Zootopia" (2016) | 2026-11-12 | auto-2026-11-12-review.md |
 | Jake (Adventure Time) | 400 | Finn's magical stretchy dog best friend and adoptive brother in "Adventure Time" (2010, Cartoon Network) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 | Appa | 600 | Aang's giant flying sky bison in "Avatar: The Last Airbender" (2005, Nickelodeon) (owner asked to replace it) | 2026-12-10 | auto-2026-12-10-3-review.md |
+| Plankton (Shamshoun) | 500 | Tiny one-eyed villain of "SpongeBob SquarePants", married to the computer Karen, after the secret burger recipe (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 
 ## Egyptians
 
@@ -294,6 +296,7 @@ Unknown: the owner removed 11 Geography suggestions on 2026-10-19, and only the 
 | Bastille | | Storming of the Bastille, 1789 | 2026-10-19 | general-geography-science-history-review.md |
 | Marie Antoinette | | French queen question (text not kept) | 2026-10-19 | general-geography-science-history-review.md |
 | Silk Road | | Trade-route name popularised in 1877 | 2026-10-19 | general-geography-science-history-review.md |
+| Edward Snowden | 500 | Former US intelligence contractor who leaked secret surveillance files in 2013, given asylum in Russia (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 
 Unknown: the owner removed 12 History suggestions on 2026-10-19, and only the five above from that review are still named.
 
@@ -331,6 +334,7 @@ Unknown: the owner removed 12 History suggestions on 2026-10-19, and only the fi
 | Potala Palace | 500 | Picture: palace of the Dalai Lamas, Lhasa | 2026-11-03 | auto-2026-11-03-review.md |
 | Koutoubia Mosque | 500 | Picture: Almohad minaret and mosque, Marrakesh | 2026-11-11 | auto-2026-11-11-review.md |
 | Galata Tower | 500 | Picture: medieval Genoese stone tower with a conical roof, Istanbul, lit at night | 2026-11-11 | auto-2026-11-11-2-review.md |
+| The Las Vegas Sphere | 500 | Picture: giant ball-shaped venue in Las Vegas, by day with its outer screen off (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 
 Points for the owner removals are worked out from the draft counts and the order of the doc's lists (the doc gives no per-row value for them).
 
@@ -467,3 +471,4 @@ Notes: Gutenberg and Ada Lovelace were removed twice: the seed questions (points
 | Banksy | 500 | Anonymous English street artist, "Girl with Balloon" shredded itself at a London auction in 2018 | 2026-11-16 | auto-2026-11-16-4-review.md |
 | Tim Berners-Lee | 500 | Computer scientist who invented the World Wide Web at CERN (1989), "This is for everyone" at London 2012 (replaced by the owner; also listed under Technology) | 2026-12-10 | auto-2026-12-10-2-review.md |
 | Simon Cowell | 300 | British TV judge and producer, "American Idol", pioneer of TV talent shows ("The X Factor", "Got Talent") | 2026-12-22 | auto-2026-12-22-review.md |
+| Jane Goodall | 400 | Pioneer in the study of wild chimpanzees in Tanzania from 1960, died in 2025 aged 91 (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
