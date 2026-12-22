@@ -150,6 +150,8 @@ Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and o
 | Jake (Adventure Time) | 400 | Finn's magical stretchy dog best friend and adoptive brother in "Adventure Time" (2010, Cartoon Network) (replaced by the owner) | 2026-12-10 | auto-2026-12-10-review.md |
 | Appa | 600 | Aang's giant flying sky bison in "Avatar: The Last Airbender" (2005, Nickelodeon) (owner asked to replace it) | 2026-12-10 | auto-2026-12-10-3-review.md |
 | Plankton (Shamshoun) | 500 | Tiny one-eyed villain of "SpongeBob SquarePants", married to the computer Karen, after the secret burger recipe (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
+| Samurai Jack | 600 | 2001 cartoon in which the demon Aku throws a Japanese prince into the future (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
+| The clarinet | 600 | Instrument Squidward plays in "SpongeBob SquarePants" (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
 
 ## Egyptians
 
@@ -335,6 +337,7 @@ Unknown: the owner removed 12 History suggestions on 2026-10-19, and only the fi
 | Koutoubia Mosque | 500 | Picture: Almohad minaret and mosque, Marrakesh | 2026-11-11 | auto-2026-11-11-review.md |
 | Galata Tower | 500 | Picture: medieval Genoese stone tower with a conical roof, Istanbul, lit at night | 2026-11-11 | auto-2026-11-11-2-review.md |
 | The Las Vegas Sphere | 500 | Picture: giant ball-shaped venue in Las Vegas, by day with its outer screen off (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
+| Cappadocia | 600 | Picture: hot-air balloon between the cone-shaped rocks, Turkey (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
 
 Points for the owner removals are worked out from the draft counts and the order of the doc's lists (the doc gives no per-row value for them).
 
@@ -472,3 +475,4 @@ Notes: Gutenberg and Ada Lovelace were removed twice: the seed questions (points
 | Tim Berners-Lee | 500 | Computer scientist who invented the World Wide Web at CERN (1989), "This is for everyone" at London 2012 (replaced by the owner; also listed under Technology) | 2026-12-10 | auto-2026-12-10-2-review.md |
 | Simon Cowell | 300 | British TV judge and producer, "American Idol", pioneer of TV talent shows ("The X Factor", "Got Talent") | 2026-12-22 | auto-2026-12-22-review.md |
 | Jane Goodall | 400 | Pioneer in the study of wild chimpanzees in Tanzania from 1960, died in 2025 aged 91 (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
+| Steve Irwin | 500 | "The Crocodile Hunter", Australian zoo owner who shouted "Crikey!", killed by a stingray in 2006 (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
