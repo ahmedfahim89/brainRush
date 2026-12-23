@@ -61,13 +61,13 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.ea33255a.css">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
   <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.86e4fe62.js"></script>
+  <script src="js/i18n.47589136.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -342,6 +342,13 @@
               <span class="mode-tag" data-i18n="solo.tagDaily">Daily</span>
             </button>
           </div>
+          <!-- Dead Orbit (US-76, D-91): a separate game on its own site; shown when the admin turned it on (dead_orbit_enabled) -->
+          <div id="dead-orbit-card" class="solo-modes party-modes" hidden>
+            <a id="dead-orbit-link" href="https://deadorbit.mokhrush.online/" class="btn mode-card">
+              <span class="mode-card-name"><span aria-hidden="true">&#128752;&#65039;</span> <bdi lang="en">Dead Orbit</bdi></span>
+              <span class="mode-card-desc" data-i18n="friends.deadOrbitDesc">Find the rogue AI. 5–10 players, one phone each</span>
+            </a>
+          </div>
           <!-- Game control (US-52, D-80): Players and Teams only; Phone buzzer makes a room the phones join at Start -->
           <fieldset id="control-block" class="setup-block control-block">
             <legend data-i18n="control.legend">Game control</legend>
@@ -365,20 +372,11 @@
               </label>
             </div>
           </fieldset>
-          <!-- The games of Party games; each opens its own page or site -->
+          <!-- The games of Party games; each opens its own page -->
           <div id="party-modes" class="solo-modes party-modes" hidden>
             <a href="party.html" class="btn mode-card">
               <span class="mode-card-name"><span aria-hidden="true">&#129317;</span> <span data-i18n="party.bluff">Liar Liar</span></span>
               <span class="mode-card-desc" data-i18n="party.cardDesc">Fool your friends. 2 to 8 players on their phones</span>
-            </a>
-            <a href="party.html?game=imposter" class="btn mode-card">
-              <span class="mode-card-name"><span aria-hidden="true">&#128373;&#65039;</span> <span data-i18n="party.imposter">Who's the Faker?</span></span>
-              <span class="mode-card-desc" data-i18n="party.imposterDesc">One of you doesn't know the word. 3 to 8 players on their phones</span>
-            </a>
-            <!-- Dead Orbit (US-76, D-91): a separate game on its own site; shown when the admin turned it on too (dead_orbit_enabled) -->
-            <a id="dead-orbit-card" href="https://deadorbit.mokhrush.online/" class="btn mode-card" hidden>
-              <span class="mode-card-name"><span aria-hidden="true">&#128752;&#65039;</span> <bdi lang="en">Dead Orbit</bdi></span>
-              <span class="mode-card-desc" data-i18n="party.deadOrbitDesc">Find the rogue AI. 5–10 players, one phone each</span>
             </a>
           </div>
           <!-- With friends (and AI Roulette): the mode toggle and the names -->
@@ -820,6 +818,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.cbc7cb3b.js"></script>
+  <script src="js/game.75af8d72.js"></script>
 </body>
 </html>

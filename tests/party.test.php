@@ -1,5 +1,5 @@
 <?php
-// Party game rules (US-72, US-73, D-90): matching, tidying, options, the vote, scoring, places. No database needed.
+// Bluff rules (US-72, D-90): matching, tidying, options, scoring, places. No database needed.
 // Run: php tests/party.test.php
 if (PHP_SAPI !== 'cli') {
     exit;
@@ -111,67 +111,5 @@ $sad = $round([0, 0, 0, 0], [false, [0], []], [false, [], [1]]); // a filler foo
 same(['poker', 'gullible', 'snacks', 'snacks'], $titles(bluff_awards([$sad, $sad, $sad], 4)), 'poker face, and a filler has no fan club');
 $both = $round([400, 100, 0, 0], [true, [], [0]], [false, [0], [1]], [false, [1], [2]]);
 same(['liar', 'fan', 'gullible', 'snacks'], $titles(bluff_awards([$both, $both, $both], 4)), 'the lie detector is not passed down');
-
-// ---------- Who's the Faker? (US-73) ----------
-
-// The vote and the points: 0 is the faker
-same(true, imposter_caught([1, 0, 0, null], 0), 'a clear catch');
-same(true, imposter_caught([null, 0, null, null], 0), 'one vote is enough');
-same(false, imposter_caught([1, 0, 1, 0], 0), 'a tie is an escape');
-same(false, imposter_caught([1, 2, 1, 0], 0), 'someone else on top');
-same(false, imposter_caught([null, null, null, null], 0), 'no votes');
-same([0, 100, 100, 0], imposter_gains([1, 0, 0, null], 0, true, false), 'caught, no or a wrong guess');
-same([100, 100, 100, 0], imposter_gains([1, 0, 0, null], 0, true, true), 'caught, the right word');
-same([200, 100, 0, 100], imposter_gains([1, 0, 1, 0], 0, false, false), 'an escape pays the faker and the right votes');
-same([0, 0, 200], imposter_gains([null, null, null], 2, false, false), 'nobody voted');
-
-// Self-votes, votes for someone outside the round and guesses are refused before the points: tests/party-secrets.test.php
-
-// Drawing a word
-$words = [];
-foreach (['Food' => 5, 'Places' => 4, 'Jobs' => 3] as $theme => $n) {
-    for ($i = 1; $i <= $n; $i++) {
-        $words[] = ['id' => (string) (count($words) + 1), 'text' => "$theme $i", 'theme' => $theme];
-    }
-}
-$drawn = [];
-for ($i = 0; $i < 300; $i++) {
-    $q = imposter_draw($words, []);
-    $drawn[$q['id']] = true;
-    $good = count($q['choices']) === 4 && count(array_unique($q['choices'])) === 4 && in_array($q['word'], $q['choices'], true) &&
-        array_filter($q['choices'], fn (string $w): bool => strpos($w, $q['text'] . ' ') !== 0) === [];
-    if (!$good || $q['text'] === 'Jobs') {
-        same(true, false, '4 different words of one theme with 4 or more: ' . json_encode($q));
-    }
-}
-same(9, count($drawn), 'every word of the themes with 4 or more comes up');
-$sorted = function (array $list): array { sort($list); return $list; };
-for ($i = 0; $i < 50; $i++) { // Food 1 is played: it is not among the choices of the other four
-    $q = imposter_draw($words, [1, 6, 7, 8, 9]);
-    same(['Food 2', 'Food 3', 'Food 4', 'Food 5'], $sorted($q['choices']), 'no played word while the theme has enough others');
-}
-$q = imposter_draw($words, [1, 2, 3, 6, 7, 8, 9]);
-same(true, in_array($q['word'], ['Food 4', 'Food 5'], true) && !array_diff(['Food 4', 'Food 5'], $q['choices']), 'played words only fill the gap');
-same(null, imposter_draw($words, range(1, 9)), 'only a theme with 3 words is left');
-same(null, imposter_draw([], []), 'no words at all');
-
-// Awards. A round: faker, votes, caught, right, scores
-$round = fn (int $faker, array $votes, bool $caught, ?bool $right, array $scores): array => compact('faker', 'votes', 'caught', 'right', 'scores');
-same(null, imposter_awards([], 3), 'no round, no awards');
-$got = imposter_awards([$round(0, [1, 0, 1, null], false, null, [200, 100, 0, 0])], 4);
-same(['escape', 'sport', 'sport', 'snacks'], $titles($got), 'an escape, and the rest');
-same(['key' => 'sport', 'n' => 0, 'of' => null, 'found' => 1, 'escaped' => 0], $got[1], 'the fields of an award');
-$caught = $round(0, [1, 0, 1, 0], true, true, [100, 100, 0, 100]);
-$got = imposter_awards([$caught, $caught, $caught], 4);
-same(['thief', 'detective', 'astray', 'sport'], $titles($got), 'word thief, detective (the first name on a tie), led astray');
-same([3, 3, 3], [$got[0]['n'], $got[1]['n'], $got[2]['n']], 'how often');
-$framed = $round(0, [3, 3, 3, null], false, null, [200, 0, 0, 0]);
-same(['escape', 'astray', 'sport', 'suspect'], $titles(imposter_awards([$framed, $framed, $framed], 4)), 'usual suspect; the faker\'s own votes are not astray');
-$onlyFaker = $round(1, [null, 0, null], false, null, [0, 200, 0]);
-same(['suspect', 'escape', 'snacks'], $titles(imposter_awards([$onlyFaker, $onlyFaker, $onlyFaker], 3)), 'the faker\'s votes make a suspect');
-same('sport', imposter_awards([$round(0, [null, 0, null], true, false, [0, 100, 0])], 3)[0]['key'], 'a wrong guess is taking part');
-$got = imposter_awards([$round(1, [2, 0, 0], false, null, [0, 300, 0]), $round(0, [1, 2, 1], false, null, [400, 300, 0])], 3);
-same(['comeback', 300], [$got[0]['key'], $got[0]['n']], 'comeback before escape artist');
-same('escape', $got[1]['key'], 'escape artist');
 
 echo "OK: $checks checks\n";

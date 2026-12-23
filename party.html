@@ -11,11 +11,11 @@
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.ea33255a.css">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
   <link rel="stylesheet" href="css/join.97ab5881.css">
-  <link rel="stylesheet" href="css/party.f9555ce7.css">
+  <link rel="stylesheet" href="css/party.dcf0e130.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.86e4fe62.js"></script>
+  <script src="js/i18n.47589136.js"></script>
 </head>
 <body class="join">
   <header class="page-header join-header">
@@ -30,7 +30,7 @@
     <!-- The names, before there is a room -->
     <section id="party-setup" class="setup-block" aria-labelledby="party-setup-title" hidden>
       <h2 id="party-setup-title" data-i18n="party.name">Party games</h2>
-      <p id="party-setup-hint" class="hint">Enter 2 to 8 names. The game controller plays on this screen, everyone else on their own phone. If the controller is not playing, leave that name empty.</p>
+      <p class="hint" data-i18n="party.setupHint">Enter 2 to 8 names. The game controller plays on this screen, everyone else on their own phone. If the controller is not playing, leave that name empty.</p>
       <form id="party-form" novalidate>
         <ol id="party-names" class="entry-list"></ol>
         <button type="button" id="party-add" class="btn" data-i18n="entry.add.players">Add player</button>
@@ -58,12 +58,6 @@
         <span id="party-timer-label" class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span>
         <span id="party-timer-value" class="jq-timer-value"></span>
         <span id="party-count" class="party-count" role="status"></span>
-      </div>
-      <!-- Who's the Faker? (US-73): the talk step. The word is put in the page only while the button is held -->
-      <div id="party-secret" class="party-secret" hidden>
-        <p class="hint" data-i18n="party.talkHow">Keep your screen to yourself. Ask each other about the word out loud, without saying it. The faker doesn't know it and plays along.</p>
-        <p id="party-word" class="party-word" role="status" dir="auto"></p>
-        <button type="button" id="party-hold" class="btn btn-large party-hold" data-i18n="party.hold">Hold to see your word</button>
       </div>
       <ul id="party-options" class="party-options"></ul>
       <ul id="party-players" class="party-players"></ul>
@@ -94,20 +88,10 @@
     <section id="party-pick" class="setup-block" aria-labelledby="party-pick-title" hidden>
       <h2 id="party-pick-title" data-i18n="party.pickTitle">Pick a game</h2>
       <form id="party-start-form" class="party-game">
-        <div class="control-options party-choice" role="radiogroup" aria-labelledby="party-pick-title">
-          <label class="control-option">
-            <input type="radio" name="game" value="bluff" aria-describedby="party-bluff-how">
-            <span class="control-text"><span class="control-name" data-i18n="party.bluff">Liar Liar</span>
-              <small id="party-bluff-how" class="hint" data-i18n="party.bluffHow">Write a fake answer, then find the real one. 6 rounds. The real answer: +200. Each player you fool: +100.</small></span>
-          </label>
-          <label class="control-option">
-            <input type="radio" name="game" value="imposter" aria-describedby="party-imposter-how">
-            <span class="control-text"><span class="control-name" data-i18n="party.imposter">Who's the Faker?</span>
-              <small id="party-imposter-how" class="hint" data-i18n="party.imposterHow">Everyone gets the same secret word but one. Find the faker. 3 to 8 players, 5 rounds. A right vote: +100. A faker who gets away: +200.</small></span>
-          </label>
-        </div>
+        <h3 data-i18n="party.bluff">Liar Liar</h3>
+        <p class="hint" data-i18n="party.bluffHow">Write a fake answer, then find the real one. 6 rounds. The real answer: +200. Each player you fool: +100.</p>
         <fieldset class="party-langs">
-          <legend data-i18n="party.qLang">Language of the game</legend>
+          <legend data-i18n="party.qLang">Language of the questions</legend>
           <label><input type="radio" name="qlang" value="en"> <span lang="en">English</span></label>
           <label><input type="radio" name="qlang" value="ar"> <span lang="ar">العربية</span></label>
         </fieldset>
@@ -121,7 +105,7 @@
     <nav aria-label="Site" data-i18n-attr="aria-label:nav.site"><a href="how-to-play.html#party" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a></nav>
   </footer>
 
-  <!-- The game controller's own turn (when they play too): a fake, a pick, a vote or a guess. Closes once it is sent -->
+  <!-- The game controller's own turn (when they play too): a fake, then a pick. Closes once it is sent -->
   <div id="party-mine" class="double-overlay party-mine" role="dialog" aria-modal="true" aria-labelledby="party-mine-title" hidden>
     <div class="double-card">
       <p id="party-mine-name" class="party-round"></p>
@@ -149,7 +133,7 @@
   </div>
 
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/party-view.5371eef0.js"></script>
-  <script src="js/party.1d386040.js"></script>
+  <script src="js/party-view.21d1d614.js"></script>
+  <script src="js/party.1c7945c5.js"></script>
 </body>
 </html>
