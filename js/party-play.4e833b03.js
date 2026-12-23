@@ -2,15 +2,15 @@
 // phone's place in localStorage (brainrush.phone), which this page reads. Whenever the place is not good any more
 // (none, released, room closed), join.html takes over again and says why.
 // The server (api/party.php) decides everything; this page shows its view, about once a second while it is looked
-// at, and sends one fake or one pick per step. Every text comes from js/i18n.js; names, questions and fakes are
-// rendered with textContent.
+// at, and sends one entry per step (a fake, a pick, a vote or a guess). Every text comes from js/i18n.js; names,
+// questions, words and fakes are rendered with textContent.
 'use strict';
 
 (function () {
   const i18n = window.BrainRushI18n;
   const t = i18n.t;
   const iso = i18n.iso;
-  const { h, resultOption, playerItem, standingRows } = window.PartyView;
+  const { canSend, stepTitle, showQuestion, choices, choiceItems, holdWord, resultItems, playerItem, standingRows } = window.PartyView;
   const API = 'api/rooms.php?action=';
   const STORE_KEY = 'brainrush.phone'; // { "<CODE>": { token, at } }, written by js/join.js
   const POLL_MS = 1000;
@@ -19,7 +19,7 @@
   const byId = (id) => document.getElementById('play-' + id);
   const dom = {};
   ['net', 'you', 'total', 'stage', 'round', 'title', 'question', 'timer', 'timer-value', 'form', 'input', 'send', 'options',
-    'msg', 'players', 'standings', 'leave'].forEach((id) => { dom[id] = byId(id); });
+    'secret', 'hold', 'word', 'msg', 'players', 'standings', 'leave'].forEach((id) => { dom[id] = byId(id); });
   const langBtns = Array.from(document.querySelectorAll('[data-ui-lang]'));
 
   const code = String(new URLSearchParams(window.location.search).get('room') || '');
@@ -31,6 +31,7 @@
   let sending = false;
   let timeUp = false; // this step's time is over and the controller's page has not moved on yet
   let timer = null;
+  const renderSecret = holdWord(dom.secret, dom.hold, dom.word, () => view);
 
   // shortcut: with storage disabled the phone can't leave join.html with its place, add a hand-over if players report it
   function loadToken() {
@@ -142,20 +143,17 @@
     if (!view) return;
     const me = view.players[view.you];
     const phase = view.phase;
-    const input = phase === 'write' || phase === 'pick';
     timeUp = isTimeUp();
-    const open = input && me.playing && view.mine === null && !timeUp;
+    const open = canSend(view) && !timeUp;
     dom.you.textContent = t('join.you', { name: iso(me.name) });
     dom.total.textContent = phase === 'lobby' ? t('party.phoneLobby') : t('party.total', { n: me.score });
     dom.stage.hidden = phase === 'lobby';
     if (phase === 'lobby') return;
-    dom.round.textContent = phase === 'end' ? t('party.bluff') : t('party.round', { n: view.round, total: view.rounds });
-    dom.title.textContent = t(phase === 'end' ? 'over.standings' : 'party.title.' + phase);
-    dom.question.hidden = phase === 'end';
-    dom.question.textContent = view.question || '';
-    dom.question.lang = view.lang;
-    dom.question.dir = view.lang === 'ar' ? 'rtl' : 'ltr';
-    dom.timer.hidden = !input;
+    dom.round.textContent = phase === 'end' ? t('party.' + view.game) : t('party.round', { n: view.round, total: view.rounds });
+    dom.title.textContent = stepTitle(view);
+    showQuestion(dom.question, view);
+    dom.timer.hidden = !view.deadline;
+    renderSecret();
     renderTimer();
     dom.form.hidden = phase !== 'write' || !open;
     dom.input.disabled = sending;
@@ -169,23 +167,13 @@
     dom.standings.replaceChildren(...(phase === 'end' ? standingRows(view) : []));
   }
 
-  /** At the picking step a button per option; at the result who wrote and who picked each one. */
+  /** A button per option, player or word; at the result how the round went. */
   function renderOptions(phase, open) {
-    const list = phase === 'pick' || phase === 'result' ? view.options : [];
-    dom.options.hidden = list.length === 0;
     const shown = [i18n.lang(), view.step, view.mine, open, sending].join();
     if (dom.options.dataset.shown === shown) return; // keeps the keyboard focus while others send
     dom.options.dataset.shown = shown;
-    dom.options.replaceChildren(...list.map((o, i) => {
-      if (phase === 'result') return resultOption(view, o);
-      const text = h('span', { className: 'play-option-text', text: o.text, dir: 'auto', lang: view.lang });
-      return h('li', {}, [h('button', {
-        type: 'button',
-        className: 'btn play-option' + (view.mine === i ? ' is-picked' : ''),
-        disabled: !open || o.own || sending,
-        onclick: () => send({ option: i }),
-      }, [text, o.own ? h('span', { className: 'play-option-tag', text: t('party.own') }) : null])]);
-    }));
+    dom.options.replaceChildren(...(phase === 'result' ? resultItems(view) : choiceItems(view, !open || sending, send)));
+    dom.options.hidden = !dom.options.firstChild;
   }
 
   function renderMessage(phase, me) {
@@ -198,7 +186,7 @@
     } else if (phase !== 'end' && !me.playing) {
       text = t('party.refused.wait');
     } else if (phase !== 'end' && view.mine !== null) {
-      text = t('party.sent.' + phase, { text: iso(phase === 'write' ? view.mine : view.options[view.mine].text) });
+      text = t('party.sent.' + phase, { text: iso(phase === 'write' ? view.mine : choices(view).find((o) => o.value === view.mine).text) });
       kind = 'success';
     } else if (phase !== 'end' && sending) {
       text = t('jq.sending');

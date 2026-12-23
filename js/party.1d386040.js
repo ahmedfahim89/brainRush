@@ -3,35 +3,37 @@
 // page only shows the view it gets, about once a second, and asks to move on (party_advance) when the server
 // says the step is `ready` or the host taps. The step it names is left once, however often it is asked.
 // The room is kept in localStorage, so a refreshed page goes on; the newest tab wins, as in Phone buzzer.
-// Every text comes from js/i18n.js; names, questions and fakes are rendered with textContent.
+// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen.
+// Every text comes from js/i18n.js; names, questions, words and fakes are rendered with textContent.
 'use strict';
 
 (function () {
   const i18n = window.BrainRushI18n;
   const t = i18n.t;
   const iso = i18n.iso;
-  const { h, optionItem, resultOption, playerItem, standingRows } = window.PartyView;
+  const { h, canSend, stepTitle, showQuestion, choiceItems, holdWord, optionItem, resultItems, playerItem, standingRows } = window.PartyView;
   const API = 'api/rooms.php?action=';
   const STORE_KEY = 'brainrush.party'; // { code, token }: the room this device hosts; seat: the device token of a controller who plays
   const SESSION = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   const GRACE_MS = 2000; // PARTY_GRACE_MS in api/party.php
-  const NAMES_MIN = 2; // PARTY_MIN and PARTY_MAX in api/party.php
+  const GAME_MIN = { bluff: 2, imposter: 3 }; // PARTY_GAMES and PARTY_MAX in api/party.php
   const NAMES_MAX = 8;
   const NAME_MAX = 30; // ROOM_NAME_MAX in api/rooms.php
   const POLL_MS = 1000;
   const TAP_GAP_MS = 800;
-  const REFUSALS = ['few', 'running', 'questions']; // the 409 reasons this page has a text for
+  const REFUSALS = ['few', 'few3', 'running', 'questions', 'words']; // the 409 reasons this page has a text for
   const ENTRY_REFUSALS = ['late', 'sent', 'wait', 'truth', 'own']; // and those of party_submit
   // ds-allow-hardcode: FULL_PALETTE of js/game.js, the contestant colours
   const COLORS = ['#e5484d', '#3e7bfa', '#2fb36d', '#f08c2e', '#9b5de5', '#22b8cf', '#f06bb5', '#a3d13c'];
 
   const byId = (id) => document.getElementById(id);
   const dom = {};
-  ['net', 'msg', 'setup', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'timer', 'timer-value',
+  ['net', 'msg', 'setup', 'setup-hint', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'secret', 'hold', 'word', 'timer', 'timer-value',
     'count', 'options', 'players', 'standings', 'next', 'pick', 'start-form', 'start', 'need', 'room', 'room-title', 'qr',
     'code', 'link', 'joined', 'close', 'taken', 'taken-use', 'mine', 'mine-name',
     'mine-title', 'mine-question', 'mine-timer', 'mine-form', 'mine-input', 'mine-send', 'mine-options', 'mine-msg', 'mine-end', 'end'].forEach((id) => { dom[id] = byId('party-' + id); });
   const langBtns = Array.from(document.querySelectorAll('[data-ui-lang]'));
+  const gameRadios = Array.from(document.querySelectorAll('input[name="game"]'));
   const langRadios = Array.from(document.querySelectorAll('input[name="qlang"]'));
 
   let rows = [];          // the name rows of the players: { input, error, item }
@@ -43,9 +45,11 @@
   let offset = 0;         // server time minus this device's clock (ms)
   let message = null;     // a function that gives the error text, so it follows the interface language
   let busy = false;       // a create, start, advance, release or close is in flight
+  let game = new URLSearchParams(window.location.search).get('game') === 'imposter' ? 'imposter' : 'bluff'; // the chosen one
   let langChosen = false; // the host picked the question language; until then it follows the interface
   let movedAt = 0;        // when the step last changed: a second tap must not skip the next step
   let timer = null;
+  const renderSecret = holdWord(dom.secret, dom.hold, dom.word, () => view);
 
   // ---------- Helpers ----------
 
@@ -240,10 +244,16 @@
       row.input.setAttribute('aria-describedby', row.error.id);
       row.remove.textContent = t('entry.remove');
       row.remove.setAttribute('aria-label', t('entry.removeLabel', { label: label }));
-      row.remove.hidden = row === controller || rows.length < NAMES_MIN;
+      row.remove.hidden = row === controller || rows.length < GAME_MIN[game];
       if (row.errorKey) row.error.textContent = t(row.errorKey);
     });
     dom.add.hidden = nameRows().length >= NAMES_MAX;
+  }
+
+  /** Choose a game: the setup has room for the names it needs. */
+  function setGame(next) {
+    game = next;
+    while (rows.length < GAME_MIN[game] - 1) addRow(false);
   }
 
   function setRowError(row, key) {
@@ -259,10 +269,10 @@
     const list = nameRows();
     const names = list.map((row) => row.input.value.trim());
     const keys = names.map((name) => name.toLowerCase());
-    setRowError(controller, list.length < NAMES_MIN ? 'party.fewNames' : list.length > NAMES_MAX ? 'party.manyNames' : '');
+    setRowError(controller, list.length < GAME_MIN[game] ? 'party.fewNames.' + game : list.length > NAMES_MAX ? 'party.manyNames' : '');
     list.forEach((row, i) => {
       if (row === controller && row.errorKey) return;
-      if (!names[i]) setRowError(row, 'entry.required');
+      if (!names[i]) setRowError(row, names.filter(Boolean).length < GAME_MIN[game] ? 'party.fewNames.' + game : 'entry.required');
       else setRowError(row, keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]) ? 'entry.unique' : '');
     });
     const bad = [controller].concat(rows).find((row) => row.errorKey);
@@ -288,12 +298,14 @@
     if (message) dom.msg.textContent = message();
     dom.setup.hidden = room !== null;
     dom.create.disabled = busy;
+    dom['setup-hint'].textContent = t('party.setupHint', { min: GAME_MIN[game] });
     renderRows();
     const phase = view ? view.phase : null;
     const between = phase === 'lobby' || phase === 'end'; // no round is running
     dom.stage.hidden = !view || phase === 'lobby';
     dom.pick.hidden = !between;
     renderMine();
+    renderSecret(); // also without a view: a closed room leaves no word behind
     if (!view) {
       dom.room.hidden = true;
       return;
@@ -308,10 +320,9 @@
     return Date.now() + offset > view.deadline + GRACE_MS;
   }
 
-  /** The controller plays too: a popup for their fake and their pick, until it is sent or the time is up. */
+  /** The controller plays too: a popup for their fake, pick, vote or guess, until it is sent or the time is up. */
   function renderMine() {
-    const open = Boolean(view) && dom.taken.hidden && (view.phase === 'write' || view.phase === 'pick') &&
-      view.you !== null && view.players[view.you].playing && view.mine === null && !isTimeUp();
+    const open = Boolean(view) && dom.taken.hidden && canSend(view) && !isTimeUp();
     const changed = dom.mine.hidden === open;
     const write = open && view.phase === 'write';
     dom.mine.hidden = !open;
@@ -321,10 +332,8 @@
       return;
     }
     dom['mine-name'].textContent = t('join.you', { name: iso(view.players[view.you].name) });
-    dom['mine-title'].textContent = t('party.title.' + view.phase);
-    dom['mine-question'].textContent = view.question;
-    dom['mine-question'].lang = view.lang;
-    dom['mine-question'].dir = view.lang === 'ar' ? 'rtl' : 'ltr';
+    dom['mine-title'].textContent = stepTitle(view);
+    showQuestion(dom['mine-question'], view);
     dom['mine-form'].hidden = !write;
     dom['mine-send'].disabled = busy;
     dom['mine-end'].disabled = busy;
@@ -332,12 +341,7 @@
     const shown = [i18n.lang(), view.step, busy].join();
     if (dom['mine-options'].dataset.shown !== shown) { // keeps the keyboard focus while others send
       dom['mine-options'].dataset.shown = shown;
-      dom['mine-options'].replaceChildren(...(view.options || []).map((o, i) => h('li', {}, [
-        h('button', { type: 'button', className: 'btn play-option', disabled: o.own || busy, onclick: () => sendMine({ option: i }) }, [
-          h('span', { className: 'play-option-text', text: o.text, dir: 'auto', lang: view.lang }),
-          o.own ? h('span', { className: 'play-option-tag', text: t('party.own') }) : null,
-        ]),
-      ])));
+      dom['mine-options'].replaceChildren(...choiceItems(view, busy, sendMine));
     }
     dom['mine-msg'].hidden = !refused;
     dom['mine-msg'].textContent = refused ? t(refused) : '';
@@ -345,7 +349,7 @@
     if (changed) (write ? dom['mine-input'] : dom['mine-title']).focus();
   }
 
-  /** The controller's fake or pick, sent as a phone sends it. */
+  /** The controller's entry, sent as a phone sends it. */
   async function sendMine(entry) {
     if (busy) return;
     busy = true;
@@ -383,19 +387,16 @@
   }
 
   function renderStage(phase) {
-    const input = phase === 'write' || phase === 'pick';
-    dom.round.textContent = phase === 'end' ? t('party.bluff') : t('party.round', { n: view.round, total: view.rounds });
-    dom.title.textContent = t(phase === 'end' ? 'over.standings' : 'party.title.' + phase);
-    dom.question.hidden = phase === 'end';
-    dom.question.textContent = view.question || '';
-    dom.question.lang = view.lang;
-    dom.question.dir = view.lang === 'ar' ? 'rtl' : 'ltr';
-    dom.timer.hidden = !input;
+    const input = ['write', 'pick', 'vote'].indexOf(phase) !== -1; // everyone has something to send
+    dom.round.textContent = phase === 'end' ? t('party.' + view.game) : t('party.round', { n: view.round, total: view.rounds });
+    dom.title.textContent = stepTitle(view);
+    showQuestion(dom.question, view);
+    dom.timer.hidden = !view.deadline;
     const playing = view.players.filter((p) => p.playing);
     dom.count.textContent = input ? t('party.inCount', { n: playing.filter((p) => p.sent).length, total: playing.length }) : '';
     renderTimer();
-    dom.options.hidden = !view.options;
-    dom.options.replaceChildren(...(view.options || []).map((o) => (phase === 'result' ? resultOption(view, o) : optionItem(view, o, []))));
+    dom.options.hidden = phase !== 'pick' && phase !== 'result';
+    dom.options.replaceChildren(...(phase === 'result' ? resultItems(view) : phase === 'pick' ? view.options.map((o) => optionItem(view, o, [])) : []));
     dom.players.hidden = phase === 'end';
     dom.players.replaceChildren(...view.players.map((p, i) => playerItem(view, p, i)));
     dom.standings.hidden = phase !== 'end';
@@ -405,7 +406,7 @@
     dom.end.disabled = busy;
     dom.next.disabled = busy;
     dom.next.classList.toggle('btn-primary', phase === 'result');
-    dom.next.textContent = t(input ? 'party.skip' : view.round < view.rounds ? 'party.next' : 'party.toStandings');
+    dom.next.textContent = t(phase === 'talk' ? 'party.toVote' : phase !== 'result' ? 'party.skip' : view.round < view.rounds ? 'party.next' : 'party.toStandings');
   }
 
   function renderTimer() {
@@ -420,11 +421,13 @@
 
   function renderPick(phase) {
     const joined = view.players.filter((p) => p.joined).length;
-    const few = joined < NAMES_MIN;
+    const min = GAME_MIN[game];
+    const few = joined < min;
+    gameRadios.forEach((radio) => { radio.checked = radio.value === game; });
     if (!langChosen) langRadios.forEach((radio) => { radio.checked = radio.value === i18n.lang(); });
-    dom.start.textContent = t(phase === 'end' ? 'party.again' : 'party.start');
+    dom.start.textContent = t(phase === 'end' && view.game === game ? 'party.again' : 'party.start', { game: t('party.' + game) });
     dom.start.disabled = few || busy;
-    dom.need.textContent = few ? t('party.need', { min: NAMES_MIN, n: joined }) : '';
+    dom.need.textContent = view.players.length < min ? t('party.needRoom') : few ? t('party.need.' + game, { n: joined }) : '';
   }
 
   function renderRoom(phase) {
@@ -486,7 +489,7 @@
   function onStart(event) {
     event.preventDefault();
     const lang = langRadios.find((radio) => radio.checked).value;
-    act(() => hostCall('party_start', { game: 'bluff', lang: lang }));
+    act(() => hostCall('party_start', { game: game, lang: lang }));
   }
 
   dom.form.addEventListener('submit', onCreate);
@@ -498,13 +501,14 @@
   dom['mine-end'].addEventListener('click', onEnd);
   dom.close.addEventListener('click', onClose);
   dom['taken-use'].addEventListener('click', () => window.location.reload()); // the reload claims the room
+  gameRadios.forEach((radio) => radio.addEventListener('change', () => { setGame(radio.value); render(); }));
   langRadios.forEach((radio) => radio.addEventListener('change', () => { langChosen = true; }));
   langBtns.forEach((btn) => btn.addEventListener('click', () => i18n.setLang(btn.getAttribute('data-ui-lang'))));
   i18n.onChange(render);
   window.setInterval(renderTimer, 250);
   controller = makeRow();
   controller.input.addEventListener('input', renderRows); // one more name or one less: is there room to add?
-  for (let i = 1; i < NAMES_MIN; i += 1) addRow(false);
+  setGame(game);
   render();
   if (room) openRoom();
 })();
