@@ -381,6 +381,11 @@
   function applyState(data) {
     if (Number.isFinite(data.now)) app.offset = data.now - Date.now();
     if (data.changed === false) return;
+    // US-72: a party room has no board; its phone page reads the same saved place (localStorage)
+    if (data.state && data.state.mode === 'party') {
+      window.location.replace('party-play.html?room=' + app.code);
+      return;
+    }
     if (!isValidState(data)) return; // an odd answer: keep what is on screen, ask again next time
     if (app.version === null) savePlace(app.code, app.token); // refreshes its age once per page load
     app.version = data.version;

@@ -12,7 +12,7 @@
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b1026">
-  <link rel="stylesheet" href="css/style.d22bbfa8.css">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
   <link rel="stylesheet" href="css/guide.09c0cf34.css">
 </head>
 <body class="guide">
@@ -23,7 +23,7 @@
 
   <!-- Privacy Policy (D-41). Keep it in step with what the game stores (game log, localStorage) and with the ads settings. -->
   <main class="guide-main">
-    <p class="guide-intro">Last updated: 27 November 2026. This page explains what data Mokh Rush keeps and how ads use cookies.</p>
+    <p class="guide-intro">Last updated: 23 December 2026. This page explains what data Mokh Rush keeps and how ads use cookies.</p>
 
     <nav class="guide-toc" aria-labelledby="toc-title">
       <h2 id="toc-title">Contents</h2>
@@ -62,6 +62,8 @@
       <!-- US-65: Golden Goal bets are kept with the room (room_bets) and deleted with it; New Game deletes the room -->
       <p>In a Golden Goal round, the bet a player sends from their phone is saved with the room, together with the round and the time it arrived, and the scores the bets were based on. Only that player's phone sees their bet; the host's screen gets the amounts once everyone has been marked. The bets are deleted with the room. When the host starts a <strong>New Game</strong>, the room and everything in it are deleted straight away; otherwise 6 hours after the room's last use.</p>
       <p>The phone keeps its room code and its code in the browser (<code>brainrush.phone</code>), so a refresh brings it back to the same name. The host's browser keeps the room code and the host's key with the running game.</p>
+      <!-- US-72 / D-90: Party games use the same rooms (game_rooms.party, room_answers) -->
+      <p><strong>Party games</strong> such as Liar Liar use the same kind of room. We save in it the player names, colours and scores, the questions played, every fake answer a player types and every pick, with the time it arrived. At the end of each round every player in the room sees who wrote and who picked what. All of it is kept until the room is deleted: when the host taps <strong>Close the room</strong>, or 6 hours after the room's last use. The phone uses the same saved place as above, and the host's browser keeps the room code and the host's key (<code>brainrush.party</code>).</p>
     </section>
 
     <!-- US-42 / D-45: keep in step with the question_reports table (question id, reason, note, status, time) -->

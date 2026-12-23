@@ -1,6 +1,6 @@
 <?php
-// GET  /api/settings.php  -> { categories_per_game, timer_seconds, banner_enabled, banner_text, start_game_hidden, helpers_enabled, ads_enabled, final_round_enabled, daily_enabled, crossword_enabled, speed_enabled, ads_client, ads_slot }
-// PUT  /api/settings.php  body { categories_per_game?, timer_seconds?, banner_enabled?, banner_text?, start_game_hidden?, helpers_enabled?, ads_enabled?, final_round_enabled?, daily_enabled?, crossword_enabled?, speed_enabled?, ads_client?, ads_slot? } -> updated settings
+// GET  /api/settings.php  -> { categories_per_game, timer_seconds, banner_enabled, banner_text, start_game_hidden, helpers_enabled, ads_enabled, final_round_enabled, daily_enabled, crossword_enabled, speed_enabled, party_enabled, ads_client, ads_slot }
+// PUT  /api/settings.php  body { categories_per_game?, timer_seconds?, banner_enabled?, banner_text?, start_game_hidden?, helpers_enabled?, ads_enabled?, final_round_enabled?, daily_enabled?, crossword_enabled?, speed_enabled?, party_enabled?, ads_client?, ads_slot? } -> updated settings
 // Writes need admin access (require_admin: 401/403 otherwise).
 // Also admin_unslop (0/1, missing row = 0): the new Admin page design (unslop, 2026-12-01).
 // Also dead_orbit_enabled (0/1, missing row = 0): the Dead Orbit card under With friends (US-76, D-91).
@@ -56,6 +56,7 @@ const SETTING_RULES = [
     'crossword_enabled'   => [0, 1], // Daily Crossword button (US-58, D-72 m); a missing row counts as off
     'speed_enabled'       => [0, 1], // Beat the Clock button (US-59, D-73); a missing row counts as off
     'dead_orbit_enabled'  => [0, 1], // Dead Orbit card (US-76, D-91); a missing row counts as off
+    'party_enabled'       => [0, 1], // Party games card (US-72, D-90); a missing row counts as off
     'christmas_theme'     => [0, 1], // CHRISTMAS (US-55): festive look on the game page; a missing row counts as off
     'ramadan_theme'       => [0, 1], // RAMADAN (US-67, D-85): Ramadan look on the game page; a missing row counts as off
     'admin_unslop'        => [0, 1], // Admin page redesign (unslop, 2026-12-01): 1 = new UI, 0 = old; a missing row counts as off
@@ -100,6 +101,7 @@ function load_settings(PDO $pdo): array
     $settings['crossword_enabled'] = $settings['crossword_enabled'] ?? 0; // US-58: a missing row means off
     $settings['speed_enabled'] = $settings['speed_enabled'] ?? 0; // US-59: a missing row means off
     $settings['dead_orbit_enabled'] = $settings['dead_orbit_enabled'] ?? 0; // US-76: a missing row means off
+    $settings['party_enabled'] = $settings['party_enabled'] ?? 0; // US-72: a missing row means off
     $settings['phone_helpers_enabled'] = $settings['phone_helpers_enabled'] ?? 0; // US-64 (owner): a missing row means off
     // CHRISTMAS (US-55): a missing row means off / no custom greeting
     $settings['christmas_theme'] = $settings['christmas_theme'] ?? 0;

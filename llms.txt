@@ -2,7 +2,7 @@
 
 > Mokh Rush is a free trivia game for a group around one shared screen, played in the browser. One person hosts: they read each question out, listen to the spoken answers and mark them right or wrong. Players or teams pick questions from a board of categories and point values, and harder questions are worth more points.
 
-- The setup starts with Solo or With friends. Solo has AI Roulette (one player against Mokh Bot on the board) and the solo modes below (Sudden Death, Beat the Clock, Daily Crossword and Daily Challenge); With friends has 2 to 6 players, up to 4 teams, or a tournament, each player or team with their own color.
+- The setup starts with Solo, With friends or, when the site's admin turns them on, Party games. Solo has AI Roulette (one player against Mokh Bot on the board) and the solo modes below (Sudden Death, Beat the Clock, Daily Crossword and Daily Challenge); With friends has 2 to 6 players, up to 4 teams, or a tournament, each player or team with their own color.
 - Tournament mode is a knockout for 3 to 8 players or teams: a random draw into a bracket (semi-finals and a final, or quarter-finals first for 5 to 8; empty spots are byes), each match a short board with the point values the admin picked for tournaments (the 3 lowest by default) between two contestants, a level match decided by Golden Goal (or a coin toss when no question is left), and final standings (1st, 2nd, joint 3rd, joint 5th) that can be shared.
 - In a tournament with byes (3, 5, 6 or 7 contestants), one computer contestant, Mokh Bot, takes one bye at random. A match against it is played in turns after a coin flip: on its turn the bot picks a question, answers and is scored by itself; it can win and go through. How often it is right (0% to 100%) is set by the site's admin, and it chooses its questions by that level and the score.
 - A correct answer adds the question's points, a wrong one takes them away.
@@ -11,6 +11,7 @@
 - When players are tied for first at the end, an optional "Golden Goal" tiebreaker follows: everyone secretly bets points on one more question, up to their score or the board's top point value, whichever is higher, and it repeats while the tie lasts.
 - Each player or team has 3 helpers per game: 3 choices, Swap (a random new question) and Skip (lose only half the points).
 - With Phone buzzer game control, players join from their own phones by scanning a QR code and tapping their name (no account): the phones show the board live, everyone types their answer at the same time, the host sees the answers in arrival order and still marks them right or wrong, and Golden Goal bets are placed privately on the phones. If the admin turns them on, phone players get their own helpers instead of the 3 above: Freeze (block an opponent's answer for a few seconds), Hint (the first letter and the length of the answer, on their phone only) and Double down (double points on the next question).
+- Party games are for 2 to 8 players, each on their own phone (same QR code and name tap, no account); one is the game controller, who makes the room and plays on that page, and no shared screen is needed. The first one is Liar Liar, 6 rounds: a real trivia question appears, everyone writes a fake answer, then everyone picks the one they think is real from the mixed list. Finding the real answer is +200, and each player fooled by your fake is +100. After each round every phone shows who wrote and who picked each answer, and the final standings give each player a funny award that never changes the points. The questions are in English or Arabic, chosen per game, and the totals carry on while the room is open.
 - Playing alone, the Sudden Death (Streak Challenge) asks multiple-choice questions from every category until a wrong answer or time's up ends the run (the player earns a second chance after 5 correct answers and another after 10 more, 2 at most per run; using one restarts the count); the longest streaks go on a shared top-10 leaderboard under the challenger name the player enters, for this week (Monday to Sunday, UTC) and of all time.
 - The Daily Challenge gives everyone the same 3 multiple-choice questions each day (a new set at midnight UTC); the result, such as "Mokh Rush Daily #12: 2/3" with a row of green and red squares, can be shared, as can the final standings of a board game.
 - The Daily Crossword gives everyone the same small crossword each day (6 to 10 words, English letters, a new one at midnight UTC): the clues are Mokh Rush questions and the words their answers; the solve time and hints, such as "Mokh Rush Crossword #12: solved in 4:05 with 2 hints", can be shared.
@@ -19,14 +20,14 @@
 - The game itself can be shown in English or Arabic (right to left) with the EN / AR switch in its header; the choice is saved on the device.
 - A wrong or unclear question can be reported from the game with the Report button on the question screen (in the Streak Challenge and the Daily Challenge, once the question is answered).
 - Each device remembers which questions it has played, so new games pick unseen questions first.
-- No sign-up or install. It works best on a TV or big screen with the host at the keyboard.
+- No sign-up or install. It works best on a TV or big screen with the host at the keyboard; party games need only phones.
 
 This file lists no questions or answers, on purpose.
 
 ## Play
 
 - [Play Mokh Rush](https://mokhrush.online/): set up players or teams, pick categories and start a game
-- [How to play](https://mokhrush.online/how-to-play.html): player guide covering setup, the board, answering, scoring, helpers, ending the game, the Golden Goal tiebreaker, Tournament mode, Sudden Death, the Daily Challenge, the Daily Crossword and Beat the Clock
+- [How to play](https://mokhrush.online/how-to-play.html): player guide covering setup, the board, answering, scoring, helpers, ending the game, the Golden Goal tiebreaker, Tournament mode, Party games (Liar Liar), Sudden Death, the Daily Challenge, the Daily Crossword and Beat the Clock
 
 ## Optional
 

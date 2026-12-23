@@ -950,3 +950,18 @@ US-56 Challenge a friend (Should, M: new `challenges` table and API) is in `docs
 - **Story:** US-67 (Should, M). No migration.
 - **Status:** **Live 2026-12-18 with the switch off.** Implemented 2026-12-17/18 (owner changes: D-88 iftar per player timezone, Aladhan calls logged in `iftar_api_log`, a moving crescent and stars), merged via PR #210 and deployed; the hosted outbound HTTPS check passed (FU-143 done). Open: FU-150, FU-151, FU-152 (check once the switch is on), removal after Eid (FU-144). History: on hold until the owner said "implement" (FU-142). First the owner runs the hosted outbound HTTPS check (FU-143, `docs/sprints/cr-us67-outbound-check.php.txt`). Target: live with the switch off before about 1 February 2027 (Ramadan starts around 8 February 2027). Removal after Eid: FU-144.
 - **Pipeline when started:** game-developer → game-tester (max 2 fix loops) → product-owner acceptance → owner's local Chrome check → commit, PR, deploy.
+
+---
+
+## Party games (Epic E22, D-90) — four sprints, planned 2026-12-23
+
+One game per sprint, in the owner's order. Each is deployed once completed and tested, before the next starts.
+
+| Sprint | Story | Adds | Status |
+|---|---|---|---|
+| Party Sprint 1 | US-72 Party room and Liar Liar (Bluff) | Card and `party_enabled` switch, rooms, phone page, writing and picking steps, scores | Accepted by the PO 2026-12-23, pending the owner's local Chrome test (branch `party-bluff`, not committed) |
+| Party Sprint 2 | US-73 The Imposter | Voting for a player, secret words, hold-to-reveal, `party_prompts` | Planned |
+| Party Sprint 3 | US-74 The Auction | Live bidding, host's counter | Planned |
+| Party Sprint 4 | US-75 Meen Fina? | Scoring by majority | Planned |
+
+**Done means:** built, tested (at most 2 fix loops) and accepted; owner's local Chrome test; commit, PR and merge; deploy (database backup, SQL import, then code); live check with a full round on at least 3 real phones and a Phone buzzer game. The card stays hidden (`party_enabled` off) until the live check passes. Later sprints turn it off for their deploy. A failed live check is fixed before the next sprint starts.

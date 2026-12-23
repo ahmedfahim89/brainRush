@@ -1,0 +1,72 @@
+/* Mokh Rush party games (US-72, D-90): the game controller's page (party.html) and the phone (party-play.html).
+   Tokens and the shared parts come from css/style.css and css/join.css, which load first. */
+
+.party-main { max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem; }
+.party-main [hidden], .join-question [hidden] { display: none; }
+.party-main .setup-block { margin-bottom: 1rem; }
+.party-home { text-decoration: none; }
+#party-names .entry-row { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
+#party-names .field-error { grid-column: 2 / -1; }
+
+/* A name or fake in the other script keeps its own direction but lines up with the page */
+.party-player-name, .play-option-text, .party-room .room-player-name, .jover-name { text-align: left; }
+[dir="rtl"] :is(.party-player-name, .play-option-text, .party-room .room-player-name, .jover-name, .party-room .room-code, .party-room .room-link) { text-align: right; }
+
+/* ---------- Controller's page ---------- */
+.party-stage { margin-bottom: 1rem; }
+.party-round { margin: 0; color: var(--muted); font-weight: 700; }
+.party-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.4rem; } /* the button stays on screen with 9 options */
+.party-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.party-stage h2 { margin: 0; font-size: 1.5rem; }
+.party-stage h2:focus, .jq-head:focus { outline: none; } /* focused by script on a new step, not a control */
+.party-question { margin: 0 0 0.6rem; font-size: 1.7rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.party-count { color: var(--muted); font-weight: 700; }
+.party-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0.5rem; margin: 0 0 0.8rem; padding: 0; list-style: none; }
+.party-option { min-width: 0; padding: 0.5rem 0.8rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere; }
+.party-option.is-real { border-color: var(--success); box-shadow: inset 0 0 0 2px var(--success); }
+.party-option-text { font-size: 1.25rem; font-weight: 700; }
+.party-option-note { display: block; color: var(--muted); font-size: 0.9rem; }
+.is-real .party-option-tag { color: var(--success); font-weight: 700; }
+.party-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.party-player { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; padding: 0.35rem 0.6rem; background: var(--panel-2); border-inline-start: 6px solid var(--border); border-radius: var(--radius); }
+.party-player-name { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.party-player-state { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+/* The result: the total beside the name, the points of this round on their own line */
+.party-player-total { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.party-player-gain { flex: 1 0 100%; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.party-player-gain.is-up { color: var(--success); }
+.party-player.is-in .party-player-state { color: var(--success); }
+
+/* The name with its award under it (.result-award is US-71's, in css/style.css) */
+.party-standing { flex: 1 1 0; min-width: 0; }
+.party-standing .jover-name { display: block; }
+
+/* The controller's own turn */
+.party-mine[hidden], .party-mine [hidden] { display: none; }
+.party-mine .double-card { width: min(48rem, 100%); max-width: none; max-height: 100%; overflow-y: auto; text-align: start; }
+.party-mine .double-card p { margin-bottom: 0.5rem; }
+.party-mine .party-question { font-size: 1.4rem; }
+.party-mine .play-options { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); } /* 9 options without scrolling on a laptop */
+
+.party-mine-end { margin-top: 1rem; }
+
+/* ---------- Game choice and room ---------- */
+.party-game h3, .party-game p { margin: 0 0 0.4rem; }
+.party-langs { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.7rem; padding: 0; border: 0; }
+.party-langs legend { padding: 0; color: var(--muted); font-size: 0.9rem; }
+.party-langs label { display: flex; align-items: center; gap: 0.4rem; min-height: 2.2rem; margin: 0; color: var(--text); font-size: 1rem; }
+.party-langs input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--gold); }
+.party-room .room-players { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
+.party-room summary { color: var(--gold); font-weight: 700; cursor: pointer; }
+.party-room summary:focus-visible, .party-main a:focus-visible, .join-main a:focus-visible { outline: 2px solid transparent; border-radius: var(--radius); box-shadow: var(--focus); }
+
+/* ---------- Phone ---------- */
+.play-options { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.play-option { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3rem; font-size: 1.1rem; font-weight: 700; text-align: start; white-space: normal; }
+.play-option.is-picked { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); opacity: 1; }
+.play-option-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.play-option-tag { flex: none; color: var(--gold); font-size: 0.85rem; }
+#play-standings { margin: 0; }
+#play-msg + .party-players { margin-top: 0.6rem; }
+.play-leave { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+.play-leave .btn { flex: 1 1 10rem; margin: 0; text-align: center; text-decoration: none; }
