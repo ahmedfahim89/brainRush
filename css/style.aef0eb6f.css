@@ -675,7 +675,7 @@ body[data-screen="board"] .site-footer, body[data-screen="question"] .site-foote
 .mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.5rem 0.7rem; text-align: start; white-space: normal; }
 .mode-card[aria-pressed="true"] { border-color: var(--gold); background: rgba(245, 197, 24, 0.12); } /* ds-allow-hardcode: as .control-option */
 a.mode-card { text-decoration: none; }
-.party-modes { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); margin: 0 0 0.8rem; } /* US-72: side by side where they fit */
+.party-modes { grid-template-columns: minmax(0, 20rem); margin: 0 0 0.8rem; } /* US-72 */
 .mode-card-name { color: var(--gold); font-weight: 700; }
 .group-option .control-name { color: var(--gold); }
 .mode-card-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.3; }

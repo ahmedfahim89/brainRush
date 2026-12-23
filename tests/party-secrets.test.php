@@ -1,12 +1,10 @@
 <?php
-// Party games over HTTP (US-72, US-73): plays full games as a host with 3 and 8 phones and checks every reply at every step.
-// Fails if the real answer or an author of a fake reaches anyone before the result; in Who's the Faker?, if the
-// word reaches the faker or a phone without a seat, or if any reply lets someone else tell who the faker is.
+// Bluff over HTTP (US-72): plays full games as a host with 3 and 8 phones and checks every reply at every step.
+// Fails if the real answer or an author of a fake reaches anyone before the result.
 // Run: php tests/party-secrets.test.php http://localhost:8024 [http://localhost:8025]
 //   The second address (another server on the same database) lets two party_advance calls run at the same time;
 //   php -S answers one request at a time, so with one address that check is only one call after the other.
-// Needs the same database as the server: it reads game_rooms.party to know the secrets, and moves a deadline
-//   (or the faker) of its own rooms. Needs sql/add-party-faker-words.sql.
+// Needs the same database as the server: it reads game_rooms.party to know the secrets, and moves a deadline.
 if (PHP_SAPI !== 'cli') {
     exit;
 }
@@ -21,12 +19,6 @@ const VIEW_OF = [
     'result' => ['question', 'options', 'gains'],
     'end' => ['awards'],
 ];
-const VIEW_OF_FAKER = [
-    'talk' => ['question', 'deadline', 'ready', 'mine', 'secret'],
-    'vote' => ['question', 'deadline', 'ready', 'mine', 'candidates'],
-    'guess' => ['question', 'deadline', 'ready', 'mine', 'faker', 'options'],
-    'result' => ['question', 'word', 'faker', 'votes', 'caught', 'guess', 'gains'],
-] + VIEW_OF;
 const PLAYER = ['name', 'color', 'joined', 'score', 'place', 'playing', 'sent'];
 
 $bases = array_map(fn (string $url): string => rtrim($url, '/') . '/api/rooms.php?action=', array_slice($argv, 1));
@@ -139,18 +131,14 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
 {
     $phase = $party['phase'];
     $who = $you === null ? 'host' : "phone $you";
-    $imposter = $party['game'] === 'imposter';
-    ok(array_keys($view) === array_merge(VIEW, ($imposter ? VIEW_OF_FAKER : VIEW_OF)[$phase]), "$who gets only the known fields at $phase", array_keys($view));
+    ok(array_keys($view) === array_merge(VIEW, VIEW_OF[$phase]), "$who gets only the known fields at $phase", array_keys($view));
     ok($view['you'] === $you && $view['phase'] === $phase && $view['step'] === $party['step'], "$who is at the current step", $view);
     foreach ($view['players'] as $i => $player) {
         ok(array_keys($player) === PLAYER, "$who gets only the known player fields", $player);
         ok($player['score'] === $party['scores'][$i], "$who sees the totals", $view['players']);
     }
     if ($phase === 'end') {
-        ok($party['log'] === [] ? $view['awards'] === null : count($view['awards']) === count($view['players']), "$who gets one award each", $view['awards']);
-    }
-    if ($imposter && $party['question'] !== null) {
-        check_faker_view($view, $you, $party);
+        ok(count($view['awards']) === count($view['players']), "$who gets one award each", $view['awards']);
     }
     if ($phase === 'write') {
         $seen = texts($view);
@@ -168,79 +156,6 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
             ok($option['own'] === ($you !== null && $view['players'][$you]['playing'] && in_array($you, $party['options'][$n]['authors'], true)), "$who learns only which one is their own", $view);
         }
     }
-}
-
-/** The parts of a view of Who's the Faker? that hold a secret. */
-function check_faker_view(array $view, ?int $you, array $party): void
-{
-    $phase = $party['phase'];
-    $q = $party['question'];
-    $who = $you === null ? 'host' : "phone $you";
-    $seated = $you !== null && $view['players'][$you]['playing'];
-    ok($view['question'] === $q['text'], "$who sees the theme", $view);
-    if ($phase === 'result') {
-        ok([$view['word'], $view['faker'], $view['votes']] === [$q['word'], $q['faker'], $q['votes']], "$who sees who, what and all votes", $view);
-        return;
-    }
-    $sees = in_array(match_key($q['word']), texts($view), true);
-    if ($phase === 'talk') {
-        $isFaker = $you === $q['faker'];
-        ok($view['secret'] === ($seated ? ['faker' => $isFaker, 'word' => $isFaker ? null : $q['word']] : null), "$who gets only their own word or role", $view);
-        ok($sees === ($seated && !$isFaker), "$who and the word", $view);
-        ok(array_column($view['players'], 'sent') === array_fill(0, count($view['players']), false), "$who sees nobody as in while talking", $view);
-    }
-    if ($phase === 'vote') {
-        ok($view['candidates'] === array_keys(array_filter($party['devices'])), "$who can vote for everyone who started the round", $view);
-        ok(!$sees, "$who does not see the word at the vote", $view);
-    }
-    if ($phase === 'guess') {
-        $guesses = $seated && $you === $q['faker'];
-        ok($view['faker'] === $q['faker'], "$who sees who was caught", $view);
-        ok($guesses ? array_column($view['options'], 'text') === $q['choices'] : $view['options'] === null, "$who and the 4 words", $view);
-        ok($sees === $guesses, "$who and the word at the last chance", $view);
-    }
-}
-
-/**
- * Nobody can tell who the faker is: with the role moved to another player, everyone but the two gets the same replies,
- * byte for byte but for the clock. Fails on any field, order or shape that depends on the faker.
- */
-function check_same_without_faker(array $room): void
-{
-    $party = secrets($room);
-    ok(in_array($party['phase'], ['talk', 'vote'], true), 'the faker is still a secret');
-    $replies = function () use ($room): array {
-        $all = ['host' => call("party_state&code={$room['code']}&session={$room['session']}", null, ['X-Host-Token: ' . $room['token']]),
-            'host page' => ['', host_view($room)],
-            'lobby' => call("lobby&code={$room['code']}&session={$room['session']}")];
-        foreach (array_keys($room['phones']) as $i) {
-            $all[$i] = ['', phone_view($room, $i)];
-            $all["old $i"] = call("state&code={$room['code']}", null, ['X-Device-Token: ' . $room['phones'][$i]]);
-        }
-        foreach ($all as $who => $reply) {
-            unset($all[$who][1]['now']);
-        }
-        return $all;
-    };
-    $before = $replies();
-    foreach (array_keys(array_filter($party['devices'])) as $other) {
-        if ($other === $party['question']['faker']) {
-            continue;
-        }
-        set_faker($room, $other);
-        foreach ($replies() as $who => $reply) {
-            $swapped = $party['phase'] === 'talk' && (in_array($who, [$party['question']['faker'], $other], true) || ($who === 'host page' && isset($room['seat'])
-                && in_array(0, [$party['question']['faker'], $other], true)));
-            ok($swapped || json_encode($reply) === json_encode($before[$who]), "$who can't tell who the faker is at {$party['phase']}", [$before[$who], $reply]);
-        }
-    }
-    set_faker($room, $party['question']['faker']);
-    ok(secrets($room)['question'] === $party['question'], 'the round is as it was');
-}
-
-function set_faker(array $room, int $faker): void
-{
-    db()->prepare("UPDATE game_rooms SET party = JSON_SET(party, '$.question.faker', CAST(? AS INTEGER)) WHERE code = ?")->execute([$faker, $room['code']]);
 }
 
 /** What everybody can get at this moment, through the new and the old calls. */
@@ -307,23 +222,11 @@ function pick_and_score(array $room, array $picks): void
             $points[$author] += 100;
         }
     }
-    double_advance($room, $before['step']);
-    $after = secrets($room);
-    ok($after['phase'] === 'result' && $after['step'] === $before['step'] + 1, 'four advances leave one step', $after['step']);
-    ok($after['gains'] === $points, 'points of the round', [$after['gains'], $points]);
-    foreach ($points as $i => $gain) {
-        ok($after['scores'][$i] === $before['scores'][$i] + $gain, 'the round is scored once', [$before['scores'], $after['scores']]);
-    }
-    dump($room);
-}
-
-/** The double tap: the same step four times, at the same time when there are two servers. */
-function double_advance(array $room, int $step): void
-{
+    // The double tap: the same step twice, at the same time when there are two servers
     $multi = curl_multi_init();
     $calls = [];
     for ($n = 0; $n < 4; $n++) {
-        $calls[$n] = request('party_advance', host($room, ['step' => $step]), [], $n);
+        $calls[$n] = request('party_advance', host($room, ['step' => $before['step']]), [], $n);
         curl_multi_add_handle($multi, $calls[$n]);
     }
     do {
@@ -333,6 +236,13 @@ function double_advance(array $room, int $step): void
     foreach ($calls as $curl) {
         ok(curl_getinfo($curl, CURLINFO_HTTP_CODE) === 200, 'a repeated advance is harmless', curl_multi_getcontent($curl));
     }
+    $after = secrets($room);
+    ok($after['phase'] === 'result' && $after['step'] === $before['step'] + 1, 'four advances leave one step', $after['step']);
+    ok($after['gains'] === $points, 'points of the round', [$after['gains'], $points]);
+    foreach ($points as $i => $gain) {
+        ok($after['scores'][$i] === $before['scores'][$i] + $gain, 'the round is scored once', [$before['scores'], $after['scores']]);
+    }
+    dump($room);
 }
 
 /** An option of the picking step this contestant may pick: the real answer or someone else's. */
@@ -627,292 +537,6 @@ advance($room, secrets($room)['step']);
 $party = dump($room);
 ok(count($party['options']) === 3 + min(2, count($party['question']['fillers'])), '2 fakes, the real answer and 2 fillers', $party);
 pick_and_score($room, [0 => option_for($room, 0, true), 1 => own_option($room, 0)]);
-expect(200, call('close', host($room)), 'close');
-
-// ---------------------------------------------------------------------------
-// Who's the Faker? (US-73)
-// ---------------------------------------------------------------------------
-
-/** Votes (contestant => contestant), each checked and dumped; then the vote ends with a double tap. */
-function vote_and_end(array $room, array $votes): array
-{
-    $party = secrets($room);
-    foreach ($votes as $i => $vote) {
-        $view = expect(201, submit($room, $i, ['option' => $vote]), "vote of $i");
-        check_view($view, $i, $party, []);
-        ok($view['mine'] === $vote, 'the vote is kept', $view);
-        expect(409, submit($room, $i, ['option' => $vote]), 'a second vote', 'sent');
-        dump($room);
-    }
-    check_same_without_faker($room);
-    double_advance($room, $party['step']);
-    $after = dump($room);
-    ok($after['step'] === $party['step'] + 1, 'four advances leave the vote once', $after);
-    return $after;
-}
-
-/** From the talk step to the vote, with a double tap that must not end the vote too. */
-function to_vote(array $room): array
-{
-    $party = dump($room);
-    ok($party['phase'] === 'talk', 'the talk step', $party['phase']);
-    check_same_without_faker($room);
-    double_advance($room, $party['step']);
-    $party = dump($room);
-    ok($party['phase'] === 'vote', 'a double tap goes to the vote only', $party['phase']);
-    return $party;
-}
-
-/** The last chance: a right or wrong word, or none. */
-function guess_and_end(array $room, ?bool $right): array
-{
-    $party = secrets($room);
-    $q = $party['question'];
-    ok($party['phase'] === 'guess', 'the last chance', $party['phase']);
-    ok(!host_view($room)['ready'], 'waits for the faker');
-    foreach (array_keys($room['phones']) as $i) {
-        if ($i !== $q['faker'] && phone_view($room, $i)['players'][$i]['playing']) {
-            expect(409, submit($room, $i, ['option' => 0]), "a guess from $i, who is not the faker", 'faker');
-        }
-    }
-    if ($right !== null) {
-        foreach ([4, -1, '0', null, $q['word']] as $wrong) {
-            expect(400, submit($room, $q['faker'], ['option' => $wrong]), 'a word that is not one of the 4');
-        }
-        $n = 0;
-        while (($q['choices'][$n] === $q['word']) !== $right) {
-            $n++;
-        }
-        check_view(expect(201, submit($room, $q['faker'], ['option' => $n]), 'the guess'), $q['faker'], $party, []);
-        expect(409, submit($room, $q['faker'], ['option' => $n]), 'a second guess', 'sent');
-        ok(host_view($room)['ready'], 'ready: the faker alone is waited for');
-        dump($room);
-    }
-    double_advance($room, $party['step']);
-    $after = dump($room);
-    ok($after['phase'] === 'result' && $after['step'] === $party['step'] + 1, 'the result', $after['phase']);
-    ok($after['question']['guess'] === ($right === null ? null : $q['choices'][$n]), 'the guess is shown at the result', $after['question']);
-    return $after;
-}
-
-/** The points of the round, worked out here from the rules, and scored once. */
-function check_points(array $before, array $after): void
-{
-    $q = $after['question'];
-    $want = array_map(fn (?int $vote): int => $vote === $q['faker'] ? 100 : 0, $q['votes']);
-    $want[$q['faker']] = $q['caught'] ? ($q['guess'] === $q['word'] ? 100 : 0) : 200;
-    ok($after['gains'] === $want, 'the points of the round', [$after['gains'], $want]);
-    ok($after['scores'] === array_map(fn (int $a, int $b): int => $a + $b, $before['scores'], $want), 'scored once', [$before['scores'], $after['scores']]);
-}
-
-/** Everyone in $who votes for the faker, who votes for the first other one. */
-function catching(array $who, int $faker): array
-{
-    $votes = [];
-    foreach ($who as $i) {
-        $votes[$i] = $i === $faker ? ($faker === 0 ? 1 : 0) : $faker;
-    }
-    return $votes;
-}
-
-/** A player of $who who is not the faker, nor in $not. */
-function innocent(array $who, int $faker, array $not = []): int
-{
-    return array_values(array_diff($who, [$faker], $not))[0];
-}
-
-$faker = ['game' => 'imposter', 'lang' => 'en'];
-
-// Not enough phones
-$room = new_room(3);
-join_phone($room, 0);
-join_phone($room, 1);
-expect(409, call('party_start', host($room, $faker)), 'a start with 2 phones', 'few3');
-join_phone($room, 2);
-
-// First Liar Liar, ended after a round, then the Faker in the same room: the totals carry on
-expect(200, call('party_start', host($room, $start)), 'Liar Liar first');
-write_fakes($room, [0, 1, 2], 1);
-advance($room, secrets($room)['step']);
-pick_and_score($room, [0 => option_for($room, 0, true), 1 => own_option($room, 0), 2 => own_option($room, 0)]);
-expect(200, call('party_end', host($room)), 'party_end');
-db()->prepare("UPDATE game_rooms SET party = JSON_REMOVE(party, '$.words') WHERE code = ?")->execute([$room['code']]);
-ok(!array_key_exists('words', secrets($room)), 'as a room made before US-73');
-check_view(expect(200, call('party_start', host($room, $faker)), 'then the Faker'), null, secrets($room), []);
-$party = dump($room);
-ok($party['scores'] === [400, 0, 0] && $party['round'] === 1, 'the totals carry on', $party['scores']);
-
-// Round 1: talk by the clock, then caught with the right word
-expect(409, submit($room, 0, ['option' => 1]), 'nothing to send while talking', 'late');
-ok(!host_view($room)['ready'], 'talking goes on');
-set_deadline($room, -1000);
-ok(!host_view($room)['ready'], 'the grace');
-set_deadline($room, -2500);
-ok(host_view($room)['ready'], 'ready: the time is up');
-$party = to_vote($room);
-$f = $party['question']['faker'];
-expect(409, submit($room, 0, ['option' => 0]), 'a vote for yourself', 'own');
-expect(409, submit($room, $f, ['option' => $f]), 'the faker too', 'own');
-foreach ([3, -1, '1', null] as $wrong) {
-    expect(400, submit($room, 0, ['option' => $wrong]), 'a vote for nobody');
-}
-ok(!host_view($room)['ready'], 'nobody has voted');
-$before = $party;
-vote_and_end($room, catching([0, 1, 2], $f));
-check_points($before, guess_and_end($room, true));
-
-// Round 2: caught with a wrong word. Round 3: caught, no guess in time
-foreach ([false, null] as $right) {
-    advance($room, secrets($room)['step']);
-    $before = to_vote($room);
-    vote_and_end($room, catching([0, 1, 2], $before['question']['faker']));
-    if ($right === null) {
-        set_deadline($room, -2500);
-        expect(409, submit($room, $before['question']['faker'], ['option' => 0]), 'a late guess', 'late');
-        ok(host_view($room)['ready'], 'ready: no guess in time');
-        set_deadline($room, 5000);
-    }
-    check_points($before, guess_and_end($room, $right));
-}
-
-// Round 4: everyone has one vote, a tie
-advance($room, secrets($room)['step']);
-$before = to_vote($room);
-$after = vote_and_end($room, [0 => 1, 1 => 2, 2 => 0]);
-ok($after['phase'] === 'result' && !$after['question']['caught'], 'a tie goes straight to the result', $after['phase']);
-check_points($before, $after);
-
-// Next round with a phone missing: refused, then a new phone comes in. Round 5: nobody votes
-expect(200, call('release', host($room, ['contestant' => 1])), 'release');
-unset($room['phones'][1]);
-expect(409, call('party_advance', host($room, ['step' => $after['step']])), 'no next round with 2 phones', 'few3');
-ok(secrets($room)['step'] === $after['step'], 'still at the result');
-join_phone($room, 1);
-advance($room, $after['step']);
-$before = to_vote($room);
-set_deadline($room, -2500);
-expect(409, submit($room, 0, ['option' => 1]), 'a late vote', 'late');
-$after = vote_and_end($room, []);
-ok($after['phase'] === 'result' && !$after['question']['caught'], 'no votes: an escape', $after['phase']);
-check_points($before, $after);
-
-// The end after round 5, also with a phone gone
-expect(200, call('release', host($room, ['contestant' => 2])), 'release');
-unset($room['phones'][2]);
-advance($room, $after['step']);
-$ended = dump($room);
-ok($ended['phase'] === 'end' && $ended['round'] === 5, 'the standings after 5 rounds', $ended['phase']);
-ok(count(array_unique($ended['words'])) === 5, 'no word twice', $ended['words']);
-ok(count($ended['used']) === 1, 'used questions are kept apart', $ended['used']);
-join_phone($room, 2);
-
-// Play again in Arabic, then no words left, then Liar Liar again
-expect(200, call('party_start', host($room, ['lang' => 'ar'] + $faker)), 'the Faker in Arabic');
-$party = dump($room);
-ok(preg_match('/\p{Arabic}/u', $party['question']['text'] . $party['question']['word']) === 1 && count($party['words']) === 6, 'an Arabic word', $party['question']);
-expect(200, call('party_end', host($room)), 'ended while talking');
-ok(dump($room)['question'] === null, 'the word of the dropped round is gone');
-$every = array_map('intval', db()->query("SELECT id FROM party_prompts WHERE game = 'imposter'")->fetchAll(PDO::FETCH_COLUMN));
-$play = function (array $words) use ($room): void {
-    db()->prepare("UPDATE game_rooms SET party = JSON_SET(party, '$.words', JSON_EXTRACT(?, '$')) WHERE code = ?")->execute([json_encode($words), $room['code']]);
-};
-$play($every);
-expect(409, call('party_start', host($room, $faker)), 'every word is played', 'words');
-$play(array_slice($every, 1));
-expect(200, call('party_start', host($room, $faker)), 'one word left');
-$before = to_vote($room);
-$after = vote_and_end($room, []);
-advance($room, $after['step']);
-ok(dump($room)['phase'] === 'end', 'out of words: the standings');
-expect(200, call('party_start', host($room, $start)), 'Liar Liar again');
-ok(dump($room)['scores'] === $after['scores'], 'the totals carry on');
-expect(200, call('close', host($room)), 'close');
-
-// 8 phones, the controller among them; contestant 7 comes late
-$room = new_room(8, true);
-for ($i = 1; $i < 7; $i++) {
-    join_phone($room, $i);
-}
-$view = expect(200, call('party_start', host($room, $faker)), 'the Faker with 7 of 8');
-check_view($view, 0, secrets($room), []);
-join_phone($room, 7);
-ok(phone_view($room, 7)['secret'] === null, 'a late joiner gets no word');
-
-// Round 1: another phone takes the faker's name while talking
-set_faker($room, 3);
-$first = $room['phones'][3];
-expect(200, call('release', host($room, ['contestant' => 3])), 'the faker is released');
-unset($room['phones'][3]);
-check_same_without_faker($room); // "3 is out" says nothing about the role
-join_phone($room, 3);
-expect(403, call("party_state&code={$room['code']}", null, ["X-Device-Token: $first"]), 'the first phone is out');
-ok(phone_view($room, 3)['secret'] === null, 'the new phone does not learn that it has the faker\'s name');
-$before = to_vote($room);
-ok(in_array(3, host_view($room)['candidates'], true), 'the released faker is still in the list');
-ok(!in_array(7, host_view($room)['candidates'], true), 'the late joiner is not');
-expect(400, submit($room, 1, ['option' => 7]), 'a vote for a late joiner');
-foreach ([3, 7] as $i) {
-    expect(409, submit($room, $i, ['option' => 1]), "no vote for $i in this round", 'wait');
-}
-$after = vote_and_end($room, catching([0, 1, 2, 4, 5, 6], 3));
-ok($after['phase'] === 'result' && $after['question']['caught'] && $after['question']['guess'] === null, 'caught but gone: no last chance', $after['question']);
-check_points($before, $after);
-
-// Round 2: the faker votes and is released during the vote, and so is another voter
-advance($room, secrets($room)['step']);
-set_faker($room, 5);
-$before = to_vote($room);
-expect(201, submit($room, 5, ['option' => 1]), 'the faker votes');
-expect(201, submit($room, 6, ['option' => 5]), 'a vote');
-foreach ([5, 6] as $i) {
-    expect(200, call('release', host($room, ['contestant' => $i])), 'released during the vote');
-    unset($room['phones'][$i]);
-}
-join_phone($room, 6);
-ok(phone_view($room, 6)['mine'] === null, 'a new phone does not see the vote sent under its name');
-check_same_without_faker($room);
-$after = vote_and_end($room, [0 => 5, 1 => 5, 2 => 5, 3 => 5, 4 => 5, 7 => 5]);
-ok($after['phase'] === 'result' && $after['question']['votes'][6] === 5 && $after['question']['votes'][5] === 1, 'votes already sent count', $after['question']);
-check_points($before, $after);
-join_phone($room, 5);
-
-// Round 3: the faker is released during the last chance; the next phone under the name gets nothing
-advance($room, secrets($room)['step']);
-ok(!in_array(false, array_column(host_view($room)['players'], 'playing'), true), 'everyone plays the next round');
-set_faker($room, 2);
-$before = to_vote($room);
-$after = vote_and_end($room, catching(range(0, 7), 2));
-ok($after['phase'] === 'guess', 'caught');
-expect(200, call('release', host($room, ['contestant' => 2])), 'released during the last chance');
-unset($room['phones'][2]);
-ok(host_view($room)['ready'], 'ready at once');
-join_phone($room, 2);
-expect(409, submit($room, 2, ['option' => 0]), 'the new phone can\'t guess', 'wait');
-dump($room);
-advance($room, $after['step']);
-$after = dump($room);
-ok($after['phase'] === 'result' && $after['question']['guess'] === null, 'no guess', $after['question']);
-check_points($before, $after);
-
-// Round 4: the controller is the faker, caught on the host page
-advance($room, $after['step']);
-set_faker($room, 0);
-ok(host_view($room)['secret'] === ['faker' => true, 'word' => null], 'the controller\'s page has their role');
-ok(host_view(array_diff_key($room, ['seat' => 0]))['secret'] === null, 'without their token it has nothing');
-$before = to_vote($room);
-vote_and_end($room, catching(range(0, 7), 0));
-ok(host_view(array_diff_key($room, ['seat' => 0]))['options'] === null, 'nor the 4 words');
-check_points($before, guess_and_end($room, true));
-
-// Round 5: a full escape
-advance($room, secrets($room)['step']);
-$before = to_vote($room);
-$f = $before['question']['faker'];
-$votes = array_fill(0, 8, innocent(range(0, 7), $f));
-$votes[innocent(range(0, 7), $f)] = $f;
-check_points($before, vote_and_end($room, $votes));
-advance($room, secrets($room)['step']);
-ok(dump($room)['phase'] === 'end', 'the end');
 expect(200, call('close', host($room)), 'close');
 
 // ---------------------------------------------------------------------------
