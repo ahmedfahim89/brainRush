@@ -17,7 +17,7 @@
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b1026">
-  <link rel="stylesheet" href="css/style.aef0eb6f.css">
+  <link rel="stylesheet" href="css/style.ea33255a.css">
   <link rel="stylesheet" href="css/guide.09c0cf34.css">
 </head>
 <body class="guide">
@@ -33,7 +33,7 @@
     <section id="quick-start" class="guide-section">
       <h2>Quick start</h2>
       <ol class="guide-steps">
-        <li><strong>Who is playing?</strong> Choose <strong>Solo</strong> or <strong>With friends</strong>. With friends, choose Players or Teams and enter the names. (<strong>Party games</strong> work differently: see <a href="#party">Liar Liar</a>.)</li>
+        <li><strong>Who is playing?</strong> Choose <strong>Solo</strong> or <strong>With friends</strong>. With friends, choose Players or Teams and enter the names. (<strong>Party games</strong> work differently: see <a href="#party">Party games</a>.)</li>
         <li><strong>Pick categories</strong> and click <strong>Start Game</strong>.</li>
         <li><strong>Pick a cell</strong> on the board: a category and a point value.</li>
         <li><strong>Answer before the timer runs out.</strong> Stuck? Use one of your 3 <a href="#helpers">helpers</a>. The host clicks <strong>Show Answer</strong> and marks each answer <strong>Correct</strong> or <strong>Wrong</strong>.</li>
@@ -64,6 +64,7 @@
       <h3>Party games</h3>
       <ul>
         <li><strong><a href="#party">Liar Liar</a></strong> (2 to 8, each on their own phone): write a fake answer, then find the real one. You win by fooling your friends.</li>
+        <li><strong><a href="#faker">Who's the Faker?</a></strong> (3 to 8, each on their own phone): everyone knows the secret word but one. Question each other and vote for the faker.</li>
       </ul>
       <h3>Solo</h3>
       <ul>
@@ -96,7 +97,7 @@
         <li><a href="#ending">Ending the game</a></li>
         <li><a href="#golden-goal">Golden Goal <span aria-hidden="true">&#9917;</span></a></li>
         <li><a href="#phones">Playing with phones (Phone buzzer)</a></li>
-        <li><a href="#party">Party games: Liar Liar</a></li>
+        <li><a href="#party">Party games: Liar Liar</a> and <a href="#faker">Who's the Faker?</a></li>
         <li><a href="#tournament">Tournament</a></li>
         <li><a href="#streak">💀 Sudden Death (Solo)</a></li>
         <li><a href="#daily">📅 Daily Challenge</a></li>
@@ -112,7 +113,7 @@
       <ul>
         <li>Choose <strong>With friends</strong>, then <strong>Players</strong> (2 to 6) or <strong>Teams</strong> (up to 4), or a <a href="#tournament"><strong>Tournament</strong></a> (3 to 8 contestants).</li>
         <li>Playing alone? Choose <strong>Solo</strong>, then <strong>AI Roulette</strong> to play the normal board against Mokh Bot (always on Host control), or one of the solo modes below. The page remembers your last choice.</li>
-        <li>Everyone has a phone and wants to bluff? Choose <a href="#party"><strong>Party games</strong></a> (2 to 8 players), then <strong>Liar Liar</strong>.</li>
+        <li>Everyone has a phone and wants to bluff? Choose <a href="#party"><strong>Party games</strong></a> (2 to 8 players), then <strong>Liar Liar</strong>, or <a href="#faker"><strong>Who's the Faker?</strong></a> with 3 or more.</li>
         <li>Each player or team needs a name of their own, up to 30 characters.</li>
         <li>Everyone gets a color. Click a color circle to switch to the next free color.</li>
       </ul>
@@ -300,7 +301,7 @@
       <p>For <strong>2 to 8</strong> players, each on their own device. One of them is the <strong>game controller</strong>, who makes the room and starts each round; no shared screen is needed. Choose <strong>Party games</strong>, next to Solo and With friends (it shows when the site's admin has turned it on), then <strong>Liar Liar</strong> (<span lang="ar" dir="rtl">افتي يا معلم</span> in Arabic). You don't need to know the answer: you need a good lie.</p>
       <ul>
         <li><strong>Joining.</strong> The <strong>game controller</strong> enters their own name and the players' names, and creates the room. Each player scans the QR code, or opens the link next to it, and taps their name. The controller plays on that same page: a popup asks for their fake answer, then for their pick. If the controller isn't playing, leave that name empty. At least 2 players must join: the controller and one more is enough.</li>
-        <li><strong>Starting.</strong> The controller picks English or Arabic for the questions and starts. A game has 6 rounds.</li>
+        <li><strong>Starting.</strong> The controller picks the game and English or Arabic, and starts. A game has 6 rounds.</li>
         <li><strong>Write (60 seconds).</strong> Everyone sees a real question. Write a fake answer that sounds real, up to 40 characters. Too close to the real answer? The phone asks you to try another. A fake is locked once sent.</li>
         <li><strong>Pick (30 seconds).</strong> The real answer and the fakes are listed in a random order. Tap the one you think is real; one tap locks it. You can't pick your own. Equal fakes are listed once, and the game adds wrong answers of its own when fakes are missing, and two more when only 2 people play.</li>
         <li><strong>Points.</strong> Finding the real answer: <strong>+200</strong>. Each player who picks your fake: <strong>+100</strong>. When two of you wrote the same fake, you both get the points.</li>
@@ -310,6 +311,22 @@
       </ul>
       <h3>Example</h3>
       <p>"What is the capital city of Australia?" Sara writes "Sydney", Omar "Melbourne", Mona "Perth" and Ali "Kangaroo City". Sara picks Canberra, the real answer. Omar and Mona pick Sydney, and Ali picks Perth. Sara gets 400 (200 for the real answer and 200 for fooling two players), Mona gets 100, and Omar and Ali get 0.</p>
+    </section>
+
+    <!-- US-73 / D-90: Who's the Faker? -->
+    <section id="faker" class="guide-section">
+      <h2>Party games: Who's the Faker?</h2>
+      <p>For <strong>3 to 8</strong> players, each on their own device (<span lang="ar" dir="rtl">واحد بيشتغلنا</span> in Arabic). Everyone gets the same secret word, except one: the <strong>faker</strong>. The room, joining and the game controller work as in <a href="#party">Liar Liar</a>. You can play both games in one room, and the totals carry on. The room needs at least 3 names, and names can't be added later.</p>
+      <ul>
+        <li><strong>Talk (3 minutes).</strong> Everyone sees the theme, such as "Food". Hold <strong>Hold to see your word</strong> to see the secret word, or "You're the faker!"; let go and it is hidden again. Then question each other out loud. Don't say the word, and don't make it too easy. The controller can tap <strong>Go to the vote</strong> sooner. A new faker is drawn every round, and it can be the same player again.</li>
+        <li><strong>Vote (30 seconds).</strong> Tap who you think is the faker; one tap locks it. You can't vote for yourself. The faker votes too.</li>
+        <li><strong>Last chance (20 seconds).</strong> The faker is caught only if they alone have the most votes. They can then still pick the word out of 4. A tie, or no votes, is an escape.</li>
+        <li><strong>Points.</strong> A vote for the faker: <strong>+100</strong>, even if they get away. A faker who gets away: <strong>+200</strong>. A caught faker who picks the right word: <strong>+100</strong>.</li>
+        <li><strong>The result.</strong> Everyone sees the faker, the word, who voted for whom and the points. After 5 rounds the standings show, with an award each, such as <strong>Escape artist</strong>, <strong>Detective</strong> or <strong>Usual suspect</strong>.</li>
+        <li>A phone that joins during a round gets no word and plays from the next one. The next round needs at least 3 phones in the room.</li>
+      </ul>
+      <h3>Example</h3>
+      <p>The theme is "Food" and the word is "Koshari". Omar is the faker. Sara asks him: "Do you eat it hot or cold?" He says "Hot" and hopes. Sara and Mona vote for Omar, and Omar votes for Mona: he is caught. Out of 4 dishes he picks Koshari. All three get 100.</p>
     </section>
 
     <section id="tournament" class="guide-section">
@@ -419,7 +436,7 @@
         <dt>Will we get the same questions next time?</dt>
         <dd>Not on the same device until you've played through the questions you haven't seen yet. Each device keeps its own list.</dd>
         <dt>What works best?</dt>
-        <dd>Play on a big screen or a TV that everyone can see, with one person as the host at the keyboard. For <a href="#party">Liar Liar</a>, phones are enough.</dd>
+        <dd>Play on a big screen or a TV that everyone can see, with one person as the host at the keyboard. For <a href="#party">Party games</a>, phones are enough.</dd>
       </dl>
     </section>
 

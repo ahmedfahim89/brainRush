@@ -507,7 +507,6 @@
     speedOpenBtn: byId('speed-open-btn'),     // US-59: only in index.html (stand-ins in the Integration Quiz)
     speedOpenLabel: byId('speed-open-label'),
     deadOrbitCard: byId('dead-orbit-card'),   // US-76: a link to the separate game
-    deadOrbitLink: byId('dead-orbit-link'),
     partyModes: byId('party-modes'),          // US-72: the games under the Party games choice
     groupParty: byId('group-party'),
     speedPair: byId('speed-pair'),            // the Beat the Clock button and its trophy, kept on one line
@@ -759,7 +758,7 @@
     soundBtn: byId('sound-btn'), // US-70
     uiLangBtns: Array.prototype.slice.call(document.querySelectorAll('[data-ui-lang]')), // US-49
   };
-  if (isLocalHost() && dom.deadOrbitLink) dom.deadOrbitLink.href = 'http://localhost:3000/'; // US-76: Dead Orbit's own local server
+  if (isLocalHost() && dom.deadOrbitCard) dom.deadOrbitCard.href = 'http://localhost:3000/'; // US-76: Dead Orbit's own local server
   if (INTEGRATION) addStandIns(dom);
   // The leaderboard heading's own text key: the Speed leaderboard swaps it and puts it back (US-60).
   const LB_TITLE_KEY = dom.lbTitle.getAttribute('data-i18n');
@@ -2401,7 +2400,7 @@
     dom.speedOpenBtn.hidden = !solo || down || s.streak || !s.speedOn;
     dom.speedOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     dom.speedPair.hidden = dom.speedOpenBtn.hidden;
-    dom.deadOrbitCard.hidden = !s || down || s.streak || !s.deadOrbitOn || s.group !== 'friends'; // US-76
+    dom.deadOrbitCard.hidden = !s || !s.deadOrbitOn; // US-76: one of the party games below
     dom.groupParty.hidden = !s || !s.partyOn; // US-72
     dom.partyModes.hidden = !s || down || !s.partyOn || s.group !== 'party';
   }
