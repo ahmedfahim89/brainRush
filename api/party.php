@@ -1,41 +1,47 @@
 <?php
 // Party games (US-72, D-90): 2 to 8 players, one of them the game controller (party.html), the rest on their phones, one room for the evening.
-// The game `bluff` is shown as Liar Liar / افتي يا معلم.
+// The game `bluff` is shown as Liar Liar / افتي يا معلم, `imposter` (US-73) as Who's the Faker? / واحد بيشتغلنا.
 // Include-only: api/rooms.php loads it for the party_* calls and does the routing, room codes and tokens.
 //
 //   POST rooms.php?action=party_create   body { contestants: [{ name, color }], session, controller? } -> 201 { code, host_token }
 //        controller true: contestant 0 plays on the host page; the reply also has its device_token. The host page
 //        sends that token with party_start, party_advance and party_state, and then gets that player's view.
-//   POST rooms.php?action=party_start    body { code, host_token, session, game: 'bluff', lang: 'en' | 'ar' } -> 200 view
-//        409 { reason: 'few' } with fewer than PARTY_MIN phones, 'running' during a game, 'questions' when none is left
+//   POST rooms.php?action=party_start    body { code, host_token, session, game: 'bluff' | 'imposter', lang: 'en' | 'ar' } -> 200 view
+//        409 { reason }: few / few3 (fewer phones than PARTY_GAMES asks for), running (during a game),
+//        questions / words (none is left in this room)
 //   POST rooms.php?action=party_advance  body { code, host_token, session, step } -> 200 view
 //        leaves step `step`; when the game has already left it, nothing changes (a double tap scores once)
+//        409 few3: no next round of imposter with fewer than 3 phones
 //   POST rooms.php?action=party_end      body { code, host_token, session } -> 200 view
 //        the standings now; a round without a result is dropped. Nothing changes when no game is running
 //   GET  rooms.php?action=party_state&code=[&session=]  header X-Host-Token (host) or X-Device-Token (phone) -> 200 view
 //   POST rooms.php?action=party_submit   body { code, device_token, step, text | option } -> 201 view
-//        text: a fake answer; option: the picked option. 409 { reason }: late, sent, wait (plays from the next
-//        round), truth (the fake is the real answer: try another), own (their own fake)
+//        text: a fake answer; option: the picked option, the contestant voted for, or the guessed word.
+//        409 { reason }: late, sent, wait (plays from the next round), truth (the fake is the real answer: try
+//        another), own (their own fake, or a vote for themselves), faker (only the caught faker guesses)
 //
 // Rules:
 // - The server runs the game. game_rooms.party holds all of it, with the secrets (the real answer, who wrote
-//   each fake); only this file reads it. Every reply is party_view(): built from named fields, step by step,
+//   each fake, the word, the faker); only this file reads it. Every reply is party_view(): built from named fields, step by step,
 //   so a secret can't slip out before the result. The host gets no more than a phone: the host may be playing.
-// - phase: lobby -> write -> pick -> result -> write ... -> end. `step` goes up on every move and is also the
-//   question number (seq) of the entries in room_answers: fakes at the write step, option numbers at the pick step.
+// - phase: lobby -> write -> pick -> result -> write ... -> end; imposter: talk -> vote -> guess (only when the
+//   faker is caught and still there) -> result. `step` goes up on every move and is also the
+//   question number (seq) of the entries in room_answers: fakes at the write step, option numbers at the pick step
+//   and the guess, contestants at the vote. Nothing is sent at the talk step: it ends by time or by the host.
 //   game_rooms.q_open stays 0, so the Phone buzzer answer call can't write there.
 // - Every change locks the room row first (party_lock), so entries and moves are taken one at a time.
-// - No cron: the host page calls party_advance when the view says `ready` (everyone is in, or the time and a
+// - No cron: the host page calls party_advance when the view says `ready` (everyone who can send is in, or the time and a
 //   short grace are over), or when the host taps.
 // - devices[i]: the phone that plays contestant i in this round, or null. A released, new or changed phone no
 //   longer matches it: it holds nothing up and plays from the next round. What it has sent stays in the round.
-// - Totals and used questions last until the room is closed.
+// - Totals, used questions and used words last until the room is closed.
 const QUESTIONS_INCLUDE_ONLY = true; // questions.php: define its functions, handle no request
 require_once __DIR__ . '/questions.php';
 
 const PARTY_MIN = 2; // the controller and one more
 const PARTY_MAX = 8;
-const PARTY_GAMES = ['bluff'];
+const PARTY_GAMES = ['bluff' => PARTY_MIN, 'imposter' => 3]; // the phones each game needs
+const PARTY_ENTRY = ['write', 'pick', 'vote', 'guess']; // the phases that take an entry
 const PARTY_GRACE_MS = 2000;  // an entry sent in the last second may arrive this late
 const BLUFF_ROUNDS = 6;
 const BLUFF_WRITE_MS = 60000;
@@ -44,7 +50,15 @@ const BLUFF_TEXT_MAX = 40;    // characters of a fake, the real answer and a fil
 const BLUFF_PAIR_OPTIONS = 5; // with 2 players: one real, 2 fakes and 2 fillers, or the pick is a coin toss
 const BLUFF_TRUTH_POINTS = 200;
 const BLUFF_FOOL_POINTS = 100;
-const BLUFF_COMEBACK_MIN = 300; // points behind the leader after a round
+const PARTY_COMEBACK_MIN = 300; // points behind the leader after a round
+const IMPOSTER_ROUNDS = 5;
+const IMPOSTER_TALK_MS = 180000;
+const IMPOSTER_VOTE_MS = 30000;
+const IMPOSTER_GUESS_MS = 20000;
+const IMPOSTER_CHOICES = 4;    // words in the last chance; a theme with fewer is not used
+const IMPOSTER_VOTE_POINTS = 100;
+const IMPOSTER_ESCAPE_POINTS = 200;
+const IMPOSTER_GUESS_POINTS = 100;
 
 // ---------------------------------------------------------------------------
 // Pure rules (tests/party.test.php)
@@ -146,9 +160,7 @@ function bluff_gains(array $options, int $names): array
 /**
  * US-72, as US-71 in the other modes: one funny title per contestant, from the rounds of this game.
  * $log: a round each, { options: [{ real, authors, pickers }], scores: the totals after it }.
- * A title goes to whoever has the most of it (the first name on a tie), one each, in the order of $rules. It is
- * not passed down when its holder already has one, so a title is always true. null without a scored round.
- * Each is { key, n, of: the contestant the title names or null, found, fooled }.
+ * null without a scored round. Each is { key, n, of: the contestant the title names or null, found, fooled }.
  */
 function bluff_awards(array $log, int $names): ?array
 {
@@ -176,32 +188,130 @@ function bluff_awards(array $log, int $names): ?array
     $final = end($log)['scores'];
     $leaders = array_keys($final, max($final), true);
     $rules = [ // key => [at least, how much of it a contestant has]
-        'comeback' => [BLUFF_COMEBACK_MIN, fn (array $s, int $who): int => $leaders === [$who] ? $s['behind'] : 0],
+        'comeback' => [PARTY_COMEBACK_MIN, fn (array $s, int $who): int => $leaders === [$who] ? $s['behind'] : 0],
         'liar' => [3, fn (array $s): int => $s['fooled']],
         'detector' => [3, fn (array $s): int => $s['found']],
         'fan' => [2, fn (array $s): int => $s['by'] ? max($s['by']) : 0],
         'gullible' => [3, fn (array $s): int => $s['fell']],
         'poker' => [3, fn (array $s): int => $s['fooled'] === 0 ? $s['wrote'] : 0],
     ];
+    $titles = party_titles($stats, $rules);
     $awards = [];
-    $give = function (int $who, string $key, int $n) use (&$awards, $stats): void {
-        $s = $stats[$who];
-        $awards[$who] = ['key' => $key, 'n' => $n, 'of' => $key === 'fan' ? array_search($n, $s['by'], true) : null,
+    foreach ($stats as $who => $s) {
+        [$key, $n] = $titles[$who] ?? [$s['wrote'] + $s['found'] + $s['fell'] === 0 ? 'snacks' : 'sport', 0];
+        $awards[] = ['key' => $key, 'n' => $n, 'of' => $key === 'fan' ? array_search($n, $s['by'], true) : null,
             'found' => $s['found'], 'fooled' => $s['fooled']];
-    };
+    }
+    return $awards;
+}
+
+/**
+ * contestant => [title, how much of it]; whoever gets none is left out. $rules: title => [at least, value(stats, contestant)].
+ * A title goes to whoever has the most of it (the first name on a tie), one each, in the order of $rules. It is
+ * not passed down when its holder already has one, so a title is always true.
+ */
+function party_titles(array $stats, array $rules): array
+{
+    $titles = [];
     foreach ($rules as $key => [$min, $value]) {
         $values = array_map($value, $stats, array_keys($stats));
-        $free = array_values(array_diff(array_keys($values, max($values), true), array_keys($awards)));
+        $free = array_values(array_diff(array_keys($values, max($values), true), array_keys($titles)));
         if (max($values) >= $min && $free) {
-            $give($free[0], $key, max($values));
+            $titles[$free[0]] = [$key, max($values)];
         }
     }
+    return $titles;
+}
+
+/**
+ * US-73: a word not in $used and the choices of the last chance, or null when none is left.
+ * $rows: { id, text, theme (in the game's language) }; $used: ids. The wrong choices are words not yet played in
+ * this room, because a played one is an obvious wrong answer; played ones only when the theme runs short.
+ */
+function imposter_draw(array $rows, array $used): ?array
+{
+    $themes = [];
+    foreach (shuffled($rows) as $row) {
+        $themes[$row['theme']][] = $row;
+    }
+    $themes = array_filter($themes, fn (array $words): bool => count($words) >= IMPOSTER_CHOICES);
+    $fresh = fn (array $row): bool => !in_array((int) $row['id'], $used, true);
+    $open = array_filter(array_merge([], ...array_values($themes)), $fresh);
+    if (!$open) {
+        return null;
+    }
+    $word = $open[array_rand($open)];
+    $others = array_filter($themes[$word['theme']], fn (array $row): bool => $row['id'] !== $word['id']);
+    $others = array_merge(array_filter($others, $fresh), array_filter($others, fn (array $row): bool => !$fresh($row)));
+    return [
+        'id' => (int) $word['id'],
+        'text' => $word['theme'],
+        'word' => $word['text'],
+        'choices' => shuffled(array_column(array_merge([$word], array_slice($others, 0, IMPOSTER_CHOICES - 1)), 'text')),
+    ];
+}
+
+/** Caught: alone at the top of the vote. $votes: the contestant each one voted for, or null. */
+function imposter_caught(array $votes, int $faker): bool
+{
+    $counts = array_count_values(array_filter($votes, 'is_int'));
+    return $counts !== [] && array_keys($counts, max($counts), true) === [$faker];
+}
+
+/** Points of the round, one per contestant. $right: the caught faker picked the word. */
+function imposter_gains(array $votes, int $faker, bool $caught, bool $right): array
+{
+    $gains = array_map(fn (?int $vote): int => $vote === $faker ? IMPOSTER_VOTE_POINTS : 0, $votes);
+    $gains[$faker] = $caught ? ($right ? IMPOSTER_GUESS_POINTS : 0) : IMPOSTER_ESCAPE_POINTS;
+    return $gains;
+}
+
+/**
+ * US-73: as bluff_awards(). $log: a round each, { faker, votes, caught, right: null without a guess, scores }.
+ * Each is { key, n, of: null, found: correct votes, escaped }.
+ */
+function imposter_awards(array $log, int $names): ?array
+{
+    if ($log === []) {
+        return null;
+    }
+    $stats = array_fill(0, $names, ['found' => 0, 'astray' => 0, 'suspect' => 0, 'escaped' => 0, 'thief' => 0, 'behind' => 0, 'sent' => 0]);
+    foreach ($log as $round) {
+        $faker = $round['faker'];
+        foreach ($round['scores'] as $who => $score) {
+            $stats[$who]['behind'] = max($stats[$who]['behind'], max($round['scores']) - $score);
+        }
+        foreach ($round['votes'] as $who => $vote) {
+            if ($vote === null) {
+                continue;
+            }
+            $stats[$who]['sent']++;
+            if ($vote === $faker) {
+                $stats[$who]['found']++;
+            } else {
+                $stats[$vote]['suspect']++;
+                $stats[$who]['astray'] += $who === $faker ? 0 : 1;
+            }
+        }
+        $stats[$faker]['escaped'] += $round['caught'] ? 0 : 1;
+        $stats[$faker]['thief'] += $round['right'] === true ? 1 : 0;
+        $stats[$faker]['sent'] += $round['right'] === null ? 0 : 1;
+    }
+    $final = end($log)['scores'];
+    $leaders = array_keys($final, max($final), true);
+    $titles = party_titles($stats, [
+        'comeback' => [PARTY_COMEBACK_MIN, fn (array $s, int $who): int => $leaders === [$who] ? $s['behind'] : 0],
+        'escape' => [1, fn (array $s): int => $s['escaped']],
+        'thief' => [1, fn (array $s): int => $s['thief']],
+        'detective' => [3, fn (array $s): int => $s['found']],
+        'suspect' => [3, fn (array $s): int => $s['suspect']],
+        'astray' => [3, fn (array $s): int => $s['astray']],
+    ]);
+    $awards = [];
     foreach ($stats as $who => $s) {
-        if (!isset($awards[$who])) {
-            $give($who, $s['wrote'] + $s['found'] + $s['fell'] === 0 ? 'snacks' : 'sport', 0);
-        }
+        [$key, $n] = $titles[$who] ?? [$s['sent'] === 0 ? 'snacks' : 'sport', 0];
+        $awards[] = ['key' => $key, 'n' => $n, 'of' => null, 'found' => $s['found'], 'escaped' => $s['escaped']];
     }
-    ksort($awards);
     return $awards;
 }
 
@@ -271,7 +381,8 @@ function party_entries(PDO $pdo, array $room, int $step): array
 
 /**
  * The only reply about a game, for the host ($you null) or one phone. Named fields only: the real answer,
- * the authors and the pickers are added at the result and nowhere else.
+ * the authors and the pickers are added at the result and nowhere else. US-73: the word or the faker's role goes to
+ * their own seat at the talk step, the choices to the caught faker's seat; nothing else may differ between phones.
  */
 function party_view(PDO $pdo, array $room, array $party, ?int $you): array
 {
@@ -279,7 +390,9 @@ function party_view(PDO $pdo, array $room, array $party, ?int $you): array
     $phones = party_phones($pdo, $room);
     $active = party_active($party, $phones);
     $seat = in_array($you, $active, true) ? $you : null; // a phone that took over a name must not see what the first one sent
-    $input = in_array($party['phase'], ['write', 'pick'], true);
+    $phase = $party['phase'];
+    $faker = $party['game'] === 'imposter';
+    $input = in_array($phase, PARTY_ENTRY, true);
     $sent = $input ? party_entries($pdo, $room, $party['step']) : [];
     $places = party_places($party['scores']);
     foreach ($players as $i => $player) {
@@ -296,33 +409,48 @@ function party_view(PDO $pdo, array $room, array $party, ?int $you): array
         'you' => $you,
         'players' => $players,
         'game' => $party['game'],
-        'phase' => $party['phase'],
+        'phase' => $phase,
         'step' => $party['step'],
         'round' => $party['round'],
-        'rounds' => BLUFF_ROUNDS,
+        'rounds' => $faker ? IMPOSTER_ROUNDS : BLUFF_ROUNDS,
         'lang' => $party['lang'],
     ];
-    if ($party['phase'] === 'end') {
-        $view['awards'] = bluff_awards($party['log'] ?? [], $room['names']);
+    if ($phase === 'end') {
+        $log = $party['log'] ?? [];
+        $view['awards'] = $faker ? imposter_awards($log, $room['names']) : bluff_awards($log, $room['names']);
     }
-    if ($party['phase'] === 'lobby' || $party['phase'] === 'end') {
+    if ($phase === 'lobby' || $phase === 'end') {
         return $view;
     }
-    $view['question'] = $party['question']['text'];
-    if ($input) {
-        $view['deadline'] = $party['deadline'];
-        $view['ready'] = $now > $party['deadline'] + PARTY_GRACE_MS || array_diff($active, array_keys($sent)) === [];
+    $question = $party['question'];
+    $view['question'] = $question['text']; // imposter: the theme
+    if ($phase !== 'result') {
+        $waiting = $phase === 'guess' ? array_intersect([$question['faker']], $active) : $active;
+        $allIn = $input && array_diff($waiting, array_keys($sent)) === [];
         $mine = $seat === null ? null : ($sent[$seat] ?? null);
-        $view['mine'] = $mine !== null && $party['phase'] === 'pick' ? (int) $mine : $mine;
+        $view['deadline'] = $party['deadline'];
+        $view['ready'] = $now > $party['deadline'] + PARTY_GRACE_MS || $allIn;
+        $view['mine'] = $mine !== null && $phase !== 'write' ? (int) $mine : $mine;
     }
-    if ($party['phase'] === 'pick') {
+    if ($phase === 'pick') {
         $view['options'] = array_map(fn (array $o): array => [
             'text' => $o['text'],
             'own' => $seat !== null && in_array($seat, $o['authors'], true),
         ], $party['options']);
     }
-    if ($party['phase'] === 'result') {
-        $view['options'] = $party['options'];
+    if ($phase === 'talk') {
+        $isFaker = $seat === $question['faker'];
+        $view['secret'] = $seat === null ? null : ['faker' => $isFaker, 'word' => $isFaker ? null : $question['word']];
+    }
+    if ($phase === 'vote') {
+        $view['candidates'] = imposter_candidates($party);
+    }
+    if ($phase === 'guess') {
+        $view['faker'] = $question['faker'];
+        $view['options'] = $seat === $question['faker'] ? array_map(fn (string $text): array => ['text' => $text], $question['choices']) : null;
+    }
+    if ($phase === 'result') {
+        $view += $faker ? array_intersect_key($question, array_flip(['word', 'faker', 'votes', 'caught', 'guess'])) : ['options' => $party['options']];
         $view['gains'] = $party['gains'];
     }
     return $view;
@@ -416,8 +544,97 @@ function bluff_advance(PDO $pdo, array $room, array $party): array
 }
 
 // ---------------------------------------------------------------------------
+// Imposter (US-73): moving between steps. The round's word, faker, votes and guess are in $party['question'],
+// which bluff also empties when a game ends.
+// ---------------------------------------------------------------------------
+
+/** Who can be voted for: everyone who started the round. A released faker must stay in the list. */
+function imposter_candidates(array $party): array
+{
+    return array_keys(array_filter($party['devices']));
+}
+
+/** The next round's talk step with the phones joined now, or the end when the rounds or words are over. */
+function imposter_next_round(PDO $pdo, array $room, array $party): array
+{
+    $question = null;
+    $used = $party['words'] ?? []; // not in a room made before US-73
+    if ($party['round'] < IMPOSTER_ROUNDS) {
+        $columns = $party['lang'] === 'ar' ? 'text_ar AS text, theme_ar AS theme' : 'text, theme';
+        $rows = $pdo->query("SELECT id, $columns FROM party_prompts WHERE game = 'imposter' AND enabled = 1")->fetchAll();
+        $question = imposter_draw($rows, $used);
+    }
+    $party['step']++;
+    $party['options'] = [];
+    if ($question === null) {
+        $party['question'] = null;
+        $party['phase'] = 'end';
+        return $party;
+    }
+    $phones = party_phones($pdo, $room);
+    if (count($phones) < PARTY_GAMES['imposter']) {
+        party_refuse_few('imposter');
+    }
+    $party['phase'] = 'talk';
+    $party['round']++;
+    $party['words'] = array_merge($used, [$question['id']]);
+    $party['question'] = $question + [
+        'faker' => array_rand($phones), 'votes' => array_fill(0, $room['names'], null), 'caught' => false, 'guess' => null,
+    ];
+    $party['devices'] = array_map(fn (int $i): ?string => $phones[$i] ?? null, range(0, $room['names'] - 1));
+    $party['deadline'] = now_ms() + IMPOSTER_TALK_MS;
+    return $party;
+}
+
+/** Leave the current step. */
+function imposter_advance(PDO $pdo, array $room, array $party): array
+{
+    if ($party['phase'] === 'result') {
+        return imposter_next_round($pdo, $room, $party);
+    }
+    $entries = array_map('intval', party_entries($pdo, $room, $party['step']));
+    $faker = $party['question']['faker'];
+    $party['step']++;
+    if ($party['phase'] === 'talk') {
+        $party['phase'] = 'vote';
+        $party['deadline'] = now_ms() + IMPOSTER_VOTE_MS;
+        return $party;
+    }
+    if ($party['phase'] === 'vote') {
+        $party['question']['votes'] = array_replace($party['question']['votes'], $entries);
+        $party['question']['caught'] = imposter_caught($party['question']['votes'], $faker);
+        if ($party['question']['caught'] && in_array($faker, party_active($party, party_phones($pdo, $room)), true)) {
+            $party['phase'] = 'guess';
+            $party['deadline'] = now_ms() + IMPOSTER_GUESS_MS;
+            return $party;
+        }
+    } elseif (isset($entries[$faker])) {
+        $party['question']['guess'] = $party['question']['choices'][$entries[$faker]];
+    }
+    return imposter_result($party);
+}
+
+/** Score the round: after the last chance, or after the vote when there is none. */
+function imposter_result(array $party): array
+{
+    ['faker' => $faker, 'votes' => $votes, 'caught' => $caught, 'guess' => $guess, 'word' => $word] = $party['question'];
+    $right = $guess === null ? null : $guess === $word;
+    $party['gains'] = imposter_gains($votes, $faker, $caught, $right === true);
+    $party['scores'] = array_map(fn (int $score, int $gain): int => $score + $gain, $party['scores'], $party['gains']);
+    $party['log'][] = ['faker' => $faker, 'votes' => $votes, 'caught' => $caught, 'right' => $right, 'scores' => $party['scores']];
+    $party['phase'] = 'result';
+    return $party;
+}
+
+// ---------------------------------------------------------------------------
 // Calls
 // ---------------------------------------------------------------------------
+
+function party_refuse_few(string $game): void
+{
+    $min = PARTY_GAMES[$game];
+    party_refuse($min > PARTY_MIN ? 'few' . $min : 'few', "At least $min players must join first.");
+}
 
 function party_create(PDO $pdo, array $body): void
 {
@@ -465,8 +682,8 @@ function party_start(PDO $pdo, array $body): void
     $room = require_question_host($pdo, $body);
     $game = $body['game'] ?? null;
     $lang = $body['lang'] ?? null;
-    if (!in_array($game, PARTY_GAMES, true)) {
-        bad_request('game must be one of: ' . implode(', ', PARTY_GAMES));
+    if (!is_string($game) || !isset(PARTY_GAMES[$game])) {
+        bad_request('game must be one of: ' . implode(', ', array_keys(PARTY_GAMES)));
     }
     if (!in_array($lang, ['en', 'ar'], true)) {
         bad_request('lang must be en or ar');
@@ -475,12 +692,13 @@ function party_start(PDO $pdo, array $body): void
     if ($party['phase'] !== 'lobby' && $party['phase'] !== 'end') {
         party_refuse('running', 'A game is already running.');
     }
-    if (count(party_phones($pdo, $room)) < PARTY_MIN) {
-        party_refuse('few', 'At least ' . PARTY_MIN . ' players must join first.');
+    if (count(party_phones($pdo, $room)) < PARTY_GAMES[$game]) {
+        party_refuse_few($game);
     }
-    $party = bluff_next_round($pdo, $room, ['game' => $game, 'lang' => $lang, 'round' => 0, 'log' => []] + $party);
+    $party = ['game' => $game, 'lang' => $lang, 'round' => 0, 'log' => []] + $party;
+    $party = $game === 'imposter' ? imposter_next_round($pdo, $room, $party) : bluff_next_round($pdo, $room, $party);
     if ($party['phase'] === 'end') {
-        party_refuse('questions', 'There are no more questions for this game.');
+        party_refuse($game === 'imposter' ? 'words' : 'questions', 'There is nothing left to play in this game.');
     }
     party_save($pdo, $room, $party);
     json_response(party_view($pdo, $room, $party, party_seat($pdo, $room, $body['device_token'] ?? null)));
@@ -494,8 +712,8 @@ function party_advance(PDO $pdo, array $body): void
         bad_request('step must be the step to leave');
     }
     $party = party_lock($pdo, $room, $body['session']);
-    if ($step === $party['step'] && in_array($party['phase'], ['write', 'pick', 'result'], true)) {
-        $party = bluff_advance($pdo, $room, $party);
+    if ($step === $party['step'] && $party['phase'] !== 'lobby' && $party['phase'] !== 'end') {
+        $party = $party['game'] === 'imposter' ? imposter_advance($pdo, $room, $party) : bluff_advance($pdo, $room, $party);
         party_save($pdo, $room, $party);
     } else {
         $pdo->commit();
@@ -538,7 +756,7 @@ function party_state(PDO $pdo): void
     json_response(party_view($pdo, $room, $party, $you));
 }
 
-/** A fake at the writing step or an option number at the picking step: once per player and step. */
+/** A fake at the writing step, a number (option, contestant or word) at the others: once per player and step. */
 function party_submit(PDO $pdo, array $body): void
 {
     $room = find_room($pdo, require_room_code($body['code'] ?? null));
@@ -546,7 +764,7 @@ function party_submit(PDO $pdo, array $body): void
     $party = party_lock($pdo, $room, null);
     $you = require_player($pdo, $room, $body['device_token']); // a release may have come in between
     $now = now_ms();
-    if (($body['step'] ?? null) !== $party['step'] || !in_array($party['phase'], ['write', 'pick'], true) ||
+    if (($body['step'] ?? null) !== $party['step'] || !in_array($party['phase'], PARTY_ENTRY, true) ||
         $now > $party['deadline'] + PARTY_GRACE_MS) {
         party_refuse('late', 'Too late: this step is over.');
     }
@@ -556,7 +774,8 @@ function party_submit(PDO $pdo, array $body): void
     if (isset(party_entries($pdo, $room, $party['step'])[$you])) { // before the truth check: no more guessing once locked
         party_refuse('sent', 'You have already sent yours.');
     }
-    $text = $party['phase'] === 'write' ? bluff_fake($body, $party) : bluff_pick($body, $party, $you);
+    $check = ['write' => 'bluff_fake', 'pick' => 'bluff_pick', 'vote' => 'imposter_vote', 'guess' => 'imposter_guess'][$party['phase']];
+    $text = $check($body, $party, $you);
     $pdo->prepare('INSERT INTO room_answers (room_id, seq, contestant, text, received_ms) VALUES (?, ?, ?, ?, ?)')
         ->execute([$room['id'], $party['step'], $you, $text, $now]);
     $pdo->commit();
@@ -588,6 +807,30 @@ function bluff_pick(array $body, array $party, int $you): string
     }
     if (in_array($you, $party['options'][$option]['authors'], true)) {
         party_refuse('own', 'You can\'t pick your own answer.');
+    }
+    return (string) $option;
+}
+
+function imposter_vote(array $body, array $party, int $you): string
+{
+    $vote = $body['option'] ?? null;
+    if (!is_int($vote) || !in_array($vote, imposter_candidates($party), true)) {
+        bad_request('option must be a player of this round');
+    }
+    if ($vote === $you) {
+        party_refuse('own', 'You can\'t vote for yourself.');
+    }
+    return (string) $vote;
+}
+
+function imposter_guess(array $body, array $party, int $you): string
+{
+    if ($you !== $party['question']['faker']) {
+        party_refuse('faker', 'Only the faker can guess the word.');
+    }
+    $option = $body['option'] ?? null;
+    if (!is_int($option) || !isset($party['question']['choices'][$option])) {
+        bad_request('option must be one of the words shown');
     }
     return (string) $option;
 }
