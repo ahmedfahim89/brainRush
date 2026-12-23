@@ -95,6 +95,7 @@
     settingDaily: byId('setting-daily'), // D-74
     settingCrossword: byId('setting-crossword'), // US-58
     settingSpeed: byId('setting-speed'), // US-59
+    settingDeadOrbit: byId('setting-dead-orbit'), // US-76
     settingParty: byId('setting-party'), // US-72
     settingTournamentList: byId('setting-tournament-list'), // US-61: tournament board point values
     tournamentPointsForm: byId('tournament-points-form'), // US-61: under Point values, saved on its own
@@ -438,6 +439,7 @@
     dom.settingDaily.checked = settings.daily_enabled !== 0; // D-74: a missing row means on
     dom.settingCrossword.checked = settings.crossword_enabled === 1; // US-58: a missing row means off
     dom.settingSpeed.checked = settings.speed_enabled === 1; // US-59: a missing row means off
+    dom.settingDeadOrbit.checked = settings.dead_orbit_enabled === 1; // US-76: a missing row means off
     dom.settingParty.checked = settings.party_enabled === 1; // US-72: a missing row means off
     dom.settingBannerText.value = typeof settings.banner_text === 'string' ? settings.banner_text : BANNER_DEFAULT;
     dom.settingAdsEnabled.checked = settings.ads_enabled === 1; // a missing row means off
@@ -605,7 +607,7 @@
     dom.settingRamadanCountry.value = text('ramadan_country');
   }
 
-  /** Feature toggles panel: saves only the Admin design, Christmas and Ramadan theme settings. */
+  /** Feature toggles panel: saves only the Admin design, Dead Orbit, Christmas and Ramadan theme settings. */
   function onTogglesSubmit(event) {
     event.preventDefault();
     clearMessage(dom.togglesMsg);
@@ -631,6 +633,7 @@
     runAction(dom.togglesMsg, [submit], async () => {
       const saved = await api('settings.php', 'PUT', {
         admin_unslop: dom.settingAdminUnslop.checked ? 1 : 0,
+        dead_orbit_enabled: dom.settingDeadOrbit.checked ? 1 : 0, // US-76
         christmas_theme: dom.settingChristmasTheme.checked ? 1 : 0, // CHRISTMAS (US-55)
         christmas_banner_text: christmasText, // CHRISTMAS (US-55)
         ramadan_theme: dom.settingRamadanTheme.checked ? 1 : 0, // RAMADAN (US-67, D-85)
@@ -641,6 +644,7 @@
       state.settings = saved;
       dom.settingAdminUnslop.checked = saved.admin_unslop === 1;
       applyAdminDesign(saved.admin_unslop === 1);
+      dom.settingDeadOrbit.checked = saved.dead_orbit_enabled === 1; // US-76
       dom.settingChristmasTheme.checked = saved.christmas_theme === 1;
       dom.settingChristmasText.value = saved.christmas_banner_text;
       fillRamadan(saved); // RAMADAN (US-67, D-85)
