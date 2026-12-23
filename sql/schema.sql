@@ -288,6 +288,20 @@ CREATE TABLE IF NOT EXISTS room_helpers (
   CONSTRAINT fk_room_helpers_room FOREIGN KEY (room_id) REFERENCES game_rooms (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
+-- Party games (US-73, D-90): what they draw from; game = 'imposter': the secret words of Who's the Faker?, by theme.
+-- Same as sql/migrate-add-party.sql; the words come from sql/add-party-faker-words.sql.
+CREATE TABLE IF NOT EXISTS party_prompts (
+  id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  game     VARCHAR(20)  NOT NULL,
+  text     VARCHAR(100) NOT NULL,
+  text_ar  VARCHAR(100) NOT NULL,
+  theme    VARCHAR(50)  NOT NULL,
+  theme_ar VARCHAR(50)  NOT NULL,
+  enabled  TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_party_prompts_text (game, text)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 -- ---------------------------------------------------------------------------
 -- Seed data
 -- ---------------------------------------------------------------------------

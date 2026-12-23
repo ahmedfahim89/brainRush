@@ -959,8 +959,8 @@ One game per sprint, in the owner's order. Each is deployed once completed and t
 
 | Sprint | Story | Adds | Status |
 |---|---|---|---|
-| Party Sprint 1 | US-72 Party room and Liar Liar (Bluff) | Card and `party_enabled` switch, rooms, phone page, writing and picking steps, scores | Accepted by the PO 2026-12-23, pending the owner's local Chrome test (branch `party-bluff`, not committed) |
-| Party Sprint 2 | US-73 The Imposter | Voting for a player, secret words, hold-to-reveal, `party_prompts` | Planned |
+| Party Sprint 1 | US-72 Party room and Liar Liar (Bluff) | Card and `party_enabled` switch, rooms, phone page, writing and picking steps, scores | **Live 2026-12-23** (PR #222); the owner's phone test passed the same day |
+| Party Sprint 2 | US-73 Who's the Faker? (was The Imposter) | Voting for a player, secret words, hold-to-reveal, `party_prompts` | **Accepted by the PO and approved by the owner after a local test 2026-12-24** (branch `party-imposter`, plan approved 2026-12-23). Merged as PR #224 and **live 2026-12-24**: live files match PR #224, a scripted round on the live site and the owner's phone test passed (FU-154 done). PR #225 reverted it on main by mistake; restored in the next PR |
 | Party Sprint 3 | US-74 The Auction | Live bidding, host's counter | Planned |
 | Party Sprint 4 | US-75 Meen Fina? | Scoring by majority | Planned |
 
