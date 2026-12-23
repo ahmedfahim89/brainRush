@@ -190,7 +190,7 @@
     tournament: { min: 3, limit: 8, key: 'tournament' }, // US-61: entries of a knockout tournament (min TOURNAMENT_MIN)
   };
   const GROUP_KEY = 'brainrush.setupGroup'; // CR mode-picker: the last Solo / With friends choice on this device
-  const GROUPS = ['solo', 'friends'];
+  const GROUPS = ['solo', 'friends', 'party']; // party (US-72): only while the admin has it on
 
   // Six distinct contestant colors; `ink` is the readable text color on that background (dark navy on
   // all six, so every card meets WCAG AA 4.5:1, FU-75); `name` is the key of the color's name
@@ -506,6 +506,8 @@
     crosswordOpenLabel: byId('crossword-open-label'),
     speedOpenBtn: byId('speed-open-btn'),     // US-59: only in index.html (stand-ins in the Integration Quiz)
     speedOpenLabel: byId('speed-open-label'),
+    partyModes: byId('party-modes'),          // US-72: the games under the Party games choice
+    groupParty: byId('group-party'),
     speedPair: byId('speed-pair'),            // the Beat the Clock button and its trophy, kept on one line
     speedOverlay: byId('speed-overlay'),
     streakWheel: byId('streak-wheel'),        // US-68: only in index.html (the Integration Quiz has no wheel)
@@ -1745,6 +1747,7 @@
       finalRoundOn: false, // final_round_enabled from settings (US-44); a new game keeps it
       dailyOn: true,      // daily_enabled from settings (D-74): the Daily Challenge button
       speedOn: false,     // speed_enabled from settings (US-59): the Beat the Clock button
+      partyOn: false,     // party_enabled from settings (US-72): the Party games choice
       perGame: null,     // categories_per_game from settings
       timerDefault: null, // timer_seconds from settings
       playable: [],       // [{id, name}] from categories.php?playable=1
@@ -2237,6 +2240,11 @@
       s.dailyOn = settings.daily_enabled !== 0; // D-74: a missing row means on
       s.crosswordOn = settings.crossword_enabled === 1; // US-58: a missing row means off
       s.speedOn = settings.speed_enabled === 1; // US-59: a missing row means off
+      s.partyOn = settings.party_enabled === 1; // US-72: a missing row means off
+      if (!s.partyOn && s.group === 'party') { // remembered on this device, switched off since
+        s.group = null;
+        renderSetupMode();
+      }
       s.playable = results[1].filter((c) => isPlainObject(c) && Number.isInteger(c.id) && typeof c.name === 'string')
         .map((c) => ({ id: c.id, name: c.name, nameAr: isFilled(c.name_ar) ? c.name_ar : null }));
       // Kilo Meshakkal (US-53) stays ticked like Surprise, as long as its tile is shown.
@@ -2388,6 +2396,8 @@
     dom.speedOpenBtn.hidden = !solo || down || s.streak || !s.speedOn;
     dom.speedOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     dom.speedPair.hidden = dom.speedOpenBtn.hidden;
+    dom.groupParty.hidden = !s || !s.partyOn; // US-72
+    dom.partyModes.hidden = !s || down || !s.partyOn || s.group !== 'party';
   }
 
   /** D-02: required, unique after trimming, case-insensitive. Marks each bad entry inline. */
@@ -4015,7 +4025,7 @@
     dom.friendsModes.hidden = s.ai || s.mode === 'tournament'; // Tournament is picked in Game control, so Players/Teams go
     renderMaxNote();
     dom.catBlock.hidden = s.streak || !board;
-    dom.setupPair.hidden = !s.group && !s.streak; // the timer also serves the Streak and the Daily Challenge
+    dom.setupPair.hidden = (!s.group && !s.streak) || s.group === 'party'; // the timer also serves the Streak and the Daily Challenge
     dom.startRow.hidden = !board && !s.streak;
     dom.streakBlock.hidden = !s.streak;
     renderControlBlock(); // US-52

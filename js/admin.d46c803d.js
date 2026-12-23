@@ -95,6 +95,7 @@
     settingDaily: byId('setting-daily'), // D-74
     settingCrossword: byId('setting-crossword'), // US-58
     settingSpeed: byId('setting-speed'), // US-59
+    settingParty: byId('setting-party'), // US-72
     settingTournamentList: byId('setting-tournament-list'), // US-61: tournament board point values
     tournamentPointsForm: byId('tournament-points-form'), // US-61: under Point values, saved on its own
     tournamentPointsMsg: byId('tournament-points-msg'),
@@ -437,6 +438,7 @@
     dom.settingDaily.checked = settings.daily_enabled !== 0; // D-74: a missing row means on
     dom.settingCrossword.checked = settings.crossword_enabled === 1; // US-58: a missing row means off
     dom.settingSpeed.checked = settings.speed_enabled === 1; // US-59: a missing row means off
+    dom.settingParty.checked = settings.party_enabled === 1; // US-72: a missing row means off
     dom.settingBannerText.value = typeof settings.banner_text === 'string' ? settings.banner_text : BANNER_DEFAULT;
     dom.settingAdsEnabled.checked = settings.ads_enabled === 1; // a missing row means off
     // CHRISTMAS (US-55): a missing row means off / empty greeting
@@ -584,6 +586,7 @@
         daily_enabled: dom.settingDaily.checked ? 1 : 0, // D-74
         crossword_enabled: dom.settingCrossword.checked ? 1 : 0, // US-58
         speed_enabled: dom.settingSpeed.checked ? 1 : 0, // US-59
+        party_enabled: dom.settingParty.checked ? 1 : 0, // US-72
         ads_enabled: adsEnabled ? 1 : 0,
         ads_client: adsClient,
         ads_slot: adsSlot,

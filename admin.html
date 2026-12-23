@@ -8,7 +8,7 @@
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.95e655e0.css">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
 </head>
 <body class="admin">
   <header class="page-header">
@@ -137,6 +137,14 @@
               Beat the Clock
             </label>
             <p class="hint"><span class="copy-old">When on, a "Beat the Clock" button shows next to the Daily Challenge button: a solo race against one clock, where fast correct answers earn extra time. The personal best is kept on each device; a run with 1 or more correct answers goes on the shared Speed leaderboard under the name the player enters (see the Speed leaderboard panel below).</span><span class="copy-new">Shows a "Beat the Clock" button next to Daily Challenge: a solo race against one clock where fast correct answers add time. Each device keeps its personal best. Runs with 1 or more correct answers go on the Speed leaderboard below</span></p>
+          </div>
+          <!-- Party games (US-72, D-90): shows or hides the Party games choice on the game page -->
+          <div class="setting-cell">
+            <label class="check-label" for="setting-party">
+              <input id="setting-party" name="party_enabled" type="checkbox">
+              Party games
+            </label>
+            <p class="hint"><span class="copy-old">When on, a "Party games" choice shows next to Solo and With friends: 2 to 8 players on their own phones; the game controller plays on the page that made the room. The first game is Liar Liar. This switch hides only the choice; party.html still opens by its address. Run sql/migrate-add-party.sql first.</span><span class="copy-new">Shows a "Party games" choice next to Solo and With friends: 2 to 8 players on their own phones. When off, party.html still opens by its address. Run <code>sql/migrate-add-party.sql</code> first</span></p>
           </div>
           <!-- Ads (D-41): Google AdSense banner on the Streak leaderboard screen -->
           <div class="setting-cell">
@@ -429,6 +437,6 @@
   </main>
   </div>
 
-  <script src="js/admin.2b9b0257.js"></script>
+  <script src="js/admin.d46c803d.js"></script>
 </body>
 </html>

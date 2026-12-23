@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party games | Mokh Rush</title>
+  <!-- Party games (US-72, D-90): a player's phone, sent here by join.html after picking a name -->
+  <meta name="robots" content="noindex">
+  <!-- ds-allow-hardcode: the browser bar colour must be a literal; it is --bg of css/style.css -->
+  <meta name="theme-color" content="#0b1026">
+  <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
+  <link rel="stylesheet" href="css/join.97ab5881.css">
+  <link rel="stylesheet" href="css/party.dcf0e130.css">
+  <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
+  <script src="js/i18n.2ddcc3e8.js"></script>
+</head>
+<body class="join">
+  <header class="page-header join-header">
+    <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
+    <div class="ui-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.group"><button type="button" class="ui-lang-btn" data-ui-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" class="ui-lang-btn" data-ui-lang="ar" lang="ar" aria-label="العربية" aria-pressed="false">عربي</button></div>
+  </header>
+
+  <main class="join-main">
+    <p id="play-net" class="msg msg-warning join-net" role="status" hidden></p>
+    <h2 id="play-you" class="join-you" data-i18n="common.loading">Loading...</h2>
+    <p id="play-total" class="join-status"></p>
+
+    <section id="play-stage" class="join-question" aria-labelledby="play-title" hidden>
+      <p id="play-round" class="party-round"></p>
+      <h3 id="play-title" class="jq-head" tabindex="-1"></h3>
+      <p id="play-question" class="jq-text"></p>
+      <div id="play-timer" class="jq-timer" role="timer" aria-labelledby="play-timer-label">
+        <span id="play-timer-label" class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span>
+        <span id="play-timer-value" class="jq-timer-value"></span>
+      </div>
+      <form id="play-form" class="jq-form" novalidate>
+        <label for="play-input" data-i18n="party.fakeLabel">Your fake answer (up to 40 characters)</label>
+        <input id="play-input" class="jq-input" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" dir="auto" enterkeyhint="send" aria-describedby="play-msg">
+        <button type="submit" id="play-send" class="btn btn-primary btn-large" data-i18n="jq.send">Send</button>
+      </form>
+      <ul id="play-options" class="play-options"></ul>
+      <p id="play-msg" class="msg" role="status" hidden></p>
+      <ul id="play-players" class="party-players" hidden></ul>
+      <ol id="play-standings" class="jover-list"></ol>
+      <div id="play-leave" class="play-leave" hidden>
+        <a href="join.html" class="btn btn-primary btn-large" data-i18n="party.joinNew">Join new game</a>
+        <a href="index.html" class="btn btn-home btn-large" data-i18n="join.home">Main Menu</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <nav aria-label="Site" data-i18n-attr="aria-label:nav.site"><a href="how-to-play.html#party" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a></nav>
+  </footer>
+
+  <script src="js/party-view.21d1d614.js"></script>
+  <script src="js/party-play.3b153513.js"></script>
+</body>
+</html>

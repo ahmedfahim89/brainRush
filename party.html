@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party games | Mokh Rush</title>
+  <!-- Party games (US-72, D-90): the game controller's page. Players join with join.html and play on party-play.html -->
+  <meta name="robots" content="noindex">
+  <!-- ds-allow-hardcode: the browser bar colour must be a literal; it is --bg of css/style.css -->
+  <meta name="theme-color" content="#0b1026">
+  <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
+  <link rel="stylesheet" href="css/join.97ab5881.css">
+  <link rel="stylesheet" href="css/party.dcf0e130.css">
+  <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
+  <script src="js/i18n.2ddcc3e8.js"></script>
+</head>
+<body class="join">
+  <header class="page-header join-header">
+    <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
+    <div class="ui-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.group"><button type="button" class="ui-lang-btn" data-ui-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" class="ui-lang-btn" data-ui-lang="ar" lang="ar" aria-label="العربية" aria-pressed="false">عربي</button></div>
+  </header>
+
+  <main class="party-main">
+    <p id="party-net" class="msg msg-warning" role="status" hidden></p>
+    <p id="party-msg" class="msg msg-error" role="alert" hidden></p>
+
+    <!-- The names, before there is a room -->
+    <section id="party-setup" class="setup-block" aria-labelledby="party-setup-title" hidden>
+      <h2 id="party-setup-title" data-i18n="party.name">Party games</h2>
+      <p class="hint" data-i18n="party.setupHint">Enter 2 to 8 names. The game controller plays on this screen, everyone else on their own phone. If the controller is not playing, leave that name empty.</p>
+      <form id="party-form" novalidate>
+        <ol id="party-names" class="entry-list"></ol>
+        <button type="button" id="party-add" class="btn" data-i18n="entry.add.players">Add player</button>
+        <div class="actions">
+          <button type="submit" id="party-create" class="btn btn-primary btn-large" data-i18n="party.create">Create the room</button>
+          <a href="index.html" class="btn btn-large party-home" data-i18n="join.home">Main Menu</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- The running round, its result or the standings. Never holds a secret: the server sends none before the result -->
+    <section id="party-stage" class="party-stage" aria-labelledby="party-title" hidden>
+      <div class="party-head">
+        <div>
+          <p id="party-round" class="party-round"></p>
+          <h2 id="party-title" tabindex="-1"></h2>
+        </div>
+        <div class="party-actions">
+          <button type="button" id="party-end" class="btn btn-danger" data-i18n="party.end">End the game</button>
+          <button type="button" id="party-next" class="btn btn-large"></button>
+        </div>
+      </div>
+      <p id="party-question" class="party-question"></p>
+      <div id="party-timer" class="jq-timer" role="timer" aria-labelledby="party-timer-label">
+        <span id="party-timer-label" class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span>
+        <span id="party-timer-value" class="jq-timer-value"></span>
+        <span id="party-count" class="party-count" role="status"></span>
+      </div>
+      <ul id="party-options" class="party-options"></ul>
+      <ul id="party-players" class="party-players"></ul>
+      <ol id="party-standings" class="jover-list"></ol>
+    </section>
+
+    <!-- The join code and who is in: open in the lobby, folded during a game -->
+    <details id="party-room" class="setup-block party-room" hidden>
+      <summary id="party-room-title"></summary>
+      <p class="hint" data-i18n="room.how.players">Scan the QR code or open the link, then tap your name.</p>
+      <div class="room-share">
+        <div id="party-qr" class="room-qr"></div>
+        <div class="room-details">
+          <p class="room-label" data-i18n="room.code">Room code</p>
+          <p id="party-code" class="room-code" dir="ltr"></p>
+          <p class="room-label" data-i18n="room.link">Link</p>
+          <a id="party-link" class="room-link" dir="ltr" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+      <h3 class="room-list-title" data-i18n="room.listTitle">Who has joined</h3>
+      <ul id="party-joined" class="room-players"></ul>
+      <div class="actions">
+        <button type="button" id="party-close" class="btn btn-danger" data-i18n="party.close">Close the room</button>
+      </div>
+    </details>
+
+    <!-- Pick a game: in the lobby and after the standings -->
+    <section id="party-pick" class="setup-block" aria-labelledby="party-pick-title" hidden>
+      <h2 id="party-pick-title" data-i18n="party.pickTitle">Pick a game</h2>
+      <form id="party-start-form" class="party-game">
+        <h3 data-i18n="party.bluff">Liar Liar</h3>
+        <p class="hint" data-i18n="party.bluffHow">Write a fake answer, then find the real one. 6 rounds. The real answer: +200. Each player you fool: +100.</p>
+        <fieldset class="party-langs">
+          <legend data-i18n="party.qLang">Language of the questions</legend>
+          <label><input type="radio" name="qlang" value="en"> <span lang="en">English</span></label>
+          <label><input type="radio" name="qlang" value="ar"> <span lang="ar">العربية</span></label>
+        </fieldset>
+        <button type="submit" id="party-start" class="btn btn-primary btn-large" aria-describedby="party-need"></button>
+        <p id="party-need" class="hint" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <nav aria-label="Site" data-i18n-attr="aria-label:nav.site"><a href="how-to-play.html#party" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a></nav>
+  </footer>
+
+  <!-- The game controller's own turn (when they play too): a fake, then a pick. Closes once it is sent -->
+  <div id="party-mine" class="double-overlay party-mine" role="dialog" aria-modal="true" aria-labelledby="party-mine-title" hidden>
+    <div class="double-card">
+      <p id="party-mine-name" class="party-round"></p>
+      <h2 id="party-mine-title" class="jq-head" tabindex="-1"></h2>
+      <p id="party-mine-question" class="party-question"></p>
+      <p class="jq-timer" role="timer"><span class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span> <span id="party-mine-timer" class="jq-timer-value"></span></p>
+      <form id="party-mine-form" class="jq-form" novalidate>
+        <label for="party-mine-input" data-i18n="party.fakeLabel">Your fake answer (up to 40 characters)</label>
+        <input id="party-mine-input" class="jq-input" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" dir="auto" enterkeyhint="send" aria-describedby="party-mine-msg">
+        <button type="submit" id="party-mine-send" class="btn btn-primary btn-large" data-i18n="jq.send">Send</button>
+      </form>
+      <ul id="party-mine-options" class="play-options"></ul>
+      <p id="party-mine-msg" class="msg msg-error" role="alert" hidden></p>
+      <button type="button" id="party-mine-end" class="btn btn-small btn-danger party-mine-end" data-i18n="party.end">End the game</button>
+    </div>
+  </div>
+
+  <!-- Another tab of this room has taken over (as Phone buzzer, BUG-52-02) -->
+  <div id="party-taken" class="double-overlay" role="alertdialog" aria-modal="true" aria-labelledby="party-taken-title" aria-describedby="party-taken-text" hidden>
+    <div class="double-card">
+      <p id="party-taken-title" class="double-title room-taken-title" data-i18n="room.takenTitle">Open in another tab</p>
+      <p id="party-taken-text" data-i18n="room.takenText">This game is open in another tab, so changes here no longer reach the phones. Carry on in the other tab, or play here instead.</p>
+      <button type="button" id="party-taken-use" class="btn btn-primary btn-large" data-i18n="room.takenUse">Use this tab</button>
+    </div>
+  </div>
+
+  <script src="js/qrcode.3ccdae91.js"></script>
+  <script src="js/party-view.21d1d614.js"></script>
+  <script src="js/party.1c7945c5.js"></script>
+</body>
+</html>

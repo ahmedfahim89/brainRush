@@ -205,6 +205,8 @@ CREATE TABLE IF NOT EXISTS speed_scores (
 -- name claimed by a phone. Tokens are stored as SHA-256 hashes only; `state` is the board as the
 -- phones may see it (no questions, answers or hidden values). api/rooms.php deletes rooms with no
 -- request for 6 hours. Same tables as sql/migrate-add-rooms.sql.
+-- party (US-72, D-90): the running party game with its secrets (the real answer, who wrote what), read only by
+-- api/party.php. NULL in a Phone buzzer room. Same as sql/migrate-add-party.sql.
 CREATE TABLE IF NOT EXISTS game_rooms (
   id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code       CHAR(6)      NOT NULL,
@@ -223,6 +225,7 @@ CREATE TABLE IF NOT EXISTS game_rooms (
   bet        MEDIUMTEXT   NULL,
   helpers    TINYINT(1)   NOT NULL DEFAULT 0,
   q_hint     TEXT         NULL,
+  party      JSON         NULL,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   seen_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
