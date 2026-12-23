@@ -61,13 +61,13 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <!-- Web app manifest for the Android app (US-40, D-43) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.95e655e0.css">
+  <link rel="stylesheet" href="css/style.aef0eb6f.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.717dbe43.css">
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
   <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.022a1624.js"></script>
+  <script src="js/i18n.2ddcc3e8.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -301,6 +301,12 @@
               <span class="control-text"><span class="control-name" data-i18n="group.friends">With friends</span>
                 <small id="group-friends-hint" class="hint" data-i18n="group.friendsHint">Crush your competitors</small></span>
             </label>
+            <!-- Party games (US-72, D-90): shown when the admin turned it on (party_enabled) -->
+            <label id="group-party" class="control-option group-option" hidden>
+              <input type="radio" name="group" value="party" aria-describedby="group-party-hint">
+              <span class="control-text"><span class="control-name"><span aria-hidden="true">&#127917;</span> <span data-i18n="party.name">Party games</span></span>
+                <small id="group-party-hint" class="hint" data-i18n="group.partyHint">Friendship not guaranteed</small></span>
+            </label>
           </div>
           <!-- Solo modes: AI Roulette (US-69) is Players mode with one name against Mokh Bot; the others open their own setup or run -->
           <div id="solo-modes" class="solo-modes" hidden>
@@ -359,6 +365,13 @@
               </label>
             </div>
           </fieldset>
+          <!-- The games of Party games; each opens its own page -->
+          <div id="party-modes" class="solo-modes party-modes" hidden>
+            <a href="party.html" class="btn mode-card">
+              <span class="mode-card-name"><span aria-hidden="true">&#129317;</span> <span data-i18n="party.bluff">Liar Liar</span></span>
+              <span class="mode-card-desc" data-i18n="party.cardDesc">Fool your friends. 2 to 8 players on their phones</span>
+            </a>
+          </div>
           <!-- With friends (and AI Roulette): the mode toggle and the names -->
           <div id="entries-area" hidden>
             <div id="friends-modes" class="mode-toggle" role="radiogroup" aria-label="Play mode" data-i18n-attr="aria-label:setup.playMode">
@@ -798,6 +811,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.3ac7e5e7.js"></script>
+  <script src="js/game.5816c5c2.js"></script>
 </body>
 </html>

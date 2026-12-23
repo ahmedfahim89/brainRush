@@ -90,6 +90,9 @@
 // - Rooms with no request for ROOM_IDLE_HOURS are deleted on the next rooms request (no cron).
 // - A missing token gives 401, a wrong one 403, an unknown or expired room 404, bad input 400.
 //   A database without the tables or columns (sql/migrate-add-rooms.sql not run) gives 503.
+// - Party games (US-72, D-90): a room whose state has mode 'party' and no board. Its calls (party_*) are in
+//   api/party.php, loaded only for them. It shares lobby, join, state, release, claim and close; every other
+//   call is refused there, because it could read or disturb a round (answers would show who wrote each fake).
 require_once __DIR__ . '/db.php';
 
 const ROOM_IMAGE_PATTERN = '/^img\/questions\/[a-z0-9][a-z0-9-]*\.(svg|jpg|jpeg|png|webp)$/D'; // as IMAGE_PATH_PATTERN
@@ -112,6 +115,7 @@ const ROOM_SCORE_MAX = 1000000000;
 const ROOM_TEXT_MAX = 2000;        // question text (the questions are far shorter)
 const ROOM_ANSWER_MAX = 200;       // a typed answer (VARCHAR(200) in room_answers)
 const ROOM_TIMER_MAX_MS = 600000;  // the timer input allows 5 to 600 seconds
+const ROOM_PARTY_SHARED = ['lobby', 'state', 'join', 'release', 'claim', 'close']; // US-72: the calls a party room also takes
 const ROOM_HELPER_KINDS = ['freeze', 'hint', 'double']; // US-66 (D-81): the phone-only helpers
 const ROOM_FREEZE_NO_TIMER_S = 10; // a Freeze on a question without a timer (the game has none today)
 const ROOM_HINT_MAX = 600;         // characters of a hint pattern (an answer of 255 characters gives 509)
@@ -127,11 +131,22 @@ function rooms_main(): void
     } catch (PDOException $e) {
         // A missing table, or a missing column of a later phone sprint (42S22): the migration has not run.
         if (is_missing_table($e) || ($e->getCode() === '42S22' && (int) ($e->errorInfo[1] ?? 0) === 1054)) {
+            if (is_party_action()) { // US-72: only the party calls read game_rooms.party
+                error_log('BrainRush API: the party column is missing (run sql/migrate-add-party.sql).');
+                json_response(['error' => 'Party games are not set up on this server yet.'], 503);
+            }
             error_log('BrainRush API: the room tables are missing or out of date (run sql/migrate-add-rooms.sql).');
             json_response(['error' => 'Phone buzzer is not set up on this server yet.'], 503);
         }
         throw $e;
     }
+}
+
+/** US-72: the calls of api/party.php. */
+function is_party_action(): bool
+{
+    $action = $_GET['action'] ?? '';
+    return is_string($action) && strpos($action, 'party_') === 0;
 }
 
 /** D-82: the picture of the open question: a known question-picture path, or null (no picture). */
@@ -170,6 +185,12 @@ function route_room_request(PDO $pdo): void
         'bet' => ['POST', 'room_bet'],
         'helper' => ['POST', 'room_helper'],
         'close' => ['POST', 'room_close'],
+        'party_create' => ['POST', 'party_create'],
+        'party_start' => ['POST', 'party_start'],
+        'party_state' => ['GET', 'party_state'],
+        'party_submit' => ['POST', 'party_submit'],
+        'party_advance' => ['POST', 'party_advance'],
+        'party_end' => ['POST', 'party_end'],
     ];
     if (!is_string($action) || !isset($routes[$action])) {
         bad_request('action must be one of: ' . implode(', ', array_keys($routes)));
@@ -177,6 +198,9 @@ function route_room_request(PDO $pdo): void
     [$allowed, $handler] = $routes[$action];
     if ($method !== $allowed) {
         method_not_allowed([$allowed]);
+    }
+    if (is_party_action()) {
+        require_once __DIR__ . '/party.php';
     }
     if ($method === 'POST') {
         $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
@@ -196,7 +220,11 @@ function route_room_request(PDO $pdo): void
 /** No cron on shared hosting: every rooms request first deletes the rooms idle for too long (players go with them). */
 function delete_idle_rooms(PDO $pdo): void
 {
-    $pdo->exec('DELETE FROM game_rooms WHERE seen_at < NOW() - INTERVAL ' . ROOM_IDLE_HOURS . ' HOUR');
+    // A DELETE by seen_at alone also locks rooms in play, and can deadlock with their next change: find first, then by id.
+    $idle = 'seen_at < NOW() - INTERVAL ' . ROOM_IDLE_HOURS . ' HOUR';
+    foreach ($pdo->query("SELECT id FROM game_rooms WHERE $idle")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->exec('DELETE FROM game_rooms WHERE id = ' . (int) $id . " AND $idle");
+    }
 }
 
 /** Server time in milliseconds: the one clock for opening, answers and the phones' countdown. */
@@ -246,6 +274,7 @@ function find_room(PDO $pdo, string $code): array
 {
     $stmt = $pdo->prepare(
         'SELECT id, host_hash, host_session, names, version, q_seq, q_open, q_opened_ms, b_seq, b_open, b_revealed, helpers,
+                state LIKE \'{"mode":"party"%\' AS is_party,
                 TIMESTAMPDIFF(SECOND, seen_at, NOW()) AS idle
            FROM game_rooms
           WHERE code = ? AND seen_at >= NOW() - INTERVAL ' . ROOM_IDLE_HOURS . ' HOUR'
@@ -254,6 +283,10 @@ function find_room(PDO $pdo, string $code): array
     $room = $stmt->fetch();
     if (!$room) {
         not_found('This game has ended or the code is wrong.');
+    }
+    $shared = in_array($_GET['action'] ?? '', ROOM_PARTY_SHARED, true);
+    if (!$shared && ((int) $room['is_party'] === 1) !== is_party_action()) { // US-72: each kind of room takes its own calls
+        conflict('This room is for another kind of game.');
     }
     $room['id'] = (int) $room['id'];
     $room['names'] = (int) $room['names'];
@@ -355,16 +388,22 @@ function room_create(PDO $pdo, array $body): void
 {
     $state = room_state($body['state'] ?? null, null);
     $session = require_session($body['session'] ?? null);
-    $names = count($state['contestants']);
+    $helpers = phone_helpers_setting($pdo);
+    [$code, $token] = insert_room($pdo, $session, $state, $helpers);
+    json_response(['code' => $code, 'host_token' => $token, 'version' => 1, 'helpers' => $helpers], 201);
+}
+
+/** A new room with a free code: [code, host token]. Also used by party_create (US-72). */
+function insert_room(PDO $pdo, string $session, array $state, bool $helpers): array
+{
     $json = encode_state($state);
     $token = new_token();
-    $helpers = phone_helpers_setting($pdo);
     $insert = $pdo->prepare('INSERT INTO game_rooms (code, host_hash, host_session, names, state, helpers) VALUES (?, ?, ?, ?, ?, ?)');
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $code = new_room_code();
         try {
-            $insert->execute([$code, token_hash($token), $session, $names, $json, $helpers ? 1 : 0]);
-            json_response(['code' => $code, 'host_token' => $token, 'version' => 1, 'helpers' => $helpers], 201);
+            $insert->execute([$code, token_hash($token), $session, count($state['contestants']), $json, $helpers ? 1 : 0]);
+            return [$code, $token];
         } catch (PDOException $e) {
             if (!is_duplicate_key($e)) {
                 throw $e;
@@ -463,6 +502,13 @@ function room_join(PDO $pdo, array $body): void
 
     $pdo->beginTransaction();
     try {
+        // One join at a time: two phones that insert first both hold the room row, and neither can then update it (deadlock).
+        $lock = $pdo->prepare('SELECT id FROM game_rooms WHERE id = ? FOR UPDATE');
+        $lock->execute([$room['id']]);
+        if ($lock->fetchColumn() === false) {
+            $pdo->rollBack();
+            not_found('This game has ended or the code is wrong.');
+        }
         $mine = $pdo->prepare('SELECT contestant FROM room_players WHERE room_id = ? AND device_hash = ?');
         $mine->execute([$room['id'], $hash]);
         $held = $mine->fetchColumn();
