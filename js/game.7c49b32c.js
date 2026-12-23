@@ -506,6 +506,8 @@
     crosswordOpenLabel: byId('crossword-open-label'),
     speedOpenBtn: byId('speed-open-btn'),     // US-59: only in index.html (stand-ins in the Integration Quiz)
     speedOpenLabel: byId('speed-open-label'),
+    deadOrbitCard: byId('dead-orbit-card'),   // US-76: a link to the separate game
+    deadOrbitLink: byId('dead-orbit-link'),
     speedPair: byId('speed-pair'),            // the Beat the Clock button and its trophy, kept on one line
     speedOverlay: byId('speed-overlay'),
     streakWheel: byId('streak-wheel'),        // US-68: only in index.html (the Integration Quiz has no wheel)
@@ -755,6 +757,7 @@
     soundBtn: byId('sound-btn'), // US-70
     uiLangBtns: Array.prototype.slice.call(document.querySelectorAll('[data-ui-lang]')), // US-49
   };
+  if (isLocalHost() && dom.deadOrbitLink) dom.deadOrbitLink.href = 'http://localhost:3000/'; // US-76: Dead Orbit's own local server
   if (INTEGRATION) addStandIns(dom);
   // The leaderboard heading's own text key: the Speed leaderboard swaps it and puts it back (US-60).
   const LB_TITLE_KEY = dom.lbTitle.getAttribute('data-i18n');
@@ -1745,6 +1748,7 @@
       finalRoundOn: false, // final_round_enabled from settings (US-44); a new game keeps it
       dailyOn: true,      // daily_enabled from settings (D-74): the Daily Challenge button
       speedOn: false,     // speed_enabled from settings (US-59): the Beat the Clock button
+      deadOrbitOn: false, // dead_orbit_enabled from settings (US-76): the Dead Orbit card
       perGame: null,     // categories_per_game from settings
       timerDefault: null, // timer_seconds from settings
       playable: [],       // [{id, name}] from categories.php?playable=1
@@ -2237,6 +2241,7 @@
       s.dailyOn = settings.daily_enabled !== 0; // D-74: a missing row means on
       s.crosswordOn = settings.crossword_enabled === 1; // US-58: a missing row means off
       s.speedOn = settings.speed_enabled === 1; // US-59: a missing row means off
+      s.deadOrbitOn = settings.dead_orbit_enabled === 1; // US-76: a missing row means off
       s.playable = results[1].filter((c) => isPlainObject(c) && Number.isInteger(c.id) && typeof c.name === 'string')
         .map((c) => ({ id: c.id, name: c.name, nameAr: isFilled(c.name_ar) ? c.name_ar : null }));
       // Kilo Meshakkal (US-53) stays ticked like Surprise, as long as its tile is shown.
@@ -2388,6 +2393,7 @@
     dom.speedOpenBtn.hidden = !solo || down || s.streak || !s.speedOn;
     dom.speedOpenBtn.disabled = dom.dailyOpenBtn.disabled;
     dom.speedPair.hidden = dom.speedOpenBtn.hidden;
+    dom.deadOrbitCard.hidden = !s || down || s.streak || !s.deadOrbitOn || s.group !== 'friends'; // US-76
   }
 
   /** D-02: required, unique after trimming, case-insensitive. Marks each bad entry inline. */

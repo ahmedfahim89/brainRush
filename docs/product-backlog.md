@@ -727,6 +727,14 @@ As a player, I want a funny title at the end, so that everyone has something to 
 - **Given** a game with no closed question, or one partly played before this feature, **then** there are no awards.
 - **Given** Share, **then** each award is a line after the standings.
 
+### US-76 Dead Orbit card (Should)
+As a group with a phone each, we want to find Dead Orbit from Mokh Rush, so that we can switch to a hidden-role game without knowing its address. *(Added 2026-12-23, owner request. Size S. D-91. No migration.)*
+- **Given** `dead_orbit_enabled` is 1, **when** With friends is chosen, **then** a **Dead Orbit** card shows above Game control and opens `https://deadorbit.mokhrush.online/` in the same tab. It does not show under Solo or in maintenance mode.
+- **Given** the setting is 0 or its row is missing, **then** there is no card. Dead Orbit itself keeps running.
+- **Given** Admin > Feature toggles, **then** a **Dead Orbit** checkbox is loaded and saved with **Save feature toggles**.
+- **Given** Arabic, **then** the card says that the game is in English.
+- **Given** localhost, **then** the card opens `http://localhost:3000/`, Dead Orbit's local server.
+
 ## Epic E18 — Seasonal themes
 
 ### US-55 Christmas theme (Should)
@@ -1162,6 +1170,7 @@ US-32. |
 | D-87 | AI Roulette replaces Classic board (US-69) | **Owner decisions 2026-12-17:** (a) The bot's strength is the Admin's existing `bot_accuracy` (as in tournaments); the player does not choose it. (b) The board is as Classic was: the player types a name and picks categories and timer; the **full board** (every enabled point value, not the tournament cut); turn-based like a tournament bot match (coin flip picks who starts, the turn passes after every question, no steal); the player keeps the helpers (if `helpers_enabled`), the bot has none; Host control only. (c) A tie at the end goes to Golden Goal only when `final_round_enabled` is on (the bot bets and answers as in a match); otherwise the normal results with a draw. (d) The Solo **Classic board** card is removed (replaces D-84 a for Solo board play); one person plays the board only through AI Roulette. With friends > Players still needs 2+. (e) Old saved one-player Players games still load. Built as `mode=players` with a second contestant `bot: true` (no new `mode` value). FU-137, FU-139 and FU-140 are superseded. |
 | D-88 | Iftar countdown per player timezone (US-67) | **Owner decision 2026-12-18 (changes D-85 c):** each player sees the iftar of their own location. `js/ramadan.js` sends the browser timezone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) as `api/iftar.php?tz=`; the server looks it up in a fixed whitelist of 21 timezones (Gulf, Levant, Iraq, Yemen, Palestine, Egypt, Sudan, North Africa, Istanbul, London), each mapped to one city and country, and only that city and country are sent to Aladhan (the `tz` value never is). A timezone not on the list, or none, uses the Admin iftar city and country as before; with no Admin city those players get no countdown. No GPS, no permission prompt. One cached answer per city per day. **Accuracy limit:** one city per timezone, so other cities in the same timezone get that city's time (for example Jeddah gets Riyadh's, about 25 minutes off). |
 | D-89 | Game sounds and awards (US-70, US-71) | Developer choices 2026-12-23, for the owner's review: (a) sounds are on by default. (b) They are Web Audio tones, so there are no audio files or licences. (c) The timer stays silent at 0, as D-03 (amended 2026-10-06) decided; only the last 5 seconds tick. (d) The bell is 🔔 / 🔕, because 🔊 already means read aloud. (e) A closed board cell saves its marks and everyone's score (`used[key].marks`, `.scores`; optional, no version bump). (f) The Arabic award titles are AI-drafted and need a native review. |
+| D-91 | Dead Orbit is linked from Mokh Rush (US-76) | **Owner decisions 2026-12-23 (approved plan):** Dead Orbit is a separate game with its own code (repo `deadorbit`, Node and WebSockets) and address. Mokh Rush only links to it, from a card under With friends, off by default. The game is English only. Its start, lobby and end screens link back to Mokh Rush. |
 
 ---
 
