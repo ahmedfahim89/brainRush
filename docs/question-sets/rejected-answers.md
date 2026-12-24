@@ -152,6 +152,7 @@ Unknown: the owner removed 19 AI suggestions on 2026-10-19 (all 5 at 500), and o
 | Plankton (Shamshoun) | 500 | Tiny one-eyed villain of "SpongeBob SquarePants", married to the computer Karen, after the secret burger recipe (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 | Samurai Jack | 600 | 2001 cartoon in which the demon Aku throws a Japanese prince into the future (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
 | The clarinet | 600 | Instrument Squidward plays in "SpongeBob SquarePants" (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
+| Bob the Builder | 200 | 1999 British children's series about a man who fixes things with his talking machines, "Can we fix it? Yes, we can!" (owner asked for a replacement) | 2026-12-24 | auto-2026-12-24-review.md |
 
 ## Egyptians
 
