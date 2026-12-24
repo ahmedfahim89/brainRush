@@ -48,6 +48,19 @@
 .party-hold { width: 100%; min-height: 4rem; touch-action: none; }
 .party-hold.is-held { border-color: var(--gold); }
 
+/* The Big Bid (US-74): the bids, then the count */
+.party-auction { margin-bottom: 0.8rem; }
+.party-auction .hint { margin: 0 0 0.3rem; }
+.party-auction .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.auction-status { margin: 0 0 0.6rem; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.auction-bids { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; max-width: 30rem; }
+.auction-bid { min-height: 4rem; padding: 0.3rem; font-size: 1.6rem; font-weight: 800; }
+.auction-count { margin: 0 0 0.6rem; font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.auction-judge { display: grid; grid-template-columns: 2fr 1fr; gap: 0.6rem; max-width: 30rem; }
+.auction-plus { min-height: 6rem; font-size: 2.4rem; font-weight: 800; }
+.auction-minus { font-size: 1.4rem; font-weight: 800; }
+.auction-judge .btn-danger { grid-column: 1 / -1; justify-self: start; min-height: 2.75rem; }
+
 /* The controller's own turn */
 .party-mine[hidden], .party-mine [hidden] { display: none; }
 .party-mine .double-card { width: min(48rem, 100%); max-width: none; max-height: 100%; overflow-y: auto; text-align: start; }

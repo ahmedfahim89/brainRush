@@ -1,5 +1,5 @@
 <?php
-// Party game rules (US-72, US-73, D-90): matching, tidying, options, the vote, scoring, places. No database needed.
+// Party game rules (US-72 to US-74, D-90): matching, tidying, options, the vote, the judge, scoring, places. No database needed.
 // Run: php tests/party.test.php
 if (PHP_SAPI !== 'cli') {
     exit;
@@ -173,5 +173,52 @@ same('sport', imposter_awards([$round(0, [null, 0, null], true, false, [0, 100, 
 $got = imposter_awards([$round(1, [2, 0, 0], false, null, [0, 300, 0]), $round(0, [1, 2, 1], false, null, [400, 300, 0])], 3);
 same(['comeback', 300], [$got[0]['key'], $got[0]['n']], 'comeback before escape artist');
 same('escape', $got[1]['key'], 'escape artist');
+
+// ---------- The Big Bid (US-74) ----------
+
+// Who counts: 0 is the controller when they play
+same(AUCTION_HOST, auction_judge(false, 0, [0, 1, 2]), 'a controller who only runs the page always counts');
+same(AUCTION_HOST, auction_judge(false, 2, []), 'also with every phone gone');
+same(0, auction_judge(true, 2, [0, 1, 2]), 'the controller counts');
+same(1, auction_judge(true, 0, [0, 1, 2]), 'the controller is the bidder: the next one');
+same(3, auction_judge(true, 0, [0, 3, 4]), 'the next one who is still there');
+same(1, auction_judge(true, 2, [1, 2, 3]), 'the controller is released');
+same(3, auction_judge(true, 2, [2, 3]), 'never the bidder');
+same(null, auction_judge(true, 0, [0]), 'only the bidder is left');
+same(null, auction_judge(true, 0, []), 'nobody is left');
+
+// Leaving a step
+$at = fn (string $phase, bool $plays = true): array => ['phase' => $phase, 'deadline' => 1000, 'question' => ['plays' => $plays, 'bidder' => 0]];
+same([false, true], [auction_ready($at('bid'), [0, 1], 1000), auction_ready($at('bid'), [0, 1], 1001)], 'the bidding ends at 0, without a grace');
+same([false, true], [auction_ready($at('deliver'), [0, 1], 3000), auction_ready($at('deliver'), [0, 1], 3001)], 'the delivery has 2 s more');
+same([true, false], [auction_ready($at('deliver'), [0], 0), auction_ready($at('deliver', false), [0], 0)], 'nobody left to count');
+
+// Points: for the bidder alone
+same([0, 70, 0], auction_gains(1, 7, 'delivered', 3), 'delivered');
+same([0, -70, 0], auction_gains(1, 7, 'failed', 3), 'failed');
+same([0, 0, 0], auction_gains(1, 7, 'nojudge', 3), 'nobody to count');
+same([0, 0, 0], auction_gains(null, 0, 'nobids', 3), 'no bids');
+same([3, 1, 2], party_places([-70, 0, -10]), 'places below 0');
+
+// Awards. A round: bidder, bid, count, outcome, bids, scores
+$round = fn (?int $bidder, int $bid, int $count, string $outcome, array $bids, array $scores): array => compact('bidder', 'bid', 'count', 'outcome', 'bids', 'scores');
+same(null, auction_awards([], 3), 'no round, no awards');
+$none = $round(null, 0, 0, 'nobids', [0, 0, 0], [0, 0, 0]);
+same(['snacks', 'snacks', 'snacks'], $titles(auction_awards([$none], 3)), 'a round without bids');
+$got = auction_awards([$round(0, 5, 5, 'delivered', [2, 1, 0], [50, 0, 0])], 3);
+same(['sport', 'sport', 'snacks'], $titles($got), 'too little for a title');
+same(['key' => 'sport', 'n' => 0, 'of' => null, 'won' => 1, 'kept' => 1], $got[0], 'the fields of an award');
+$kept = $round(0, 5, 5, 'delivered', [2, 3, 0, 0], [50, 0, 0, 0]);
+$failed = $round(2, 8, 2, 'failed', [0, 0, 1, 0], [50, 0, -80, 0]);
+$got = auction_awards([$kept, $kept, $failed, $failed], 4);
+same(['kept', 'raiser', 'talk', 'snacks'], $titles($got), 'keeps their word, just raising the price, all talk');
+same([2, 6, 2], [$got[0]['n'], $got[1]['n'], $got[2]['n']], 'how often');
+same('sport', auction_awards([$round(0, 5, 5, 'delivered', [1, 4, 0], [50, 0, 0])], 3)[1]['key'], '4 bids are not raising the price');
+$close = $round(1, 6, 5, 'failed', [0, 1, 0], [0, -60, 0]);
+$big = $round(2, 10, 10, 'delivered', [0, 0, 1], [0, -60, 100]);
+same(['snacks', 'close', 'spender'], $titles(auction_awards([$close, $big], 3)), 'so close, big spender');
+same('sport', auction_awards([$round(1, 9, 0, 'nojudge', [0, 1, 0], [0, 0, 0])], 3)[1]['key'], 'a bid of 9 is not big, and nobody to count is no failure');
+$got = auction_awards([$round(1, 20, 1, 'failed', [0, 1], [100, -200]), $round(1, 30, 30, 'delivered', [0, 1], [100, 110])], 2);
+same(['comeback', 300], [$got[1]['key'], $got[1]['n']], 'a comeback from below 0');
 
 echo "OK: $checks checks\n";

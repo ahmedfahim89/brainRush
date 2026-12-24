@@ -1,17 +1,19 @@
 <?php
 // Party games (US-72, D-90): 2 to 8 players, one of them the game controller (party.html), the rest on their phones, one room for the evening.
-// The game `bluff` is shown as Liar Liar / افتي يا معلم, `imposter` (US-73) as Who's the Faker? / واحد بيشتغلنا.
+// The game `bluff` is shown as Liar Liar / افتي يا معلم, `imposter` (US-73) as Who's the Faker? / واحد بيشتغلنا,
+// `auction` (US-74) as The Big Bid / بوق كبير.
 // Include-only: api/rooms.php loads it for the party_* calls and does the routing, room codes and tokens.
 //
 //   POST rooms.php?action=party_create   body { contestants: [{ name, color }], session, controller? } -> 201 { code, host_token }
 //        controller true: contestant 0 plays on the host page; the reply also has its device_token. The host page
 //        sends that token with party_start, party_advance and party_state, and then gets that player's view.
-//   POST rooms.php?action=party_start    body { code, host_token, session, game: 'bluff' | 'imposter', lang: 'en' | 'ar' } -> 200 view
+//   POST rooms.php?action=party_start    body { code, host_token, session, game: 'bluff' | 'imposter' | 'auction', lang: 'en' | 'ar' } -> 200 view
 //        409 { reason }: few / few3 (fewer phones than PARTY_GAMES asks for), running (during a game),
-//        questions / words (none is left in this room)
+//        questions / words / prompts (none is left in this room)
 //   POST rooms.php?action=party_advance  body { code, host_token, session, step } -> 200 view
 //        leaves step `step`; when the game has already left it, nothing changes (a double tap scores once)
 //        409 few3: no next round of imposter with fewer than 3 phones
+//        auction: the bidding and the delivery are only left when the view says `ready`; before that nothing changes
 //   POST rooms.php?action=party_end      body { code, host_token, session } -> 200 view
 //        the standings now; a round without a result is dropped. Nothing changes when no game is running
 //   GET  rooms.php?action=party_state&code=[&session=]  header X-Host-Token (host) or X-Device-Token (phone) -> 200 view
@@ -19,15 +21,20 @@
 //        text: a fake answer; option: the picked option, the contestant voted for, or the guessed word.
 //        409 { reason }: late, sent, wait (plays from the next round), truth (the fake is the real answer: try
 //        another), own (their own fake, or a vote for themselves), faker (only the caught faker guesses)
+//        auction: bid (the whole amount) while bidding, 409 outbid / leading; then count (the whole count) or
+//        gave_up: true, only from the one who counts, else 409 judge. A controller who does not play has no
+//        device_token and sends { code, host_token, session, step, count | gave_up } instead
 //
 // Rules:
 // - The server runs the game. game_rooms.party holds all of it, with the secrets (the real answer, who wrote
 //   each fake, the word, the faker); only this file reads it. Every reply is party_view(): built from named fields, step by step,
 //   so a secret can't slip out before the result. The host gets no more than a phone: the host may be playing.
 // - phase: lobby -> write -> pick -> result -> write ... -> end; imposter: talk -> vote -> guess (only when the
-//   faker is caught and still there) -> result. `step` goes up on every move and is also the
+//   faker is caught and still there) -> result; auction: bid -> deliver -> result, or straight to the result
+//   when nobody bids. `step` goes up on every move and is also the
 //   question number (seq) of the entries in room_answers: fakes at the write step, option numbers at the pick step
 //   and the guess, contestants at the vote. Nothing is sent at the talk step: it ends by time or by the host.
+//   Bids and the count are kept in the party column: room_answers takes one entry per player and step.
 //   game_rooms.q_open stays 0, so the Phone buzzer answer call can't write there.
 // - Every change locks the room row first (party_lock), so entries and moves are taken one at a time.
 // - No cron: the host page calls party_advance when the view says `ready` (everyone who can send is in, or the time and a
@@ -40,8 +47,8 @@ require_once __DIR__ . '/questions.php';
 
 const PARTY_MIN = 2; // the controller and one more
 const PARTY_MAX = 8;
-const PARTY_GAMES = ['bluff' => PARTY_MIN, 'imposter' => 3]; // the phones each game needs
-const PARTY_ENTRY = ['write', 'pick', 'vote', 'guess']; // the phases that take an entry
+const PARTY_GAMES = ['bluff' => PARTY_MIN, 'imposter' => 3, 'auction' => PARTY_MIN]; // the phones each game needs
+const PARTY_ENTRY = ['write', 'pick', 'vote', 'guess']; // the phases that take one entry per player
 const PARTY_GRACE_MS = 2000;  // an entry sent in the last second may arrive this late
 const BLUFF_ROUNDS = 6;
 const BLUFF_WRITE_MS = 60000;
@@ -59,6 +66,13 @@ const IMPOSTER_CHOICES = 4;    // words in the last chance; a theme with fewer i
 const IMPOSTER_VOTE_POINTS = 100;
 const IMPOSTER_ESCAPE_POINTS = 200;
 const IMPOSTER_GUESS_POINTS = 100;
+const AUCTION_ROUNDS = 6;
+const AUCTION_BID_MS = 20000;
+const AUCTION_LATE_BID_MS = 6000; // a bid leaves at least this much time to answer it
+const AUCTION_DELIVER_MS = 45000;
+const AUCTION_BID_MAX = 30;      // AUCTION_BID_MAX in js/party-view.js
+const AUCTION_POINTS = 10;       // for each one that was bid
+const AUCTION_HOST = -1;         // the judge when the controller only runs the page
 
 // ---------------------------------------------------------------------------
 // Pure rules (tests/party.test.php)
@@ -315,6 +329,71 @@ function imposter_awards(array $log, int $names): ?array
     return $awards;
 }
 
+/**
+ * US-74: who counts: the controller's page when the controller does not play ($plays), else the first active player
+ * who is not the bidder. The controller is contestant 0, so they come first. null: nobody is left to count.
+ */
+function auction_judge(bool $plays, ?int $bidder, array $active): ?int
+{
+    return $plays ? (array_values(array_diff($active, [$bidder]))[0] ?? null) : AUCTION_HOST;
+}
+
+/** Points of the round, one per contestant. $outcome: nobids, delivered, failed or nojudge. */
+function auction_gains(?int $bidder, int $bid, string $outcome, int $names): array
+{
+    $gains = array_fill(0, $names, 0);
+    $sign = ['delivered' => 1, 'failed' => -1][$outcome] ?? 0;
+    if ($sign !== 0) {
+        $gains[$bidder] = $sign * AUCTION_POINTS * $bid;
+    }
+    return $gains;
+}
+
+/**
+ * US-74: as bluff_awards(). $log: a round each, { bidder, bid, count, outcome, bids: how many each one made, scores }.
+ * Each is { key, n, of: null, won: rounds they won the bidding of, kept: bids delivered }.
+ */
+function auction_awards(array $log, int $names): ?array
+{
+    if ($log === []) {
+        return null;
+    }
+    $stats = array_fill(0, $names, ['won' => 0, 'kept' => 0, 'failed' => 0, 'close' => 0, 'top' => 0, 'raised' => 0, 'behind' => 0, 'sent' => 0]);
+    foreach ($log as $round) {
+        foreach ($round['scores'] as $who => $score) {
+            $stats[$who]['behind'] = max($stats[$who]['behind'], max($round['scores']) - $score);
+            $stats[$who]['sent'] += $round['bids'][$who];
+            $stats[$who]['raised'] += $who === $round['bidder'] ? 0 : $round['bids'][$who];
+        }
+        if ($round['bidder'] === null) {
+            continue;
+        }
+        $bidder = &$stats[$round['bidder']];
+        $bidder['won']++;
+        $bidder['top'] = max($bidder['top'], $round['bid']);
+        $bidder['kept'] += $round['outcome'] === 'delivered' ? 1 : 0;
+        $bidder['failed'] += $round['outcome'] === 'failed' ? 1 : 0;
+        $bidder['close'] += $round['outcome'] === 'failed' && $round['count'] === $round['bid'] - 1 ? 1 : 0;
+        unset($bidder);
+    }
+    $final = end($log)['scores'];
+    $leaders = array_keys($final, max($final), true);
+    $titles = party_titles($stats, [
+        'comeback' => [PARTY_COMEBACK_MIN, fn (array $s, int $who): int => $leaders === [$who] ? $s['behind'] : 0],
+        'kept' => [2, fn (array $s): int => $s['kept']],
+        'talk' => [2, fn (array $s): int => $s['failed']],
+        'close' => [1, fn (array $s): int => $s['close']],
+        'spender' => [10, fn (array $s): int => $s['top']],
+        'raiser' => [5, fn (array $s): int => $s['raised']],
+    ]);
+    $awards = [];
+    foreach ($stats as $who => $s) {
+        [$key, $n] = $titles[$who] ?? [$s['sent'] === 0 ? 'snacks' : 'sport', 0];
+        $awards[] = ['key' => $key, 'n' => $n, 'of' => null, 'won' => $s['won'], 'kept' => $s['kept']];
+    }
+    return $awards;
+}
+
 /** The place of each score, 1 for the highest; equal scores share a place (300, 100, 300 -> 1, 3, 1). */
 function party_places(array $scores): array
 {
@@ -383,15 +462,16 @@ function party_entries(PDO $pdo, array $room, int $step): array
  * The only reply about a game, for the host ($you null) or one phone. Named fields only: the real answer,
  * the authors and the pickers are added at the result and nowhere else. US-73: the word or the faker's role goes to
  * their own seat at the talk step, the choices to the caught faker's seat; nothing else may differ between phones.
+ * $now: when $party was read, if that was not under the lock; the pages drop a view older than the one they show.
  */
-function party_view(PDO $pdo, array $room, array $party, ?int $you): array
+function party_view(PDO $pdo, array $room, array $party, ?int $you, ?int $now = null): array
 {
     [, $players] = room_view($pdo, $room);
     $phones = party_phones($pdo, $room);
     $active = party_active($party, $phones);
     $seat = in_array($you, $active, true) ? $you : null; // a phone that took over a name must not see what the first one sent
     $phase = $party['phase'];
-    $faker = $party['game'] === 'imposter';
+    $game = $party['game'];
     $input = in_array($phase, PARTY_ENTRY, true);
     $sent = $input ? party_entries($pdo, $room, $party['step']) : [];
     $places = party_places($party['scores']);
@@ -403,21 +483,22 @@ function party_view(PDO $pdo, array $room, array $party, ?int $you): array
             'sent' => isset($sent[$i]),
         ];
     }
-    $now = now_ms();
+    $now = $now ?? now_ms();
     $view = [
         'now' => $now,
         'you' => $you,
         'players' => $players,
-        'game' => $party['game'],
+        'game' => $game,
         'phase' => $phase,
         'step' => $party['step'],
         'round' => $party['round'],
-        'rounds' => $faker ? IMPOSTER_ROUNDS : BLUFF_ROUNDS,
+        'rounds' => ['imposter' => IMPOSTER_ROUNDS, 'auction' => AUCTION_ROUNDS][$game] ?? BLUFF_ROUNDS,
         'lang' => $party['lang'],
     ];
     if ($phase === 'end') {
         $log = $party['log'] ?? [];
-        $view['awards'] = $faker ? imposter_awards($log, $room['names']) : bluff_awards($log, $room['names']);
+        $awards = ['imposter' => 'imposter_awards', 'auction' => 'auction_awards'][$game] ?? 'bluff_awards';
+        $view['awards'] = $awards($log, $room['names']);
     }
     if ($phase === 'lobby' || $phase === 'end') {
         return $view;
@@ -429,7 +510,7 @@ function party_view(PDO $pdo, array $room, array $party, ?int $you): array
         $allIn = $input && array_diff($waiting, array_keys($sent)) === [];
         $mine = $seat === null ? null : ($sent[$seat] ?? null);
         $view['deadline'] = $party['deadline'];
-        $view['ready'] = $now > $party['deadline'] + PARTY_GRACE_MS || $allIn;
+        $view['ready'] = $game === 'auction' ? auction_ready($party, $active, $now) : $now > $party['deadline'] + PARTY_GRACE_MS || $allIn;
         $view['mine'] = $mine !== null && $phase !== 'write' ? (int) $mine : $mine;
     }
     if ($phase === 'pick') {
@@ -449,8 +530,18 @@ function party_view(PDO $pdo, array $room, array $party, ?int $you): array
         $view['faker'] = $question['faker'];
         $view['options'] = $seat === $question['faker'] ? array_map(fn (string $text): array => ['text' => $text], $question['choices']) : null;
     }
+    if ($game === 'auction') { // no secrets here: all of it is said aloud
+        $view += ['bidder' => $question['bidder'], 'bid' => $question['bid']];
+        if ($phase !== 'bid') {
+            $view['count'] = $question['count'];
+        }
+        if ($phase === 'deliver') {
+            $view['judge'] = auction_judge($question['plays'], $question['bidder'], $active);
+        }
+    }
     if ($phase === 'result') {
-        $view += $faker ? array_intersect_key($question, array_flip(['word', 'faker', 'votes', 'caught', 'guess'])) : ['options' => $party['options']];
+        $fields = ['imposter' => ['word', 'faker', 'votes', 'caught', 'guess'], 'auction' => ['outcome']][$game] ?? null;
+        $view += $fields ? array_intersect_key($question, array_flip($fields)) : ['options' => $party['options']];
         $view['gains'] = $party['gains'];
     }
     return $view;
@@ -627,6 +718,149 @@ function imposter_result(array $party): array
 }
 
 // ---------------------------------------------------------------------------
+// Auction (US-74): the round's prompt, top bid and count are in $party['question']
+// ---------------------------------------------------------------------------
+
+/**
+ * The next round's bidding with the phones joined now, or the end when the rounds or prompts are over.
+ * $plays: the controller plays on the host page. Asked again each round, so a room made before US-74 works too.
+ */
+function auction_next_round(PDO $pdo, array $room, array $party, bool $plays): array
+{
+    $used = $party['words'] ?? []; // ids of party_prompts, shared with imposter; not in a room made before US-73
+    $prompts = [];
+    if ($party['round'] < AUCTION_ROUNDS) {
+        $text = $party['lang'] === 'ar' ? 'text_ar' : 'text';
+        $rows = $pdo->query("SELECT id, $text AS text FROM party_prompts WHERE game = 'auction' AND enabled = 1")->fetchAll();
+        $prompts = array_filter($rows, fn (array $row): bool => !in_array((int) $row['id'], $used, true));
+    }
+    $party['step']++;
+    $party['options'] = [];
+    if (!$prompts) {
+        $party['question'] = null;
+        $party['phase'] = 'end';
+        return $party;
+    }
+    $prompt = $prompts[array_rand($prompts)];
+    $phones = party_phones($pdo, $room);
+    $party['phase'] = 'bid';
+    $party['round']++;
+    $party['words'] = array_merge($used, [(int) $prompt['id']]);
+    $party['question'] = [
+        'text' => $prompt['text'], 'plays' => $plays, 'bidder' => null, 'bid' => 0, 'count' => 0, 'outcome' => null,
+        'bids' => array_fill(0, $room['names'], 0),
+    ];
+    $party['devices'] = array_map(fn (int $i): ?string => $phones[$i] ?? null, range(0, $room['names'] - 1));
+    $party['deadline'] = now_ms() + AUCTION_BID_MS;
+    return $party;
+}
+
+/** The step may be left: the bidding only by the clock, without the grace (D-90 ag); the delivery also when nobody can count. */
+function auction_ready(array $party, array $active, int $now): bool
+{
+    if ($party['phase'] === 'bid') {
+        return $now > $party['deadline'];
+    }
+    return $now > $party['deadline'] + PARTY_GRACE_MS || auction_judge($party['question']['plays'], $party['question']['bidder'], $active) === null;
+}
+
+/** Leave the current step, or change nothing when it is too early. */
+function auction_advance(PDO $pdo, array $room, array $party, bool $plays): array
+{
+    if ($party['phase'] === 'result') {
+        return auction_next_round($pdo, $room, $party, $plays);
+    }
+    $active = party_active($party, party_phones($pdo, $room));
+    if (!auction_ready($party, $active, now_ms())) {
+        return $party;
+    }
+    if ($party['phase'] === 'bid') {
+        return auction_deliver($party, $active);
+    }
+    $judge = auction_judge($party['question']['plays'], $party['question']['bidder'], $active);
+    return auction_result($party, $judge === null ? 'nojudge' : 'failed');
+}
+
+/** The bidding is over: the top bidder's turn, when there is one and someone can count. */
+function auction_deliver(array $party, array $active): array
+{
+    if ($party['question']['bidder'] === null) {
+        return auction_result($party, 'nobids');
+    }
+    if (auction_judge($party['question']['plays'], $party['question']['bidder'], $active) === null) {
+        return auction_result($party, 'nojudge');
+    }
+    $party['step']++;
+    $party['phase'] = 'deliver';
+    $party['deadline'] = now_ms() + AUCTION_DELIVER_MS;
+    return $party;
+}
+
+/** Score the round. */
+function auction_result(array $party, string $outcome): array
+{
+    $party['question']['outcome'] = $outcome;
+    ['bidder' => $bidder, 'bid' => $bid, 'count' => $count, 'bids' => $bids] = $party['question'];
+    $party['gains'] = auction_gains($bidder, $bid, $outcome, count($party['scores']));
+    $party['scores'] = array_map(fn (int $score, int $gain): int => $score + $gain, $party['scores'], $party['gains']);
+    $party['log'][] = ['bidder' => $bidder, 'bid' => $bid, 'count' => $count, 'outcome' => $outcome, 'bids' => $bids, 'scores' => $party['scores']];
+    $party['step']++;
+    $party['phase'] = 'result';
+    return $party;
+}
+
+/** A bid or a count, checked under the lock. $you: null for the controller's page when they don't play. */
+function auction_submit(PDO $pdo, array $room, array $party, ?int $you, array $body): array
+{
+    $now = now_ms();
+    $grace = ['bid' => 0, 'deliver' => PARTY_GRACE_MS][$party['phase']] ?? null;
+    if (($body['step'] ?? null) !== $party['step'] || $grace === null || $now > $party['deadline'] + $grace) {
+        party_refuse('late', 'Too late: this step is over.');
+    }
+    $active = party_active($party, party_phones($pdo, $room));
+    return $party['phase'] === 'bid' ? auction_bid($body, $party, $you, $active, $now) : auction_count($body, $party, $you, $active);
+}
+
+function auction_bid(array $body, array $party, ?int $you, array $active, int $now): array
+{
+    if (!in_array($you, $active, true)) {
+        party_refuse('wait', 'You play from the next round.');
+    }
+    $bid = $body['bid'] ?? null;
+    if (!is_int($bid) || $bid < 1 || $bid > AUCTION_BID_MAX) {
+        bad_request('bid must be a whole number from 1 to ' . AUCTION_BID_MAX);
+    }
+    if ($you === $party['question']['bidder']) {
+        party_refuse('leading', 'You already have the top bid.');
+    }
+    if ($bid <= $party['question']['bid']) {
+        party_refuse('outbid', 'Someone was faster. Bid higher.');
+    }
+    $party['question']['bidder'] = $you;
+    $party['question']['bid'] = $bid;
+    $party['question']['bids'][$you]++;
+    $party['deadline'] = max($party['deadline'], $now + AUCTION_LATE_BID_MS);
+    return $bid === AUCTION_BID_MAX ? auction_deliver($party, $active) : $party;
+}
+
+/** The new count, or the judge's "Gave up". */
+function auction_count(array $body, array $party, ?int $you, array $active): array
+{
+    if (($you ?? AUCTION_HOST) !== auction_judge($party['question']['plays'], $party['question']['bidder'], $active)) {
+        party_refuse('judge', 'Someone else is counting.');
+    }
+    if (($body['gave_up'] ?? null) === true) {
+        return auction_result($party, 'failed');
+    }
+    $count = $body['count'] ?? null;
+    if (!is_int($count) || $count < 0 || $count > $party['question']['bid']) {
+        bad_request('count must be a whole number from 0 to the bid');
+    }
+    $party['question']['count'] = $count;
+    return $count === $party['question']['bid'] ? auction_result($party, 'delivered') : $party;
+}
+
+// ---------------------------------------------------------------------------
 // Calls
 // ---------------------------------------------------------------------------
 
@@ -696,12 +930,17 @@ function party_start(PDO $pdo, array $body): void
         party_refuse_few($game);
     }
     $party = ['game' => $game, 'lang' => $lang, 'round' => 0, 'log' => []] + $party;
-    $party = $game === 'imposter' ? imposter_next_round($pdo, $room, $party) : bluff_next_round($pdo, $room, $party);
+    $seat = party_seat($pdo, $room, $body['device_token'] ?? null);
+    $party = match ($game) {
+        'bluff' => bluff_next_round($pdo, $room, $party),
+        'imposter' => imposter_next_round($pdo, $room, $party),
+        'auction' => auction_next_round($pdo, $room, $party, $seat !== null),
+    };
     if ($party['phase'] === 'end') {
-        party_refuse($game === 'imposter' ? 'words' : 'questions', 'There is nothing left to play in this game.');
+        party_refuse(['bluff' => 'questions', 'imposter' => 'words', 'auction' => 'prompts'][$game], 'There is nothing left to play in this game.');
     }
     party_save($pdo, $room, $party);
-    json_response(party_view($pdo, $room, $party, party_seat($pdo, $room, $body['device_token'] ?? null)));
+    json_response(party_view($pdo, $room, $party, $seat));
 }
 
 function party_advance(PDO $pdo, array $body): void
@@ -712,13 +951,18 @@ function party_advance(PDO $pdo, array $body): void
         bad_request('step must be the step to leave');
     }
     $party = party_lock($pdo, $room, $body['session']);
+    $seat = party_seat($pdo, $room, $body['device_token'] ?? null);
     if ($step === $party['step'] && $party['phase'] !== 'lobby' && $party['phase'] !== 'end') {
-        $party = $party['game'] === 'imposter' ? imposter_advance($pdo, $room, $party) : bluff_advance($pdo, $room, $party);
+        $party = match ($party['game']) {
+            'bluff' => bluff_advance($pdo, $room, $party),
+            'imposter' => imposter_advance($pdo, $room, $party),
+            'auction' => auction_advance($pdo, $room, $party, $seat !== null),
+        };
         party_save($pdo, $room, $party);
     } else {
         $pdo->commit();
     }
-    json_response(party_view($pdo, $room, $party, party_seat($pdo, $room, $body['device_token'] ?? null)));
+    json_response(party_view($pdo, $room, $party, $seat));
 }
 
 /** The host ends the game early: the standings, with the points of the finished rounds. */
@@ -747,22 +991,38 @@ function party_state(PDO $pdo): void
     } else {
         $you = require_player($pdo, $room, $_SERVER['HTTP_X_DEVICE_TOKEN'] ?? null);
     }
+    $now = now_ms(); // before the read: a poll that a bid or a count overtakes must not look newer than it
     $stmt = $pdo->prepare('SELECT party FROM game_rooms WHERE id = ?');
     $stmt->execute([$room['id']]);
     $party = json_decode((string) $stmt->fetchColumn(), true);
     if (!is_array($party)) { // closed since find_room()
         not_found('This game has ended or the code is wrong.');
     }
-    json_response(party_view($pdo, $room, $party, $you));
+    json_response(party_view($pdo, $room, $party, $you, $now));
 }
 
-/** A fake at the writing step, a number (option, contestant or word) at the others: once per player and step. */
+/**
+ * A fake at the writing step, a number (option, contestant or word) at the others: once per player and step.
+ * US-74: bids and counts, as often as the game allows.
+ */
 function party_submit(PDO $pdo, array $body): void
 {
-    $room = find_room($pdo, require_room_code($body['code'] ?? null));
-    require_player($pdo, $room, $body['device_token'] ?? null); // 401 / 403 before the lock
-    $party = party_lock($pdo, $room, null);
-    $you = require_player($pdo, $room, $body['device_token']); // a release may have come in between
+    $hosted = !isset($body['device_token']) && isset($body['host_token']); // US-74: a controller who only runs the page counts
+    if ($hosted) {
+        $room = require_question_host($pdo, $body);
+        $party = party_lock($pdo, $room, $body['session']);
+        $you = null; // not a player: every entry but a count is refused
+    } else {
+        $room = find_room($pdo, require_room_code($body['code'] ?? null));
+        require_player($pdo, $room, $body['device_token'] ?? null); // 401 / 403 before the lock
+        $party = party_lock($pdo, $room, null);
+        $you = require_player($pdo, $room, $body['device_token']); // a release may have come in between
+    }
+    if ($party['game'] === 'auction') {
+        $party = auction_submit($pdo, $room, $party, $you, $body);
+        party_save($pdo, $room, $party);
+        json_response(party_view($pdo, $room, $party, $you), 201);
+    }
     $now = now_ms();
     if (($body['step'] ?? null) !== $party['step'] || !in_array($party['phase'], PARTY_ENTRY, true) ||
         $now > $party['deadline'] + PARTY_GRACE_MS) {
