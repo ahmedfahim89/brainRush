@@ -13,9 +13,9 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.ea33255a.css">
   <link rel="stylesheet" href="css/join.97ab5881.css">
-  <link rel="stylesheet" href="css/party.f9555ce7.css">
+  <link rel="stylesheet" href="css/party.348bf396.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.86e4fe62.js"></script>
+  <script src="js/i18n.e8bd5503.js"></script>
 </head>
 <body class="join">
   <header class="page-header join-header">
@@ -65,6 +65,8 @@
         <p id="party-word" class="party-word" role="status" dir="auto"></p>
         <button type="button" id="party-hold" class="btn btn-large party-hold" data-i18n="party.hold">Hold to see your word</button>
       </div>
+      <!-- The Big Bid (US-74): the bids, then the count. js/party-view.js fills it -->
+      <div id="party-auction" class="party-auction" hidden></div>
       <ul id="party-options" class="party-options"></ul>
       <ul id="party-players" class="party-players"></ul>
       <ol id="party-standings" class="jover-list"></ol>
@@ -104,6 +106,11 @@
             <input type="radio" name="game" value="imposter" aria-describedby="party-imposter-how">
             <span class="control-text"><span class="control-name" data-i18n="party.imposter">Who's the Faker?</span>
               <small id="party-imposter-how" class="hint" data-i18n="party.imposterHow">Everyone gets the same secret word but one. Find the faker. 3 to 8 players, 5 rounds. A right vote: +100. A faker who gets away: +200.</small></span>
+          </label>
+          <label class="control-option">
+            <input type="radio" name="game" value="auction" aria-describedby="party-auction-how">
+            <span class="control-text"><span class="control-name" data-i18n="party.auction">The Big Bid</span>
+              <small id="party-auction-how" class="hint" data-i18n="party.auctionHow">Bid on how many things you can name in 45 seconds. The top bidder has to name them out loud. 2 to 8 players, 6 rounds. Delivered: +10 for each one bid. Not delivered: −10 for each.</small></span>
           </label>
         </div>
         <fieldset class="party-langs">
@@ -149,7 +156,7 @@
   </div>
 
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/party-view.5371eef0.js"></script>
-  <script src="js/party.1d386040.js"></script>
+  <script src="js/party-view.42d29784.js"></script>
+  <script src="js/party.38490d00.js"></script>
 </body>
 </html>

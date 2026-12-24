@@ -961,7 +961,7 @@ One game per sprint, in the owner's order. Each is deployed once completed and t
 |---|---|---|---|
 | Party Sprint 1 | US-72 Party room and Liar Liar (Bluff) | Card and `party_enabled` switch, rooms, phone page, writing and picking steps, scores | **Live 2026-12-23** (PR #222); the owner's phone test passed the same day |
 | Party Sprint 2 | US-73 Who's the Faker? (was The Imposter) | Voting for a player, secret words, hold-to-reveal, `party_prompts` | **Accepted by the PO and approved by the owner after a local test 2026-12-24** (branch `party-imposter`, plan approved 2026-12-23). Merged as PR #224 and **live 2026-12-24**: live files match PR #224, a scripted round on the live site and the owner's phone test passed (FU-154 done). PR #225 reverted it on main by mistake; restored in the next PR |
-| Party Sprint 3 | US-74 The Auction | Live bidding, host's counter | Planned |
+| Party Sprint 3 | US-74 The Big Bid (was The Auction) | Live bidding, a counter for the judge | **Accepted by the PO and approved for commit by the owner 2026-12-24** (branch `party-auction`, FU-156 done). Next: PR, deploy, live check (FU-157). Story, rules and 60 prompts approved by the owner the same day (FU-155 done) |
 | Party Sprint 4 | US-75 Meen Fina? | Scoring by majority | Planned |
 
 **Done means:** built, tested (at most 2 fix loops) and accepted; owner's local Chrome test; commit, PR and merge; deploy (database backup, SQL import, then code); live check with a full round on at least 3 real phones and a Phone buzzer game. The card stays hidden (`party_enabled` off) until the live check passes. Later sprints turn it off for their deploy. A failed live check is fixed before the next sprint starts.

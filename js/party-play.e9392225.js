@@ -2,7 +2,7 @@
 // phone's place in localStorage (brainrush.phone), which this page reads. Whenever the place is not good any more
 // (none, released, room closed), join.html takes over again and says why.
 // The server (api/party.php) decides everything; this page shows its view, about once a second while it is looked
-// at, and sends one entry per step (a fake, a pick, a vote or a guess). Every text comes from js/i18n.js; names,
+// at, and sends one entry per step (a fake, a pick, a vote or a guess), or bids and counts (US-74). Every text comes from js/i18n.js; names,
 // questions, words and fakes are rendered with textContent.
 'use strict';
 
@@ -10,16 +10,16 @@
   const i18n = window.BrainRushI18n;
   const t = i18n.t;
   const iso = i18n.iso;
-  const { canSend, stepTitle, showQuestion, choices, choiceItems, holdWord, resultItems, playerItem, standingRows } = window.PartyView;
+  const { canSend, stepTitle, showQuestion, choices, choiceItems, holdWord, signed, auctionPanel, resultItems, playerItem, standingRows } = window.PartyView;
   const API = 'api/rooms.php?action=';
   const STORE_KEY = 'brainrush.phone'; // { "<CODE>": { token, at } }, written by js/join.js
   const POLL_MS = 1000;
-  const REFUSALS = ['late', 'sent', 'wait', 'truth', 'own']; // the 409 reasons of party_submit
+  const REFUSALS = ['late', 'sent', 'wait', 'truth', 'own', 'outbid', 'leading', 'judge']; // the 409 reasons of party_submit
 
   const byId = (id) => document.getElementById('play-' + id);
   const dom = {};
   ['net', 'you', 'total', 'stage', 'round', 'title', 'question', 'timer', 'timer-value', 'form', 'input', 'send', 'options',
-    'secret', 'hold', 'word', 'msg', 'players', 'standings', 'leave'].forEach((id) => { dom[id] = byId(id); });
+    'secret', 'hold', 'word', 'auction', 'msg', 'players', 'standings', 'leave'].forEach((id) => { dom[id] = byId(id); });
   const langBtns = Array.from(document.querySelectorAll('[data-ui-lang]'));
 
   const code = String(new URLSearchParams(window.location.search).get('room') || '');
@@ -32,6 +32,9 @@
   let timeUp = false; // this step's time is over and the controller's page has not moved on yet
   let timer = null;
   const renderSecret = holdWord(dom.secret, dom.hold, dom.word, () => view);
+  const renderAuction = auctionPanel(dom.auction, () => view, {
+    send: send, refuse: refuse, submit: (entry, step) => submit(entry, step).then((next) => { refused = null; apply(next); }),
+  });
 
   // shortcut: with storage disabled the phone can't leave join.html with its place, add a hand-over if players report it
   function loadToken() {
@@ -94,6 +97,29 @@
     if (moved) dom.title.focus();
   }
 
+  function submit(entry, step) {
+    return call('party_submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ code: code, device_token: token, step: step }, entry)),
+    });
+  }
+
+  /** The server did not take an entry of `step`. */
+  function refuse(err, step) {
+    if (err.status === 403 || err.status === 404) {
+      backToJoin();
+      return;
+    }
+    if (view.step === step) {
+      refused = REFUSALS.indexOf(err.data.reason) !== -1 ? 'party.refused.' + err.data.reason
+        : err.status === 400 ? 'jq.empty' : 'jq.failed'; // 400: nothing but punctuation
+      if (err.data.reason === 'outbid') poll(); // the new top bid at once
+    }
+    render();
+    if (refused && !dom.form.hidden) dom.input.focus(); // "Try another"
+  }
+
   async function send(entry) {
     if (sending) return;
     sending = true;
@@ -101,26 +127,14 @@
     render();
     const step = view.step;
     try {
-      const next = await call('party_submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ code: code, device_token: token, step: step }, entry)),
-      });
+      const next = await submit(entry, step);
       sending = false;
       apply(next);
+      render();
     } catch (err) {
       sending = false;
-      if (err.status === 403 || err.status === 404) {
-        backToJoin();
-        return;
-      }
-      if (view.step === step) {
-        refused = REFUSALS.indexOf(err.data.reason) !== -1 ? 'party.refused.' + err.data.reason
-          : err.status === 400 ? 'jq.empty' : 'jq.failed'; // 400: nothing but punctuation
-      }
+      refuse(err, step);
     }
-    render();
-    if (refused && !dom.form.hidden) dom.input.focus(); // "Try another"
   }
 
   function onSend(event) {
@@ -146,7 +160,7 @@
     timeUp = isTimeUp();
     const open = canSend(view) && !timeUp;
     dom.you.textContent = t('join.you', { name: iso(me.name) });
-    dom.total.textContent = phase === 'lobby' ? t('party.phoneLobby') : t('party.total', { n: me.score });
+    dom.total.textContent = phase === 'lobby' ? t('party.phoneLobby') : t('party.total', { n: signed(me.score) });
     dom.stage.hidden = phase === 'lobby';
     if (phase === 'lobby') return;
     dom.round.textContent = phase === 'end' ? t('party.' + view.game) : t('party.round', { n: view.round, total: view.rounds });
@@ -154,6 +168,7 @@
     showQuestion(dom.question, view);
     dom.timer.hidden = !view.deadline;
     renderSecret();
+    renderAuction(timeUp);
     renderTimer();
     dom.form.hidden = phase !== 'write' || !open;
     dom.input.disabled = sending;
@@ -181,14 +196,14 @@
     let kind = 'warning';
     if (phase === 'result') {
       const gain = view.gains[view.you];
-      text = t('party.phoneGain', { gain: i18n.ltr('+' + gain) });
+      text = t('party.phoneGain', { gain: signed(gain, true) });
       kind = gain > 0 ? 'success' : 'warning';
     } else if (phase !== 'end' && !me.playing) {
       text = t('party.refused.wait');
     } else if (phase !== 'end' && view.mine !== null) {
       text = t('party.sent.' + phase, { text: iso(phase === 'write' ? view.mine : choices(view).find((o) => o.value === view.mine).text) });
       kind = 'success';
-    } else if (phase !== 'end' && sending) {
+    } else if (phase !== 'end' && sending && view.game !== 'auction') { // a bid or a count shows by itself
       text = t('jq.sending');
     } else if (phase !== 'end' && timeUp) {
       text = t('party.timeUp');
@@ -201,9 +216,9 @@
     dom.msg.hidden = text === '';
   }
 
-  /** The server takes nothing after this (PARTY_GRACE_MS in api/party.php); the controller's page moves the game on. */
+  /** The server takes nothing after this (PARTY_GRACE_MS in api/party.php, none for a bid); the controller's page moves the game on. */
   function isTimeUp() {
-    return Boolean(view.deadline) && Date.now() + offset > view.deadline + 2000;
+    return Boolean(view.deadline) && Date.now() + offset > view.deadline + (view.phase === 'bid' ? 0 : 2000);
   }
 
   function renderTimer() {

@@ -131,7 +131,7 @@ function rooms_main(): void
     } catch (PDOException $e) {
         // A missing table, or a missing column of a later phone sprint (42S22): the migration has not run.
         if (is_missing_table($e) || ($e->getCode() === '42S22' && (int) ($e->errorInfo[1] ?? 0) === 1054)) {
-            if (is_party_action()) { // US-72: only the party calls read game_rooms.party, only imposter (US-73) party_prompts
+            if (is_party_action()) { // US-72: only the party calls read game_rooms.party, only imposter (US-73) and auction (US-74) party_prompts
                 error_log('BrainRush API: the party column or table is missing (run sql/migrate-add-party.sql).');
                 json_response(['error' => 'This party game is not set up on this server yet.'], 503);
             }

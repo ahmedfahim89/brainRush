@@ -3,7 +3,7 @@
 // page only shows the view it gets, about once a second, and asks to move on (party_advance) when the server
 // says the step is `ready` or the host taps. The step it names is left once, however often it is asked.
 // The room is kept in localStorage, so a refreshed page goes on; the newest tab wins, as in Phone buzzer.
-// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen.
+// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen, ?game=auction The Big Bid (US-74).
 // Every text comes from js/i18n.js; names, questions, words and fakes are rendered with textContent.
 'use strict';
 
@@ -11,24 +11,24 @@
   const i18n = window.BrainRushI18n;
   const t = i18n.t;
   const iso = i18n.iso;
-  const { h, canSend, stepTitle, showQuestion, choiceItems, holdWord, optionItem, resultItems, playerItem, standingRows } = window.PartyView;
+  const { h, canSend, stepTitle, showQuestion, choiceItems, holdWord, auctionPanel, optionItem, resultItems, playerItem, standingRows } = window.PartyView;
   const API = 'api/rooms.php?action=';
   const STORE_KEY = 'brainrush.party'; // { code, token }: the room this device hosts; seat: the device token of a controller who plays
   const SESSION = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   const GRACE_MS = 2000; // PARTY_GRACE_MS in api/party.php
-  const GAME_MIN = { bluff: 2, imposter: 3 }; // PARTY_GAMES and PARTY_MAX in api/party.php
+  const GAME_MIN = { bluff: 2, imposter: 3, auction: 2 }; // PARTY_GAMES and PARTY_MAX in api/party.php
   const NAMES_MAX = 8;
   const NAME_MAX = 30; // ROOM_NAME_MAX in api/rooms.php
   const POLL_MS = 1000;
   const TAP_GAP_MS = 800;
-  const REFUSALS = ['few', 'few3', 'running', 'questions', 'words']; // the 409 reasons this page has a text for
-  const ENTRY_REFUSALS = ['late', 'sent', 'wait', 'truth', 'own']; // and those of party_submit
+  const REFUSALS = ['few', 'few3', 'running', 'questions', 'words', 'prompts']; // the 409 reasons this page has a text for
+  const ENTRY_REFUSALS = ['late', 'sent', 'wait', 'truth', 'own', 'outbid', 'leading', 'judge']; // and those of party_submit
   // ds-allow-hardcode: FULL_PALETTE of js/game.js, the contestant colours
   const COLORS = ['#e5484d', '#3e7bfa', '#2fb36d', '#f08c2e', '#9b5de5', '#22b8cf', '#f06bb5', '#a3d13c'];
 
   const byId = (id) => document.getElementById(id);
   const dom = {};
-  ['net', 'msg', 'setup', 'setup-hint', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'secret', 'hold', 'word', 'timer', 'timer-value',
+  ['net', 'msg', 'setup', 'setup-hint', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'secret', 'hold', 'word', 'auction', 'timer', 'timer-value',
     'count', 'options', 'players', 'standings', 'next', 'pick', 'start-form', 'start', 'need', 'room', 'room-title', 'qr',
     'code', 'link', 'joined', 'close', 'taken', 'taken-use', 'mine', 'mine-name',
     'mine-title', 'mine-question', 'mine-timer', 'mine-form', 'mine-input', 'mine-send', 'mine-options', 'mine-msg', 'mine-end', 'end'].forEach((id) => { dom[id] = byId('party-' + id); });
@@ -45,11 +45,15 @@
   let offset = 0;         // server time minus this device's clock (ms)
   let message = null;     // a function that gives the error text, so it follows the interface language
   let busy = false;       // a create, start, advance, release or close is in flight
-  let game = new URLSearchParams(window.location.search).get('game') === 'imposter' ? 'imposter' : 'bluff'; // the chosen one
+  const asked = new URLSearchParams(window.location.search).get('game');
+  let game = Object.keys(GAME_MIN).indexOf(asked) !== -1 ? asked : 'bluff'; // the chosen one
   let langChosen = false; // the host picked the question language; until then it follows the interface
   let movedAt = 0;        // when the step last changed: a second tap must not skip the next step
   let timer = null;
   const renderSecret = holdWord(dom.secret, dom.hold, dom.word, () => view);
+  const renderAuction = auctionPanel(dom.auction, () => view, { // a count doesn't set `busy`: the page goes on polling and moving the game
+    send: sendMine, refuse: refuseMine, submit: (entry, step) => submitMine(entry, step).then((next) => { refused = null; apply(next); }),
+  });
 
   // ---------- Helpers ----------
 
@@ -154,6 +158,7 @@
       dom.net.textContent = t('join.offline');
       dom.net.hidden = false;
     }
+    window.clearTimeout(timer); // sendMine() may have started another
     timer = window.setTimeout(poll, POLL_MS); // also while the tab is hidden: the phones wait for this page
   }
 
@@ -294,8 +299,9 @@
     i18n.apply(document);
     document.title = t('party.name') + ' | ' + t('app.name');
     langBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.getAttribute('data-ui-lang') === i18n.lang())));
-    dom.msg.hidden = !message;
-    if (message) dom.msg.textContent = message();
+    const error = message ? message() : refused && view && view.game === 'auction' ? t(refused) : ''; // the other games have it in the popup
+    dom.msg.hidden = error === '';
+    if (error && dom.msg.textContent !== error) dom.msg.textContent = error;
     dom.setup.hidden = room !== null;
     dom.create.disabled = busy;
     dom['setup-hint'].textContent = t('party.setupHint', { min: GAME_MIN[game] });
@@ -306,6 +312,7 @@
     dom.pick.hidden = !between;
     renderMine();
     renderSecret(); // also without a view: a closed room leaves no word behind
+    renderAuction(Boolean(view) && isTimeUp());
     if (!view) {
       dom.room.hidden = true;
       return;
@@ -315,9 +322,9 @@
     renderRoom(phase);
   }
 
-  /** The server takes nothing after this. */
+  /** The server takes nothing after this. A bid has no grace (D-90 ag). */
   function isTimeUp() {
-    return Date.now() + offset > view.deadline + GRACE_MS;
+    return Date.now() + offset > view.deadline + (view.phase === 'bid' ? 0 : GRACE_MS);
   }
 
   /** The controller plays too: a popup for their fake, pick, vote or guess, until it is sent or the time is up. */
@@ -349,7 +356,27 @@
     if (changed) (write ? dom['mine-input'] : dom['mine-title']).focus();
   }
 
-  /** The controller's entry, sent as a phone sends it. */
+  function submitMine(entry, step) {
+    const who = view.you === null ? { host_token: room.token } : { device_token: room.seat };
+    return call('party_submit', Object.assign({ code: room.code, step: step }, who, entry));
+  }
+
+  /** The server did not take an entry of `step`. */
+  function refuseMine(err, step) {
+    if (err.status === 404) {
+      onError(err);
+      return;
+    }
+    if (view && view.step === step) {
+      refused = ENTRY_REFUSALS.indexOf(err.data.reason) !== -1 ? 'party.refused.' + err.data.reason
+        : err.status === 400 ? 'jq.empty' : 'jq.failed'; // 400: nothing but punctuation
+      if (err.data.reason === 'outbid') poll(); // the new top bid at once
+    }
+    render();
+    if (refused && !dom['mine-form'].hidden) dom['mine-input'].focus();
+  }
+
+  /** The controller's entry, sent as a phone sends it. One who doesn't play has no device token: the count of US-74 goes with the host's. */
   async function sendMine(entry) {
     if (busy) return;
     busy = true;
@@ -357,22 +384,14 @@
     render();
     const step = view.step;
     try {
-      const next = await call('party_submit', Object.assign({ code: room.code, device_token: room.seat, step: step }, entry));
+      const next = await submitMine(entry, step);
       busy = false;
       apply(next);
+      render();
     } catch (err) {
       busy = false;
-      if (err.status === 404) {
-        onError(err);
-        return;
-      }
-      if (view && view.step === step) {
-        refused = ENTRY_REFUSALS.indexOf(err.data.reason) !== -1 ? 'party.refused.' + err.data.reason
-          : err.status === 400 ? 'jq.empty' : 'jq.failed'; // 400: nothing but punctuation
-      }
+      refuseMine(err, step);
     }
-    render();
-    if (refused && !dom['mine-form'].hidden) dom['mine-input'].focus();
   }
 
   function onMine(event) {
@@ -401,7 +420,7 @@
     dom.players.replaceChildren(...view.players.map((p, i) => playerItem(view, p, i)));
     dom.standings.hidden = phase !== 'end';
     dom.standings.replaceChildren(...(phase === 'end' ? standingRows(view) : []));
-    dom.next.hidden = phase === 'end';
+    dom.next.hidden = ['end', 'bid', 'deliver'].indexOf(phase) !== -1; // US-74: nobody ends the bidding early, only the judge the delivery
     dom.end.hidden = phase === 'end';
     dom.end.disabled = busy;
     dom.next.disabled = busy;
@@ -416,6 +435,7 @@
       node.textContent = String(left);
       node.classList.toggle('is-low', left <= 5);
     });
+    renderAuction(isTimeUp());
     if (!dom.mine.hidden && isTimeUp()) render();
   }
 
