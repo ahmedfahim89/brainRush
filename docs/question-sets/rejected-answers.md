@@ -477,3 +477,4 @@ Notes: Gutenberg and Ada Lovelace were removed twice: the seed questions (points
 | Simon Cowell | 300 | British TV judge and producer, "American Idol", pioneer of TV talent shows ("The X Factor", "Got Talent") | 2026-12-22 | auto-2026-12-22-review.md |
 | Jane Goodall | 400 | Pioneer in the study of wild chimpanzees in Tanzania from 1960, died in 2025 aged 91 (owner asked for an easier question) | 2026-12-22 | auto-2026-12-22-2-review.md |
 | Steve Irwin | 500 | "The Crocodile Hunter", Australian zoo owner who shouted "Crikey!", killed by a stingray in 2006 (owner asked for a replacement) | 2026-12-23 | auto-2026-12-23-review.md |
+| George Lucas | 200 | American film pioneer who created "Star Wars", started his own visual effects company in 1975 and sold his film company to Disney in 2012 (owner asked for a replacement) | 2026-12-24 | auto-2026-12-24-2-review.md |
