@@ -34,6 +34,26 @@ function json_response($data, int $code = 200): void
     exit;
 }
 
+const GAME_LOG_DIR = __DIR__ . '/../logs';
+
+/** One log field: control characters (newlines, tabs) become spaces, so a name cannot forge a line. */
+function log_text(string $text): string
+{
+    return trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $text));
+}
+
+/** One line per started game in logs/game-YYYY-MM-DD.log (format: game-log.php). Fields must be log_text()ed. */
+function write_game_log(string $mode, array $players, array $categories): void
+{
+    if (!is_dir(GAME_LOG_DIR)) {
+        mkdir(GAME_LOG_DIR, 0755, true);
+    }
+    $now = time(); // one clock reading, so a game started at midnight lands in the file its line names
+    $line = sprintf("%s | %s: %s | categories: %s\n", date('Y-m-d H:i', $now), $mode, implode(', ', $players), implode(', ', $categories));
+    // FILE_APPEND adds to today's file, or creates it with this first line if it does not exist yet.
+    file_put_contents(GAME_LOG_DIR . '/game-' . date('Y-m-d', $now) . '.log', $line, FILE_APPEND | LOCK_EX);
+}
+
 /** Shortcut for 400 responses. */
 function bad_request(string $message): void
 {
