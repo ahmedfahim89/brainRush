@@ -16,12 +16,13 @@
 //   <YYYY-MM-DD HH:MM, server time> | integration: <name> | categories: Integration Quiz
 //   <YYYY-MM-DD HH:MM, server time> | crossword: - | categories: all
 //   <YYYY-MM-DD HH:MM, server time> | speed: - | categories: all
+// Party games (D-90) are logged by api/party.php itself at each start, with the names of the players in it:
+//   <YYYY-MM-DD HH:MM, server time> | party: <name>, <name> | categories: Liar Liar (or Who's the Faker? / The Big Bid)
 // Category names come from the database, so the log never holds client-made category text. The
 // built-in Kilo Meshakkal column (US-53 / D-53) is MIX_ID (-1) and is logged as MIX_NAME (both in db.php).
 // Public on purpose (every game start calls it); read_json_body() forces a CORS preflight.
 require_once __DIR__ . '/db.php';
 
-const GAME_LOG_DIR = __DIR__ . '/../logs';
 const GAME_LOG_MAX_BY_MODE = ['players' => 6, 'teams' => 4, 'tournament' => 8, 'streak' => 1, 'integration' => 1, 'crossword' => 1, 'speed' => 1]; // MODES limits in js/game.js
 // Modes with more than 1 name at least (a tournament has 3 to 8 contestants: TOURNAMENT_MIN in js/game.js).
 const GAME_LOG_MIN_BY_MODE = ['tournament' => 3];
@@ -33,12 +34,6 @@ const GAME_LOG_FIXED_CATEGORIES = ['tournament' => ['chosen per match']];
 const GAME_LOG_NO_NAME = ['crossword', 'speed'];
 const GAME_LOG_NAME_MAX = 30;      // NAME_MAX in js/game.js (D-22); also the challenger name
 const GAME_LOG_MAX_CATEGORIES = 10; // categories_per_game upper bound
-
-/** One log field: control characters (newlines, tabs) become spaces, so a name cannot forge a line. */
-function log_text(string $text): string
-{
-    return trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $text));
-}
 
 /** The game mode, one of the keys of GAME_LOG_MAX_BY_MODE; absent means 'players'. */
 function read_mode($value): string
@@ -108,20 +103,7 @@ switch ($_SERVER['REQUEST_METHOD']) {
         // A tournament (US-61, D-77 ab) chooses its categories before each match, so it sends none.
         $categories = GAME_LOG_SOLO_CATEGORIES[$mode] ?? GAME_LOG_FIXED_CATEGORIES[$mode] ?? read_category_names(db(), $body['categories'] ?? null);
 
-        if (!is_dir(GAME_LOG_DIR)) {
-            mkdir(GAME_LOG_DIR, 0755, true);
-        }
-        $now = time(); // one clock reading, so a game started at midnight lands in the file its line names
-        $file = GAME_LOG_DIR . '/game-' . date('Y-m-d', $now) . '.log';
-        $line = sprintf(
-            "%s | %s: %s | categories: %s\n",
-            date('Y-m-d H:i', $now),
-            $mode,
-            implode(', ', $players),
-            implode(', ', $categories)
-        );
-        // FILE_APPEND adds to today's file, or creates it with this first line if it does not exist yet.
-        file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+        write_game_log($mode, $players, $categories);
         json_response(['logged' => true], 201);
         break;
 

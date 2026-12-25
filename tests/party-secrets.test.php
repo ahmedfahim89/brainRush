@@ -426,6 +426,11 @@ for ($n = 0; $n < 15; $n++) {
 }
 
 $start = ['game' => 'bluff', 'lang' => 'en'];
+// The game log: this test must run on the server's own folder; it takes its lines out again at the end.
+$logFile = GAME_LOG_DIR . '/game-' . date('Y-m-d') . '.log';
+$logBefore = is_file($logFile) ? file_get_contents($logFile) : null;
+register_shutdown_function(fn () => $logBefore === null ? @unlink($logFile) : file_put_contents($logFile, $logBefore));
+$logged = fn (): array => array_slice(is_file($logFile) ? file($logFile, FILE_IGNORE_NEW_LINES) : [], substr_count((string) $logBefore, "\n"));
 join_phone($room, 0);
 expect(409, call('party_start', host($room, $start)), 'a start with 1 phone', 'few');
 join_phone($room, 1);
@@ -449,6 +454,9 @@ expect(403, call('party_submit', ['code' => $room['code'], 'device_token' => $ba
 $view = expect(200, call('party_start', host($room, $start)), 'party_start');
 check_view($view, null, secrets($room), []);
 expect(409, call('party_start', host($room, $start)), 'a second start', 'running');
+$lines = $logged(); // one for the start that worked, none for the refused ones
+$names = implode(', ', array_column(array_filter($view['players'], fn (array $p): bool => $p['playing']), 'name'));
+ok(count($lines) === 1 && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d \| party: ' . preg_quote($names, '/') . ' \| categories: Liar Liar$/u', $lines[0]) === 1, 'the game log line', $lines);
 
 // The old calls can't touch the round
 foreach ([['open_question', ['question' => []]], ['update_question', ['seq' => 1]], ['close_question', ['seq' => 1]], ['push', ['state' => []]],

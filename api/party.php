@@ -73,6 +73,7 @@ const AUCTION_DELIVER_MS = 45000;
 const AUCTION_BID_MAX = 30;      // AUCTION_BID_MAX in js/party-view.js
 const AUCTION_POINTS = 10;       // for each one that was bid
 const AUCTION_HOST = -1;         // the judge when the controller only runs the page
+const PARTY_TITLES = ['bluff' => 'Liar Liar', 'imposter' => 'Who\'s the Faker?', 'auction' => 'The Big Bid']; // in the game log
 
 // ---------------------------------------------------------------------------
 // Pure rules (tests/party.test.php)
@@ -940,7 +941,14 @@ function party_start(PDO $pdo, array $body): void
         party_refuse(['bluff' => 'questions', 'imposter' => 'words', 'auction' => 'prompts'][$game], 'There is nothing left to play in this game.');
     }
     party_save($pdo, $room, $party);
-    json_response(party_view($pdo, $room, $party, $seat));
+    $view = party_view($pdo, $room, $party, $seat);
+    try { // the game is already running: a log that can't be written must not fail the start
+        $names = array_column(array_filter($view['players'], fn (array $p): bool => $p['playing']), 'name');
+        write_game_log('party', array_map('log_text', $names), [PARTY_TITLES[$game]]);
+    } catch (Throwable $e) {
+        error_log('BrainRush API: the party game log line was not written: ' . $e->getMessage());
+    }
+    json_response($view);
 }
 
 function party_advance(PDO $pdo, array $body): void
