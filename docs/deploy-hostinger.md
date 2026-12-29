@@ -60,7 +60,7 @@ Pick **one** of the two ways below. Either way, the files go into the domain's *
    Hostinger only deploys into an **empty** folder. Delete the default `default.php` / `index.php` placeholder from `public_html` first (File Manager).
 4. Click **Create**, then **Deploy**.
 
-Git deployment copies the **whole repository**, including `docs/`, `sql/`, `.claude/`, `android/` and `README.md`. That is expected: `.htaccess` blocks web access to all of them (you will check this in step 7). `api/config.php` and `password.txt` are git-ignored, so they are not in the repository and a deploy never creates, uploads or overwrites them. Keep it that way: never force-add (`git add -f`) a credentials file.
+Git deployment copies the **whole repository**, including `docs/`, `sql/`, `.claude/` and `README.md`. That is expected: `.htaccess` blocks web access to all of them (you will check this in step 7). `api/config.php` and `password.txt` are git-ignored, so they are not in the repository and a deploy never creates, uploads or overwrites them. Keep it that way: never force-add (`git add -f`) a credentials file.
 
 ### Option B: File Manager or FTP
 
@@ -74,7 +74,7 @@ Upload only what the website needs. Keep the folder structure:
 | `img/` (whole folder, including `img/questions/` with the question pictures) | |
 | `js/` (whole folder, including `js/share.*.js` and `js/speech.*.js`) | **`password.txt`**, and any other local file with passwords or notes (never, under any name) |
 | `api/` (all `.php` files: `auth.php`, `categories.php`, `config.example.php`, `crossword.php`, `daily.php`, `db.php`, `game-log.php`, `points.php`, `question-stats.php`, `questions.php`, `reports.php`, `settings.php`, `speed-scores.php`, `streaks.php`, `integration-quiz.php`) | `logs/` (the server writes its own daily `logs/game-YYYY-MM-DD.log`) |
-| `manifest.webmanifest`, `sw.js`, `offline.html`, and the hidden folder `.well-known/` (with `assetlinks.json`), for the Android app (section 11) | `android/` (the Android app project; it is built on your computer, never served) |
+| `manifest.webmanifest`, `sw.js`, `offline.html`, and the hidden folder `.well-known/` (with `mcp/server-card.json`, for the Claude connector) | |
 
 In hPanel, **Files → File Manager** can upload a `.zip` and extract it. Zip the files from the left column, upload the zip into `public_html`, extract it, then delete the zip. Build the zip from the left column only. Do **not** zip the whole project folder: that would pull in `password.txt` and your local `api/config.php`.
 
@@ -135,7 +135,6 @@ Do these checks in a normal browser window, replacing `your-domain.example`.
 - [ ] `https://your-domain.example/api/config.php`, `/api/config.example.php`, `/api/db.php`
 - [ ] `https://your-domain.example/docs/spec.md` and `/README.md` (Git deployment only; with Option B they do not exist → 404)
 - [ ] `https://your-domain.example/.claude/agents/game-developer.md` (Git deployment only)
-- [ ] `https://your-domain.example/android/` and `/android/twa-manifest.json` (Git deployment only, once the Android app project exists)
 - [ ] `https://your-domain.example/password.txt` (403 from `.htaccess` if a file were there by mistake, otherwise 404; it must never show content)
 - [ ] `https://your-domain.example/logs/game-YYYY-MM-DD.log` with today's date, after one game was started (game start log; read it in File Manager, never over the web)
 - [ ] `https://your-domain.example/css/` (directory listing disabled → 403)
@@ -302,29 +301,12 @@ The database content and `api/config.php` belong to the live site. A redeploy on
 
 ## 9. Ads (Google AdSense, US-38, D-41)
 
-> **Deprecated 2026-12-29 (D-93): skip this section.** Ads will not go live. Keep **Show ads** off in Admin.
-
-The code ships with ads **off**, so you can deploy it before AdSense approves the site. There is no database change.
-
-1. **Deploy the code** (section 8, step 3). With File Manager/FTP, upload `api/settings.php`, `index.html`, `admin.html`, `privacy.html` (new), `terms.html`, `how-to-play.html`, `llms.txt`, `.htaccess`, the new site icon files `img/logo.svg`, `img/favicon-32.png` and `img/apple-touch-icon.png`, and the new hashed `js/game.*.js`, `js/admin.*.js` and `css/style.*.css`, then delete the old js/css files they replace. Check that `https://mokhrush.online/privacy.html` opens.
-2. **Apply for AdSense** at adsense.google.com. Under **Sites**, add **`mokhrush.online`**. Since the move of section 14 the game is on its own root domain (before it, the site was the root domain `integration.ninja` of `brainrush.integration.ninja`).
-3. **Create ads.txt in the game's own folder.** Google reads it from `https://mokhrush.online/ads.txt`.
-   1. Find your publisher ID: AdSense → **Account → Settings → Account information** (`pub-` and 16 digits), or **Sites → mokhrush.online → ads.txt snippet**, which shows the whole line.
-   2. Create a plain-text file named exactly `ads.txt` with this one line, using your own ID: `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`. Use `pub-…` here, not `ca-pub-…`. `f08c47fec0942fa0` is Google's fixed ID, the same for everyone.
-   3. In hPanel, open **File Manager** for the **`mokhrush.online`** website and put `ads.txt` in its `public_html/` folder, next to `index.html`. It is not in git, so a Git deploy leaves it alone.
-   4. Open `https://mokhrush.online/ads.txt` in a private window. It must show the line as plain text (status 200), with at most one redirect. If it shows an old copy or 404, purge the CDN cache (section 6).
-   5. AdSense → **Sites** shows the ads.txt status. It can take a few days to change to **Authorized**.
-4. **Consent messages:** AdSense → **Privacy & messaging** → create and publish the **European regulations** message (EEA/UK/Switzerland) and the **US state regulations** message. Enter `https://mokhrush.online/privacy.html` as the privacy policy URL. The AdSense script shows these messages itself; there is no code for them.
-5. **After approval:** AdSense → **Ads → By ad unit → Display ads** → **Responsive** → create it, then copy the number from `data-ad-slot="…"`.
-6. **Turn ads on:** Admin → **Game settings** → enter the publisher ID (`ca-pub-…`) and the slot ID, tick **Show ads**, and save. Open **Streak leaderboard** from the setup screen (or finish a Streak Challenge run): the banner shows under the buttons. That is also when a first-time European visitor sees the consent message. A new ad unit can take up to an hour to show real ads; until then the area may stay blank.
-7. **Optional, later: H5 Games Ads** (interstitial and rewarded ads, for example between questions). This needs a separate approval. With an approved AdSense account, apply with Google's H5 Games Ads form (adsense.google.com/start/h5-beta/). The loader already defines `adBreak`/`adConfig`, so only the placements need code.
-
-To turn ads off, untick **Show ads**. Maintenance mode also hides them.
+Cancelled and removed from the code on 2026-12-29 (D-93). The steps are in the git history.
 
 ## 10. Search engines and link previews (US-39, D-42)
 
 1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html`, `llms.txt`, the new `robots.txt`, `sitemap.xml` and `img/og-image.png`, and the new hashed `css/style.*.css` (delete the old one). Check that `https://mokhrush.online/robots.txt` and `/sitemap.xml` open.
-2. *(Skip: cancelled 2026-12-29, D-93.)* **Google Search Console** (search.google.com/search-console, same Google account as AdSense):
+2. *(Skip: cancelled 2026-12-29, D-93.)* **Google Search Console** (search.google.com/search-console, your Google account):
    1. **Add property** → **URL prefix** → `https://mokhrush.online/`.
    2. Verify with **HTML file**: download Google's `google….html` file and upload it unchanged into the BrainRush folder in File Manager (next to `index.html`), then click **Verify**. **Keep the file there**: deleting it un-verifies the site. A Git deploy does not remove it, because it is not in the repository.
    3. **Sitemaps** → enter `sitemap.xml` → **Submit**. The status should become **Success**.
@@ -337,29 +319,7 @@ To turn ads off, untick **Show ads**. Maintenance mode also hides them.
 
 ## 11. Android app (US-40, D-43)
 
-> **Deprecated 2026-12-29 (D-93): skip this section.** The Android app will not be released.
-
-The Android app is a Trusted Web Activity: it opens this site full screen in Chrome, so every web deploy also updates the app. This web part can go live on its own, before the app exists. There is no database change.
-
-1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload:
-   - the new files at the site root: `manifest.webmanifest`, `sw.js`, `offline.html`;
-   - the hidden folder **`.well-known/`** with `assetlinks.json` (show hidden files, as for `.htaccess`);
-   - the icons `img/icon-192.png`, `img/icon-512.png` and `img/icon-maskable-512.png`;
-   - **`.htaccess`** (it now blocks `android/`, sends the manifest and `assetlinks.json` with the right types, and gives `sw.js` `no-cache`);
-   - `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html` (it shares the stylesheet), `sitemap.xml`, and the new hashed `js/game.*.js`, `js/app.*.js` (new: app mode, loaded by the game, guide, Terms and Privacy pages) and `css/style.*.css`; then delete the old js/css files they replace.
-2. **Purge the Hostinger CDN cache** (section 6), so the new `sw.js`, `manifest.webmanifest` and `assetlinks.json` are served instead of a missing or old copy.
-3. **Checks** in Chrome on a computer:
-   - `https://mokhrush.online/manifest.webmanifest` opens. DevTools (F12) → **Application → Manifest** shows no errors and all three icons, including the maskable one.
-   - **Application → Service workers** shows `sw.js` as activated. Tick **Offline** there and reload: the "You're offline" page shows. Untick it again.
-   - `https://mokhrush.online/.well-known/assetlinks.json` opens with status 200 as JSON. With Git deployment, `/android/` returns 403 once the app project exists.
-   - `https://mokhrush.online/?source=twa` in a new tab: the Admin link is hidden, the Streak leaderboard shows no ad, and How to play / Terms / Privacy open in the same tab. A normal tab without `?source=twa` is unchanged.
-4. **Signing fingerprint in `assetlinks.json` (before the app is tested).** Since 2026-10-26 the file in the repository holds the upload key's fingerprint (also listed in `android/README.md`), so steps 1 and 2 are done; step 3 is still open. Chrome only opens the app without a URL bar when the file lists the SHA-256 fingerprint of the key that signed the app.
-   1. When the Android project is created, Bubblewrap creates the upload key (outside the repository) and prints its SHA-256 fingerprint (`AB:CD:…`, 32 pairs). `bubblewrap fingerprint generateAssetLinks` writes a ready `assetlinks.json` with it. `keytool -list -v -keystore <keystore file>` also shows it.
-   2. Replace the placeholder with that fingerprint, merge it through a pull request, deploy, and **purge the CDN** again.
-   3. After the first upload to Play Console, copy the **App signing key certificate** SHA-256 (Play Console → your app → **App integrity** → **App signing**) into `sha256_cert_fingerprints` as a second entry. Apps installed from Google Play are signed with that key, so without it they show a URL bar. Deploy and **purge the CDN** again.
-   4. Check the live file in a private window (status 200, the right fingerprints), then with Google's checker: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://mokhrush.online&relation=delegate_permission/common.handle_all_urls` must list the package `ninja.integration.brainrush`.
-   Fingerprints are public and safe to commit. The keystore and its passwords are not: keep them outside the repository and back them up.
-5. **Later changes.** A changed `offline.html` needs a new `CACHE` version in `sw.js` (for example `brainrush-offline-v2`), or phones keep showing the old copy. A changed icon needs a new file name, like the question pictures.
+Cancelled and removed from the code on 2026-12-29 (D-93). The steps are in the git history. `manifest.webmanifest`, `sw.js` and `offline.html` stay, for the website: a changed `offline.html` needs a new `CACHE` version in `sw.js`, or browsers keep the old copy.
 
 ## 12. About and Contact pages (US-41, D-44)
 
@@ -399,12 +359,10 @@ On 2026-12-04 the game moved from `brainrush.integration.ninja` to its own domai
 **C. Check**
 1. `https://mokhrush.online/` loads, the board shows questions, Admin asks for the login and the login works.
 2. `https://brainrush.integration.ninja/how-to-play.html?x=1` ends on `https://mokhrush.online/how-to-play.html?x=1`. In a private window, `curl -sI https://brainrush.integration.ninja/api/categories.php` shows `307` with `location: https://mokhrush.online/api/categories.php`.
-3. `https://mokhrush.online/sql/schema.sql` and `/api/config.php` are blocked (403/404), and `/.well-known/assetlinks.json` opens as JSON.
+3. `https://mokhrush.online/sql/schema.sql` and `/api/config.php` are blocked (403/404).
 
 **D. After the move**
 - *(Skip: cancelled 2026-12-29, D-93.)* **Search Console:** add a property for `https://mokhrush.online/` and verify it (Google gives a new file or meta tag for it). Then open the **old** property → **Settings → Change of address** → pick the new one. The old property must stay verified. Its `google….html` file stays reachable on the old host, because the redirect rule skips it. Submit `https://mokhrush.online/sitemap.xml` in the new property.
-- *(Skip: cancelled 2026-12-29, D-93.)* **AdSense:** add `mokhrush.online` under **Sites**, put `ads.txt` in the new site's `public_html` (section 9, step 3), and change the privacy policy URL in the consent messages to `https://mokhrush.online/privacy.html`.
-- *(Skip: cancelled 2026-12-29, D-93.)* **Android app:** build a new version (versionCode 2, which now opens mokhrush.online) with Bubblewrap and upload it (section 11). The package name `ninja.integration.brainrush` and the signing key stay the same, so `.well-known/assetlinks.json` works on the new domain unchanged. Check it with Google's checker using `source.web.site=https://mokhrush.online`. An installed old version follows the redirect, but shows a Chrome address bar until it is updated.
 - **Claude connector:** the connector URL is now `https://mokhrush.online/api/mcp.php` (`docs/claude-connector.md`). Existing connectors keep working through the 307, but re-add them with the new URL.
 - **What does not move:** what each browser keeps for itself (localStorage: a running game, streak name and hearts, Daily and Crossword progress). It belongs to the old domain, and browsers do not share it with another domain. Players start fresh there once. Everything in the database moves.
 - Keep the old domain and its hosting for at least a year, so old links and Google keep finding the game.

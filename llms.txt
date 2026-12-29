@@ -35,4 +35,4 @@ This file lists no questions or answers, on purpose.
 - [About](https://mokhrush.online/about.html): what Mokh Rush is, who makes it and how the questions are made
 - [Contact](https://mokhrush.online/contact.html): email for corrections, ideas and data requests
 - [Terms of Service](https://mokhrush.online/terms.html): rules for using the site
-- [Privacy Policy](https://mokhrush.online/privacy.html): what the game saves, and how the Google AdSense ads on the Streak leaderboard screen use cookies
+- [Privacy Policy](https://mokhrush.online/privacy.html): what the game saves and what stays in the browser

@@ -1,6 +1,6 @@
 <?php
-// GET  /api/settings.php  -> { categories_per_game, timer_seconds, banner_enabled, banner_text, start_game_hidden, helpers_enabled, ads_enabled, final_round_enabled, daily_enabled, crossword_enabled, speed_enabled, party_enabled, ads_client, ads_slot }
-// PUT  /api/settings.php  body { categories_per_game?, timer_seconds?, banner_enabled?, banner_text?, start_game_hidden?, helpers_enabled?, ads_enabled?, final_round_enabled?, daily_enabled?, crossword_enabled?, speed_enabled?, party_enabled?, ads_client?, ads_slot? } -> updated settings
+// GET  /api/settings.php  -> { categories_per_game, timer_seconds, banner_enabled, banner_text, start_game_hidden, helpers_enabled, final_round_enabled, daily_enabled, crossword_enabled, speed_enabled, party_enabled }
+// PUT  /api/settings.php  body { categories_per_game?, timer_seconds?, banner_enabled?, banner_text?, start_game_hidden?, helpers_enabled?, final_round_enabled?, daily_enabled?, crossword_enabled?, speed_enabled?, party_enabled? } -> updated settings
 // Writes need admin access (require_admin: 401/403 otherwise).
 // Also admin_unslop (0/1, missing row = 0): the new Admin page design (unslop, 2026-12-01).
 // Also dead_orbit_enabled (0/1, missing row = 0): the Dead Orbit card under With friends (US-76, D-91).
@@ -50,7 +50,6 @@ const SETTING_RULES = [
     'start_game_hidden'   => [0, 1], // maintenance mode: hides Start Game and shows an overlay
     'helpers_enabled'     => [0, 1], // 3 choices, Swap and Skip; a missing row counts as on
     'phone_helpers_enabled' => [0, 1], // helpers in Phone buzzer games (owner, US-64); a missing row counts as off
-    'ads_enabled'         => [0, 1], // AdSense banner on the Streak leaderboard (D-41); a missing row counts as off
     'final_round_enabled' => [0, 1], // final wager round before Results (US-44); a missing row counts as off
     'daily_enabled'       => [0, 1], // Daily Challenge button (US-43, D-74); a missing row counts as on
     'crossword_enabled'   => [0, 1], // Daily Crossword button (US-58, D-72 m); a missing row counts as off
@@ -79,13 +78,6 @@ const EMPTY_TEXT_ALLOWED = ['christmas_banner_text',
 // RAMADAN (US-67, D-85): city and country are sent to the prayer API, so letters, spaces and hyphens only.
 const RAMADAN_PLACE_NAMES = ['ramadan_city', 'ramadan_country'];
 
-// AdSense IDs (D-41): public values that go into the page, so only their format is checked.
-// Empty is allowed so the admin can clear them.
-const AD_SETTING_RULES = [
-    'ads_client' => ['/^(ca-pub-\d{10,20})?$/', 'ads_client must look like ca-pub-1234567890123456'],
-    'ads_slot'   => ['/^\d{0,20}$/', 'ads_slot must be the ad unit number (digits only)'],
-];
-
 /** Current settings: integers and text (null if a row is missing). */
 function load_settings(PDO $pdo): array
 {
@@ -94,7 +86,7 @@ function load_settings(PDO $pdo): array
     foreach (array_keys(SETTING_RULES) as $name) {
         $settings[$name] = isset($rows[$name]) ? (int) $rows[$name] : null;
     }
-    foreach (array_merge(array_keys(TEXT_SETTING_RULES), array_keys(AD_SETTING_RULES)) as $name) {
+    foreach (array_keys(TEXT_SETTING_RULES) as $name) {
         $settings[$name] = isset($rows[$name]) ? (string) $rows[$name] : null;
     }
     $settings['daily_enabled'] = $settings['daily_enabled'] ?? 1; // D-74: a missing row means on (it was always shown)
@@ -147,25 +139,12 @@ function validate_settings(array $body): array
             bad_request("$name must be letters, spaces or hyphens");
         }
     }
-    foreach (AD_SETTING_RULES as $name => [$pattern, $message]) {
-        if (!array_key_exists($name, $body)) {
-            continue;
-        }
-        if ($body[$name] !== null && !is_string($body[$name])) {
-            bad_request("$name must be text");
-        }
-        $value = trim((string) $body[$name]);
-        if (!preg_match($pattern, $value)) {
-            bad_request($message);
-        }
-        $updates[$name] = $value;
-    }
     if (array_key_exists('tournament_points', $body)) {
         $updates['tournament_points'] = normalize_tournament_points($body['tournament_points']); // US-61
     }
     if (!$updates) {
         bad_request('Provide at least one of: ' . implode(', ', array_merge(
-            array_keys(SETTING_RULES), array_keys(TEXT_SETTING_RULES), array_keys(AD_SETTING_RULES), ['tournament_points'])));
+            array_keys(SETTING_RULES), array_keys(TEXT_SETTING_RULES), ['tournament_points'])));
     }
     return $updates;
 }

@@ -59,15 +59,15 @@
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
-  <!-- Web app manifest for the Android app (US-40, D-43) -->
+  <!-- Web app manifest: name and icons when the site is added to a home screen -->
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.ea33255a.css">
+  <link rel="stylesheet" href="css/style.499a0b22.css">
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.f1acf290.css">
   <!-- RAMADAN (US-67, D-85): seasonal theme, only active under body.theme-ramadan; remove after Eid -->
   <link rel="stylesheet" href="css/ramadan.e3220603.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.25465534.js"></script>
+  <script src="js/i18n.1b3fa212.js"></script>
 </head>
 <body class="game">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -727,8 +727,6 @@
         <button type="button" id="lb-new" class="btn btn-large" data-i18n="common.newGame">New Game</button>
         <button type="button" id="lb-back" class="btn btn-primary btn-large" data-i18n="common.back">Back</button>
       </div>
-      <!-- Ads (D-41): filled by game.js when the admin turned ads on; the only ad screen -->
-      <aside id="ad-leaderboard" class="ad-slot" aria-label="Advertisement" hidden data-i18n-attr="aria-label:ad.label"><span class="ad-label" data-i18n="ad.label">Advertisement</span></aside>
     </section>
 
     <!-- Daily Challenge result (US-43, D-46): after the run, and whenever this device opens the
@@ -821,8 +819,6 @@
     <p>&copy; 2026 <span data-i18n="app.name">Mokh Rush</span> &middot; Ahmed Fahim</p>
   </footer>
 
-  <!-- Android app mode (US-40, D-43): loaded before game.js, which reads it -->
-  <script src="js/app.f45efb7d.js"></script>
   <!-- Sharing (US-43, US-46): loaded before game.js, which uses it -->
   <script src="js/share.4fcf5fb3.js"></script>
   <!-- Game sounds (US-70) and end-of-game awards (US-71): loaded before game.js, which uses them -->
@@ -832,6 +828,6 @@
   <script src="js/speech.019a1850.js"></script>
   <!-- QR code of the Phone buzzer join link (US-52): loaded before game.js, which uses it -->
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/game.1aeb44e3.js"></script>
+  <script src="js/game.dd0e3396.js"></script>
 </body>
 </html>
