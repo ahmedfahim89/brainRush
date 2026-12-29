@@ -191,6 +191,7 @@
   };
   const GROUP_KEY = 'brainrush.setupGroup'; // CR mode-picker: the last Solo / With friends choice on this device
   const GROUPS = ['solo', 'friends', 'party']; // party (US-72): only while the admin has it on
+  const GROUP_AI = 'ai'; // FU-146: saved in place of 'solo' while the last solo game started is AI Roulette
 
   // Six distinct contestant colors; `ink` is the readable text color on that background (dark navy on
   // all six, so every card meets WCAG AA 4.5:1, FU-75); `name` is the key of the color's name
@@ -1540,17 +1541,28 @@
       streak: false,      // Streak Challenge chosen (US-33): its name field replaces the player row
       control: 'host',    // US-52: Game control, Host control by default (Players and Teams only)
       group: loadGroup(), // CR mode-picker: 'solo', 'friends' or null (first visit: only the two cards)
-      ai: false,          // Solo > AI Roulette (US-69): Players mode with one name, Mokh Bot added at Start
+      ai: savedGroup() === GROUP_AI, // Solo > AI Roulette (US-69): Players mode with one name, Mokh Bot added at Start
+      friends: null,      // FU-145: { mode, control, names } of With friends, kept while AI Roulette shows one name
     };
   }
 
-  function loadGroup() {
+  function savedGroup() {
     try {
-      const group = window.localStorage.getItem(GROUP_KEY);
-      return GROUPS.indexOf(group) !== -1 ? group : null;
+      return window.localStorage.getItem(GROUP_KEY);
     } catch (err) {
       return null;
     }
+  }
+
+  function loadGroup() {
+    const group = savedGroup();
+    if (group === GROUP_AI) return 'solo';
+    return GROUPS.indexOf(group) !== -1 ? group : null;
+  }
+
+  /** FU-146: another solo game was started, so the next setup opens on the Solo cards with none chosen. */
+  function forgetAi() {
+    if (savedGroup() === GROUP_AI) saveGroup('solo');
   }
 
   function saveGroup(group) {
@@ -1779,21 +1791,35 @@
     const s = state.setup;
     if (!s || GROUPS.indexOf(event.target.value) === -1) return;
     s.group = event.target.value;
-    s.ai = false;
+    leaveAi(s);
     saveGroup(s.group);
     setEntryMinError('');
     clearMessage(dom.startMsg);
     renderEntries();
+    renderCatBlockMode();
     renderSetupMode();
+  }
+
+  /** FU-145: AI Roulette is no longer chosen; the With friends mode, control and other names come back. */
+  function leaveAi(s) {
+    s.ai = false;
+    if (!s.friends) return;
+    s.mode = s.friends.mode;
+    s.control = s.friends.control;
+    s.friends.names.forEach((e) => {
+      if (e.avatar === s.entries[0].avatar) e.avatar = ''; // picked in AI Roulette meanwhile: renderEntries gives a free one
+      s.entries.push(e);
+    });
+    s.friends = null;
   }
 
   /** Solo > AI Roulette (US-69, D-87): one name against Mokh Bot, Host control, the normal categories and timer. */
   function onAiOpen() {
     const s = state.setup;
     if (!s) return;
+    if (!s.ai) s.friends = { mode: s.mode, control: s.control, names: s.entries.splice(1) };
     s.ai = true;
     s.mode = 'players';
-    s.entries.length = 1;
     s.control = 'host';
     setEntryMinError('');
     renderEntries();
@@ -2425,7 +2451,10 @@
       control: s.mode !== 'tournament' && s.control === 'phone' ? 'phone' : 'host', // US-52 (D-80 b)
       current: null,
     };
-    if (s.ai) addAiBot(game, s.botTickets);
+    if (s.ai) {
+      addAiBot(game, s.botTickets);
+      saveGroup(GROUP_AI); // FU-146: New Game and the next visit open on AI Roulette
+    }
     return game;
   }
 
@@ -3818,7 +3847,7 @@
     const s = state.setup;
     if (!s || s.streak) return;
     s.streak = true;
-    s.ai = false;
+    leaveAi(s);
     if (!dom.streakNameInput.value.trim()) {
       dom.streakNameInput.value = cleanName(s.entries[0].name).slice(0, NAME_MAX);
     }
@@ -5394,6 +5423,7 @@
 
   /** Remember which solo mode started last (see LAST_SOLO_KEY). */
   function markSoloRun(mode) {
+    forgetAi();
     try {
       window.localStorage.setItem(LAST_SOLO_KEY, JSON.stringify({ mode: mode, at: Date.now() }));
     } catch (err) {
@@ -6464,6 +6494,7 @@
 
   /** Show today's puzzle: this device's progress on it when there is one, else a fresh start. */
   function openCrossword(puzzle) {
+    forgetAi();
     const saved = crossword || loadCrossword();
     if (saved && saved.date === puzzle.date && samePuzzle(saved, puzzle)) {
       crossword = saved;
