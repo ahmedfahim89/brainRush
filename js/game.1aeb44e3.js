@@ -215,7 +215,8 @@
   // Avatars: every contestant picks one (shown beside the name); the colour is assigned automatically.
   const AVATARS = [0x1f436, 0x1f431, 0x1f42d, 0x1f439, 0x1f430, 0x1f98a, 0x1f43b, 0x1f43c, 0x1f428, 0x1f42f,
     0x1f981, 0x1f42e, 0x1f437, 0x1f438, 0x1f435, 0x1f414, 0x1f427, 0x1f989, 0x1f984, 0x1f422, 0x1f419,
-    0x1f42c, 0x1f988, 0x1f995].map((cp) => String.fromCodePoint(cp));
+    0x1f42c, 0x1f988, 0x1f995, 0x1f4a9].map((cp) => String.fromCodePoint(cp));
+  const AVATAR_NAMES = { [String.fromCodePoint(0x1f4a9)]: 'Ramy' }; // picking one of these fills in the name
   /** The avatar and a space, or '' (games saved before avatars have none). */
   function av(c) { return c && typeof c.avatar === 'string' && c.avatar ? c.avatar + ' ' : ''; }
 
@@ -1972,7 +1973,11 @@
         text: a,
         disabled: taken.indexOf(a) !== -1,
         'aria-pressed': a === entry.avatar ? 'true' : 'false',
-        onclick: () => { entry.avatar = a; toggleAvatarPicker(entry); },
+        onclick: () => {
+          entry.avatar = a;
+          if (AVATAR_NAMES[a]) { entry.name = AVATAR_NAMES[a]; entry.error = ''; }
+          toggleAvatarPicker(entry); // re-renders the row, so the new name shows
+        },
       })));
   }
 
