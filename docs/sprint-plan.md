@@ -30,7 +30,7 @@ Owner: Scrum Master. Inputs: `docs/spec.md`, `docs/product-backlog.md` (US-01..U
 | Phone 1 | Rooms, joining, live board (US-52) | Done, merged PR #162 (live 2026-11-27, FU-127) |
 | Phone 2 | Questions and answers on phones (US-64) | Done, merged PR #163 (live 2026-11-27, FU-127) |
 | Phone 3 | Golden Goal bets on phones, release (US-65) | Accepted by the PO 2026-11-27 (D-80 ar to ba), owner's check done (FU-126), merged PR #164 (live 2026-11-27, FU-127); release (live smoke test with 3+ real phones, FU-127) and AR review (FU-121) open |
-| 15 | Rewarded second chance in Streak (US-51) | Planned (later; blocked by FU-23) |
+| 15 | Rewarded second chance in Streak (US-51) | Cancelled 2026-12-29 (D-93) |
 
 Flow per sprint: game-developer implements -> game-tester tests (max 2 fix loops) -> product-owner accepts -> scrum-master updates status -> commit on branch `sprint-N` + PR to `main`.
 
@@ -749,7 +749,7 @@ The story sentence now states the tiebreaker purpose (D-52 d). PO decisions on t
 
 ---
 
-## Sprint 15 — Rewarded second chance in Streak (US-51) — later, blocked
+## Sprint 15 — Rewarded second chance in Streak (US-51) — cancelled 2026-12-29 (D-93)
 
 **Goal:** In a Streak run on the website, one wrong answer per run can be forgiven after the player watches a rewarded ad. (Owner: later, its own sprint.)
 **Stories:** US-51
@@ -798,7 +798,7 @@ The story sentence now states the tiebreaker purpose (D-52 d). PO decisions on t
 | Phone 2 | US-64 (accepted 2026-11-27, merged PR #163, live 2026-11-27) |
 | Phone 3 | US-65 (accepted 2026-11-27, merged PR #164, live 2026-11-27) |
 | Phone 4 | US-66 (accepted 2026-11-27, merged PR #166, live 2026-11-27; D-81, closed FU-125) |
-| 15 | US-51 (planned, later; blocked by FU-23) |
+| 15 | US-51 (cancelled 2026-12-29, D-93) |
 
 Epic E17 (US-42..US-53): all 12 stories appear in exactly one sprint: Sprints 7-15, except US-52, which moved to Phone Sprint 1 on 2026-11-27 (US-42..US-52 were approved on 2026-11-02; US-53 was added on 2026-11-03). US-64 (Phone Sprint 2) and US-65 (Phone Sprint 3) were added on 2026-11-27 (D-80), each in exactly one phone sprint. Stories US-31..US-41 were delivered outside the sprint cycle (see the status paragraphs at the top) and have no sprint here.
 
