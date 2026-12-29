@@ -8,7 +8,7 @@
   <link rel="icon" href="img/mokh-favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/mokh-favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.499a0b22.css">
+  <link rel="stylesheet" href="css/style.a385ca10.css">
 </head>
 <body class="admin">
   <header class="page-header">
@@ -154,7 +154,7 @@
       <p id="settings-msg" class="msg" role="status" aria-live="polite" hidden></p>
     </section>
 
-    <!-- Feature toggles: on/off switches saved on their own (Save feature toggles sends only these) -->
+    <!-- Feature toggles: on/off switches saved on their own (Save feature toggles sends only these and Golden Goal, FU-148) -->
     <section class="panel panel-wide" id="toggles-panel" aria-labelledby="toggles-title">
       <h2 id="toggles-title">Feature toggles</h2>
       <form id="toggles-form" class="stack" novalidate>
@@ -200,6 +200,7 @@
             <label for="setting-ramadan-country">Iftar country</label>
             <input id="setting-ramadan-country" name="ramadan_country" type="text" maxlength="60" placeholder="Egypt" aria-describedby="setting-ramadan-place-hint">
             <p id="setting-ramadan-place-hint" class="hint"><span class="copy-old">The countdown uses each player's own country, from their device's timezone. This city is used for players whose country is not on the list. Leave empty for no countdown for them.</span><span class="copy-new">The countdown uses each player's own country, from their device's timezone. This city is used for players whose country is not on the list. Leave empty for no countdown for them</span></p>
+            <p class="hint">The prayer service may guess another place for a misspelt or unknown city. After saving with the theme on, open the <a href="api/iftar.php" target="_blank" rel="noopener">iftar time for this city</a> and check that the timezone is the right one.</p>
           </div>
           <!-- /RAMADAN -->
         </div>
@@ -433,6 +434,6 @@
   </main>
   </div>
 
-  <script src="js/admin.7f657165.js"></script>
+  <script src="js/admin.f30f619f.js"></script>
 </body>
 </html>

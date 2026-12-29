@@ -588,7 +588,7 @@
     dom.settingRamadanCountry.value = text('ramadan_country');
   }
 
-  /** Feature toggles panel: saves only the Admin design, Dead Orbit, Christmas and Ramadan theme settings. */
+  /** Feature toggles panel: saves the Admin design, Dead Orbit, Christmas and Ramadan theme settings, and Golden Goal (FU-148). */
   function onTogglesSubmit(event) {
     event.preventDefault();
     clearMessage(dom.togglesMsg);
@@ -614,6 +614,7 @@
     runAction(dom.togglesMsg, [submit], async () => {
       const saved = await api('settings.php', 'PUT', {
         admin_unslop: dom.settingAdminUnslop.checked ? 1 : 0,
+        final_round_enabled: dom.settingFinalRound.checked ? 1 : 0, // FU-148: its box is in Game settings, but either Save stores it
         dead_orbit_enabled: dom.settingDeadOrbit.checked ? 1 : 0, // US-76
         christmas_theme: dom.settingChristmasTheme.checked ? 1 : 0, // CHRISTMAS (US-55)
         christmas_banner_text: christmasText, // CHRISTMAS (US-55)
