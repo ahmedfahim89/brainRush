@@ -221,6 +221,32 @@ same('sport', auction_awards([$round(1, 9, 0, 'nojudge', [0, 1, 0], [0, 0, 0])],
 $got = auction_awards([$round(1, 20, 1, 'failed', [0, 1], [100, -200]), $round(1, 30, 30, 'delivered', [0, 1], [100, 110])], 2);
 same(['comeback', 300], [$got[1]['key'], $got[1]['n']], 'a comeback from below 0');
 
+// ---------- Meen Fina? (US-75) ----------
+
+same([1], fina_top([1, 1, 0, null]), 'one top choice');
+same([1, 0], fina_top([1, 1, 0, 0]), 'a tie at the top');
+same([], fina_top([1, 2, 0]), 'nobody has 2 votes');
+same([], fina_top([null, null, 1]), 'one vote is not a majority');
+same([], fina_top([null, null, null]), 'no votes');
+same([0], fina_top([0, 0, null]), 'a vote for yourself counts');
+
+// Awards. A round: votes, top, scores
+$round = fn (array $votes, array $scores): array => ['votes' => $votes, 'top' => fina_top($votes), 'scores' => $scores];
+same(null, fina_awards([], 3), 'no round, no awards');
+$got = fina_awards([$round([1, 1, null], [100, 100, 0])], 3);
+same(['sport', 'sport', 'snacks'], $titles($got), 'too little for a title');
+same(['key' => 'sport', 'n' => 0, 'of' => null, 'found' => 1, 'got' => 2], $got[1], 'the fields of an award');
+$same = $round([1, 2, 1, 3], [100, 0, 100, 0]);
+$got = fina_awards([$same, $same, $same, $same], 4);
+same(['knows', 'star', 'sport', 'ownfan'], $titles($got), 'knows us all (the first name on a tie), star of the show, own biggest fan');
+same([4, 8, 4], [$got[0]['n'], $got[1]['n'], $got[3]['n']], 'how often');
+$got = fina_awards([$same, $same, $same], 4);
+same(['sport', 'star', 'sport', 'ownfan'], $titles($got), '3 votes for the top choice are not enough');
+$odd = $round([1, 1, 0, 1], [100, 100, 0, 100]);
+same('mind', fina_awards([$odd, $odd, $odd], 4)[2]['key'], 'a mind of their own');
+$got = fina_awards([$round([null, null, 0], [0, 300, 0]), $round([1, 0, 1], [400, 300, 100])], 3);
+same(['comeback', 300], [$got[0]['key'], $got[0]['n']], 'behind by 300, then alone at the top');
+
 // ---------- Head to Head (US-77) ----------
 
 $log = fn (array ...$rounds): array => array_map(fn (array $right): array => ['right' => $right], $rounds);
