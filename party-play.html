@@ -13,11 +13,15 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.ea33255a.css">
   <link rel="stylesheet" href="css/join.97ab5881.css">
-  <link rel="stylesheet" href="css/party.348bf396.css">
+  <link rel="stylesheet" href="css/party.c3a7d99d.css">
+  <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
+  <link rel="stylesheet" href="css/christmas.f1acf290.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.e8bd5503.js"></script>
+  <script src="js/i18n.e5a38124.js"></script>
 </head>
 <body class="join">
+  <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
+  <script src="js/christmas.65c4a3af.js"></script>
   <header class="page-header join-header">
     <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
     <div class="ui-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.group"><button type="button" class="ui-lang-btn" data-ui-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" class="ui-lang-btn" data-ui-lang="ar" lang="ar" aria-label="العربية" aria-pressed="false">عربي</button></div>
@@ -32,6 +36,7 @@
       <p id="play-round" class="party-round"></p>
       <h3 id="play-title" class="jq-head" tabindex="-1"></h3>
       <p id="play-question" class="jq-text"></p>
+      <button type="button" id="play-lang" class="btn btn-small party-lang" hidden></button>
       <div id="play-timer" class="jq-timer" role="timer" aria-labelledby="play-timer-label">
         <span id="play-timer-label" class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span>
         <span id="play-timer-value" class="jq-timer-value"></span>
@@ -64,7 +69,7 @@
     <nav aria-label="Site" data-i18n-attr="aria-label:nav.site"><a href="how-to-play.html#party" target="_blank" rel="noopener" data-i18n="nav.howToPlay">How to play</a> &middot; <a href="privacy.html" target="_blank" rel="noopener" data-i18n="nav.privacy">Privacy</a> &middot; <a href="terms.html" target="_blank" rel="noopener" data-i18n="nav.terms">Terms</a></nav>
   </footer>
 
-  <script src="js/party-view.42d29784.js"></script>
-  <script src="js/party-play.e9392225.js"></script>
+  <script src="js/party-view.a9a02bc2.js"></script>
+  <script src="js/party-play.7ae4e32d.js"></script>
 </body>
 </html>

@@ -13,11 +13,15 @@
   <link rel="apple-touch-icon" href="img/mokh-apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.ea33255a.css">
   <link rel="stylesheet" href="css/join.97ab5881.css">
-  <link rel="stylesheet" href="css/party.348bf396.css">
+  <link rel="stylesheet" href="css/party.c3a7d99d.css">
+  <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
+  <link rel="stylesheet" href="css/christmas.f1acf290.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.e8bd5503.js"></script>
+  <script src="js/i18n.e5a38124.js"></script>
 </head>
 <body class="join">
+  <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
+  <script src="js/christmas.65c4a3af.js"></script>
   <header class="page-header join-header">
     <h1><img class="brand-logo" src="img/mokh-mark.svg" alt="" width="54" height="36"><span data-i18n="app.name">Mokh Rush</span></h1>
     <div class="ui-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.group"><button type="button" class="ui-lang-btn" data-ui-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" class="ui-lang-btn" data-ui-lang="ar" lang="ar" aria-label="العربية" aria-pressed="false">عربي</button></div>
@@ -32,6 +36,7 @@
       <h2 id="party-setup-title" data-i18n="party.name">Party games</h2>
       <p id="party-setup-hint" class="hint">Enter 2 to 8 names. The game controller plays on this screen, everyone else on their own phone. If the controller is not playing, leave that name empty.</p>
       <form id="party-form" novalidate>
+        <p class="hint" data-i18n="setup.colorHint">Click the circle to choose your avatar. Your color is assigned automatically.</p>
         <ol id="party-names" class="entry-list"></ol>
         <button type="button" id="party-add" class="btn" data-i18n="entry.add.players">Add player</button>
         <div class="actions">
@@ -54,6 +59,7 @@
         </div>
       </div>
       <p id="party-question" class="party-question"></p>
+      <button type="button" id="party-lang" class="btn btn-small party-lang" hidden></button>
       <div id="party-timer" class="jq-timer" role="timer" aria-labelledby="party-timer-label">
         <span id="party-timer-label" class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span>
         <span id="party-timer-value" class="jq-timer-value"></span>
@@ -112,6 +118,11 @@
             <span class="control-text"><span class="control-name" data-i18n="party.auction">The Big Bid</span>
               <small id="party-auction-how" class="hint" data-i18n="party.auctionHow">Bid on how many things you can name in 45 seconds. The top bidder has to name them out loud. 2 to 8 players, 6 rounds. Delivered: +10 for each one bid. Not delivered: −10 for each.</small></span>
           </label>
+          <label class="control-option">
+            <input type="radio" name="game" value="duel" aria-describedby="party-duel-how">
+            <span class="control-text"><span class="control-name" data-i18n="party.duel">Head to Head</span>
+              <small id="party-duel-how" class="hint" data-i18n="party.duelHow">Sudden Death against each other: the same question, 3 choices, 30 seconds. A wrong answer or no answer costs a heart. 3 hearts each, and the last one with a heart wins. Exactly 2 players.</small></span>
+          </label>
         </div>
         <fieldset class="party-langs">
           <legend data-i18n="party.qLang">Language of the game</legend>
@@ -134,6 +145,7 @@
       <p id="party-mine-name" class="party-round"></p>
       <h2 id="party-mine-title" class="jq-head" tabindex="-1"></h2>
       <p id="party-mine-question" class="party-question"></p>
+      <button type="button" id="party-mine-lang" class="btn btn-small party-lang" hidden></button>
       <p class="jq-timer" role="timer"><span class="visually-hidden" data-i18n="jq.secondsLeft">Seconds left</span> <span id="party-mine-timer" class="jq-timer-value"></span></p>
       <form id="party-mine-form" class="jq-form" novalidate>
         <label for="party-mine-input" data-i18n="party.fakeLabel">Your fake answer (up to 40 characters)</label>
@@ -141,6 +153,9 @@
         <button type="submit" id="party-mine-send" class="btn btn-primary btn-large" data-i18n="jq.send">Send</button>
       </form>
       <ul id="party-mine-options" class="play-options"></ul>
+      <!-- Head to Head (US-77): the rival has answered; hearts and scores -->
+      <p id="party-mine-rival" class="party-rival" role="status"></p>
+      <ul id="party-mine-players" class="party-players" hidden></ul>
       <p id="party-mine-msg" class="msg msg-error" role="alert" hidden></p>
       <button type="button" id="party-mine-end" class="btn btn-small btn-danger party-mine-end" data-i18n="party.end">End the game</button>
     </div>
@@ -156,7 +171,7 @@
   </div>
 
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/party-view.42d29784.js"></script>
-  <script src="js/party.38490d00.js"></script>
+  <script src="js/party-view.a9a02bc2.js"></script>
+  <script src="js/party.5612b918.js"></script>
 </body>
 </html>

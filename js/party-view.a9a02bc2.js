@@ -1,6 +1,6 @@
 // Mokh Rush party games (US-72, D-90): the lists the controller's page (js/party.js) and the phones
 // (js/party-play.js) both show: the step's title and buttons, the hold button of Who's the Faker? (US-73), the
-// bids and the counter of The Big Bid (US-74), the result of a round and the standings, from a view of api/party.php.
+// bids and the counter of The Big Bid (US-74), the hearts of Head to Head (US-77), the result of a round and the standings, from a view of api/party.php.
 // Names, words and fakes are rendered with textContent.
 'use strict';
 
@@ -18,6 +18,11 @@ window.PartyView = (function () {
     });
     (children || []).forEach((child) => { if (child) node.appendChild(child); });
     return node;
+  }
+
+  /** The name with the player's avatar before it, as in the game (US-78). */
+  function avatarName(p) {
+    return (p.avatar ? p.avatar + ' ' : '') + p.name;
   }
 
   /** "X, Y and Z"; each name keeps its own direction in Arabic. */
@@ -43,8 +48,77 @@ window.PartyView = (function () {
     return view.you !== null && view.players[view.you].playing ? view.you : null;
   }
 
+  function isDuel(view) {
+    return view.game === 'duel';
+  }
+
+  /** Head to Head: a player has lost their last heart, so no question follows. */
+  function duelOver(view) {
+    return view.players.some((p) => p.hearts === 0);
+  }
+
+  function duelEnd(view) {
+    if (!duelOver(view)) return t('over.standings'); // ended early
+    const winner = view.players.filter((p) => p.hearts > 0)[0];
+    return winner ? t('party.duel.wins', { name: iso(avatarName(winner)) }) : t('party.duel.draw');
+  }
+
+  /** "Sara has answered" while this player still thinks, else ''. */
+  function rivalText(view) {
+    if (!isDuel(view) || !canSend(view)) return '';
+    const rival = view.players[1 - view.you];
+    return rival.sent ? t('party.duel.rivalIn', { name: iso(rival.name) }) : '';
+  }
+
+  let baseLang = null;  // the language of the game
+  let ownLang = null;   // the one this player switched to, kept for the next questions
+
+  function swapped(view) {
+    const other = view.other;
+    return Object.assign({}, view, {
+      lang: other.lang,
+      question: other.question,
+      options: view.options.map((o, i) => Object.assign({}, o, { text: other.options[i] })),
+      other: { lang: view.lang, question: view.question, options: view.options.map((o) => o.text) },
+    });
+  }
+
+  /** A view of the server in the language this player chose, when the question has it (US-77). */
+  function inOwnLang(view) {
+    if (view.lang !== baseLang) {
+      baseLang = view.lang;
+      ownLang = null;
+    }
+    return view.other && view.other.lang === ownLang ? swapped(view) : view;
+  }
+
+  /** The button that shows the question and its choices in the other language, as #lang-btn of the game. `set` gets the new view. */
+  function langButton(node, getView, set) {
+    node.addEventListener('click', () => {
+      const view = getView();
+      if (!view || !view.other) return;
+      ownLang = view.other.lang;
+      set(swapped(view));
+    });
+    return () => {
+      const view = getView();
+      node.hidden = !view || !view.other;
+      if (node.hidden) return;
+      const arabic = view.other.lang === 'ar';
+      node.textContent = arabic ? 'العربية' : 'English';
+      node.lang = i18n.isArabic() ? 'ar' : view.other.lang; // the language of its label
+      node.setAttribute('aria-label', t(arabic ? 'lang.showArabic' : 'lang.showEnglish'));
+    };
+  }
+
+  function roundText(view) {
+    if (view.phase === 'end') return t('party.' + view.game);
+    return isDuel(view) ? t('party.duel.question', { n: view.round }) : t('party.round', { n: view.round, total: view.rounds });
+  }
+
   function stepTitle(view) {
-    if (view.phase === 'end') return t('over.standings');
+    if (view.phase === 'end') return isDuel(view) ? duelEnd(view) : t('over.standings');
+    if (isDuel(view) && view.phase === 'pick') return t('party.duel.pick');
     if (view.phase === 'deliver') {
       return t(view.bidder === activeSeat(view) ? 'party.title.deliverYou' : 'party.title.deliver', { name: iso(view.players[view.bidder].name), n: view.bid });
     }
@@ -324,11 +398,30 @@ window.PartyView = (function () {
     ].concat(notes));
   }
 
+  /** The hearts left, the lost ones gray: one image for a screen reader. */
+  function heartsItem(left) {
+    const TOTAL = 3; // DUEL_HEARTS in api/party.php
+    const SVG = 'http://www.w3.org/2000/svg';
+    const group = h('span', { className: 'chance-hearts party-hearts', 'aria-label': t('party.duel.hearts', { n: left, total: TOTAL }) });
+    group.setAttribute('role', 'img');
+    for (let i = 0; i < TOTAL; i++) {
+      const heart = document.createElementNS(SVG, 'svg');
+      const shape = document.createElementNS(SVG, 'path'); // heartIcon() in js/game.js
+      heart.setAttribute('viewBox', '0 0 24 24');
+      heart.setAttribute('class', 'chance-heart' + (i < left ? ' is-on' : ''));
+      shape.setAttribute('class', 'heart-shape');
+      shape.setAttribute('d', 'M12 21s-7.6-4.6-9.7-9.4C.8 8.2 3 4.4 6.7 4.4c2.1 0 3.7 1.1 4.6 2.7.9-1.6 2.5-2.7 4.6-2.7 3.7 0 5.9 3.8 4.4 7.2C19.6 16.4 12 21 12 21z');
+      heart.appendChild(shape);
+      group.appendChild(heart);
+    }
+    return group;
+  }
+
   function resultOption(view, o) {
-    const by = o.real ? t('party.real') : o.authors.length ? t('party.by', { names: joinNames(view, o.authors) }) : t('party.filler');
+    const by = isDuel(view) ? (o.real ? t('party.duel.right') : '') : o.real ? t('party.real') : o.authors.length ? t('party.by', { names: joinNames(view, o.authors) }) : t('party.filler');
     const picked = o.pickers.length ? t('party.pickedBy', { names: joinNames(view, o.pickers) }) : t('party.pickedNone');
     return optionItem(view, o, [
-      h('span', { className: 'party-option-note party-option-tag', text: by }),
+      by ? h('span', { className: 'party-option-note party-option-tag', text: by }) : null,
       h('span', { className: 'party-option-note', text: picked }),
     ]);
   }
@@ -366,11 +459,13 @@ window.PartyView = (function () {
   function playerItem(view, p, i) {
     const done = view.phase === 'result';
     const idle = ['talk', 'guess', 'bid', 'deliver'].indexOf(view.phase) !== -1; // not everyone has one thing to send
-    const key = !p.joined ? 'party.noPhone' : !p.playing ? 'party.waits' : idle ? 'party.plays' : p.sent ? 'party.in' : 'party.thinking';
+    const key = !p.joined ? 'party.noPhone' : !p.playing ? 'party.waits' : idle ? 'party.plays' : p.sent ? (isDuel(view) ? 'party.duel.in' : 'party.in') : 'party.thinking';
     const item = h('li', { className: 'party-player' + (p.playing && p.sent ? ' is-in' : '') }, [
-      h('span', { className: 'party-player-name', text: p.name, dir: 'auto' }),
-      h('span', { className: done ? 'party-player-total' : 'party-player-state', text: done ? t('party.sum', { total: signed(p.score) }) : t(key) }),
-      done ? h('span', { className: 'party-player-gain' + (view.gains[i] > 0 ? ' is-up' : ''), text: t('party.gain', { gain: signed(view.gains[i], true) }) }) : null,
+      h('span', { className: 'party-player-name', text: avatarName(p), dir: 'auto' }),
+      isDuel(view) ? heartsItem(p.hearts) : null,
+      isDuel(view) && !done ? h('span', { className: 'party-player-total', text: t('party.duel.score', { n: p.score }) }) : null,
+      h('span', { className: done ? 'party-player-total' : 'party-player-state', text: done ? (isDuel(view) ? t('party.duel.score', { n: p.score }) : t('party.sum', { total: signed(p.score) })) : t(key) }),
+      done && !isDuel(view) ? h('span', { className: 'party-player-gain' + (view.gains[i] > 0 ? ' is-up' : ''), text: t('party.gain', { gain: signed(view.gains[i], true) }) }) : null,
     ]);
     item.style.borderInlineStartColor = p.color;
     return item;
@@ -399,8 +494,9 @@ window.PartyView = (function () {
       const row = h('li', { className: 'jover-row' + (p.me ? ' is-me' : '') + (p.place === 1 ? ' is-winner' : '') }, [
         h('span', { className: 'jover-rank', text: p.place + '.' }),
         h('span', { className: 'party-standing' }, [
-          h('span', { className: 'jover-name', text: p.name, dir: 'auto' }),
+          h('span', { className: 'jover-name', text: avatarName(p), dir: 'auto' }),
           p.award ? awardLine(view, p.award) : null,
+          isDuel(view) ? heartsItem(p.hearts) : null,
         ]),
         h('span', { className: 'jover-score', text: signed(p.score) }),
       ]);
@@ -410,7 +506,7 @@ window.PartyView = (function () {
   }
 
   return {
-    h: h, canSend: canSend, stepTitle: stepTitle, showQuestion: showQuestion, choices: choices, choiceItems: choiceItems, holdWord: holdWord,
+    h: h, avatarName: avatarName, canSend: canSend, isDuel: isDuel, duelOver: duelOver, rivalText: rivalText, inOwnLang: inOwnLang, langButton: langButton, roundText: roundText, stepTitle: stepTitle, showQuestion: showQuestion, choices: choices, choiceItems: choiceItems, holdWord: holdWord,
     signed: signed, auctionPanel: auctionPanel,
     optionItem: optionItem, resultItems: resultItems, playerItem: playerItem, standingRows: standingRows,
   };
