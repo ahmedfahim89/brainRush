@@ -3,7 +3,7 @@
 // page only shows the view it gets, about once a second, and asks to move on (party_advance) when the server
 // says the step is `ready` or the host taps. The step it names is left once, however often it is asked.
 // The room is kept in localStorage, so a refreshed page goes on; the newest tab wins, as in Phone buzzer.
-// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen, ?game=auction The Big Bid (US-74).
+// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen, ?game=auction The Big Bid (US-74), ?game=duel Head to Head (US-77).
 // Every text comes from js/i18n.js; names, questions, words and fakes are rendered with textContent.
 'use strict';
 
@@ -11,33 +11,40 @@
   const i18n = window.BrainRushI18n;
   const t = i18n.t;
   const iso = i18n.iso;
-  const { h, canSend, stepTitle, showQuestion, choiceItems, holdWord, auctionPanel, optionItem, resultItems, playerItem, standingRows } = window.PartyView;
+  const { h, avatarName, canSend, isDuel, duelOver, rivalText, inOwnLang, langButton, roundText, stepTitle, showQuestion, choiceItems, holdWord, auctionPanel, optionItem, resultItems, playerItem, standingRows } = window.PartyView;
   const API = 'api/rooms.php?action=';
   const STORE_KEY = 'brainrush.party'; // { code, token }: the room this device hosts; seat: the device token of a controller who plays
   const SESSION = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   const GRACE_MS = 2000; // PARTY_GRACE_MS in api/party.php
-  const GAME_MIN = { bluff: 2, imposter: 3, auction: 2 }; // PARTY_GAMES and PARTY_MAX in api/party.php
+  const GAME_MIN = { bluff: 2, imposter: 3, auction: 2, duel: 2 }; // PARTY_GAMES and PARTY_MAX in api/party.php
   const NAMES_MAX = 8;
+  const DUEL_NAMES = 2; // US-77: exactly
   const NAME_MAX = 30; // ROOM_NAME_MAX in api/rooms.php
   const POLL_MS = 1000;
   const TAP_GAP_MS = 800;
-  const REFUSALS = ['few', 'few3', 'running', 'questions', 'words', 'prompts']; // the 409 reasons this page has a text for
+  const REFUSALS = ['few', 'few3', 'pair', 'running', 'questions', 'words', 'prompts']; // the 409 reasons this page has a text for
   const ENTRY_REFUSALS = ['late', 'sent', 'wait', 'truth', 'own', 'outbid', 'leading', 'judge']; // and those of party_submit
   // ds-allow-hardcode: FULL_PALETTE of js/game.js, the contestant colours
   const COLORS = ['#e5484d', '#3e7bfa', '#2fb36d', '#f08c2e', '#9b5de5', '#22b8cf', '#f06bb5', '#a3d13c'];
+  // AVATARS and AVATAR_NAMES of js/game.js: more than there are name rows, so one is always free
+  const AVATARS = [0x1f436, 0x1f431, 0x1f42d, 0x1f439, 0x1f430, 0x1f98a, 0x1f43b, 0x1f43c, 0x1f428, 0x1f42f,
+    0x1f981, 0x1f42e, 0x1f437, 0x1f438, 0x1f435, 0x1f414, 0x1f427, 0x1f989, 0x1f984, 0x1f422, 0x1f419,
+    0x1f42c, 0x1f988, 0x1f995, 0x1f4a9].map((cp) => String.fromCodePoint(cp));
+  const AVATAR_NAMES = { [String.fromCodePoint(0x1f4a9)]: 'Ramy' }; // picking one of these fills in the name
 
   const byId = (id) => document.getElementById(id);
   const dom = {};
-  ['net', 'msg', 'setup', 'setup-hint', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'secret', 'hold', 'word', 'auction', 'timer', 'timer-value',
+  ['net', 'msg', 'setup', 'setup-hint', 'form', 'names', 'add', 'create', 'stage', 'round', 'title', 'question', 'lang', 'secret', 'hold', 'word', 'auction', 'timer', 'timer-value',
     'count', 'options', 'players', 'standings', 'next', 'pick', 'start-form', 'start', 'need', 'room', 'room-title', 'qr',
     'code', 'link', 'joined', 'close', 'taken', 'taken-use', 'mine', 'mine-name',
-    'mine-title', 'mine-question', 'mine-timer', 'mine-form', 'mine-input', 'mine-send', 'mine-options', 'mine-msg', 'mine-end', 'end'].forEach((id) => { dom[id] = byId('party-' + id); });
+    'mine-title', 'mine-question', 'mine-lang', 'mine-timer', 'mine-form', 'mine-input', 'mine-send', 'mine-options', 'mine-rival', 'mine-players', 'mine-msg', 'mine-end', 'end'].forEach((id) => { dom[id] = byId('party-' + id); });
   const langBtns = Array.from(document.querySelectorAll('[data-ui-lang]'));
   const gameRadios = Array.from(document.querySelectorAll('input[name="game"]'));
   const langRadios = Array.from(document.querySelectorAll('input[name="qlang"]'));
 
-  let rows = [];          // the name rows of the players: { input, error, item }
+  let rows = [];          // the name rows of the players: { input, error, item, avatar, color }
   let controller = null;  // the first name row: empty when the controller does not play
+  let picking = null;     // the name row whose avatar grid is open
   let refused = null;     // the text key of the last refusal of the controller's own entry
   let room = loadRoom();  // { code, token } or null
   let view = null;        // the last view of the server
@@ -51,6 +58,7 @@
   let movedAt = 0;        // when the step last changed: a second tap must not skip the next step
   let timer = null;
   const renderSecret = holdWord(dom.secret, dom.hold, dom.word, () => view);
+  const renderLangs = [dom.lang, dom['mine-lang']].map((node) => langButton(node, () => view, (next) => { view = next; render(); }));
   const renderAuction = auctionPanel(dom.auction, () => view, { // a count doesn't set `busy`: the page goes on polling and moving the game
     send: sendMine, refuse: refuseMine, submit: (entry, step) => submitMine(entry, step).then((next) => { refused = null; apply(next); }),
   });
@@ -173,7 +181,7 @@
       dom['mine-input'].value = '';
     }
     const shown = JSON.stringify(Object.assign({}, next, { now: 0 }));
-    view = next;
+    view = inOwnLang(next);
     if (shown !== seen) {
       seen = shown;
       render();
@@ -211,11 +219,20 @@
 
   // ---------- Names ----------
 
+  function allRows() {
+    return (controller ? [controller] : []).concat(rows);
+  }
+
   function makeRow() {
+    const taken = allRows().map((r) => r.avatar);
     const input = h('input', { type: 'text', maxLength: NAME_MAX, autocomplete: 'off', dir: 'auto' });
     const error = h('p', { className: 'field-error', hidden: true });
     const row = { input: input, error: error, label: h('label', { className: 'entry-label' }), remove: h('button', { type: 'button', className: 'btn btn-small' }) };
-    row.item = h('li', { className: 'entry-row' }, [row.label, input, row.remove, error]);
+    row.avatar = AVATARS.find((a) => taken.indexOf(a) === -1);
+    row.swatch = h('button', { type: 'button', className: 'swatch', onclick: () => togglePicker(row) });
+    row.pop = h('div', { className: 'avatar-pop', hidden: true });
+    row.pop.setAttribute('role', 'group');
+    row.item = h('li', { className: 'entry-row' }, [row.label, row.swatch, input, row.remove, error, row.pop]);
     row.remove.addEventListener('click', () => {
       rows = rows.filter((r) => r !== row);
       row.item.remove();
@@ -225,6 +242,37 @@
     input.addEventListener('input', () => setRowError(row, ''));
     dom.names.appendChild(row.item);
     return row;
+  }
+
+  function togglePicker(row) {
+    picking = picking === row ? null : row;
+    renderRows();
+    row.swatch.focus();
+  }
+
+  function pickAvatar(row, avatar) {
+    row.avatar = avatar;
+    if (AVATAR_NAMES[avatar]) {
+      row.input.value = AVATAR_NAMES[avatar];
+      setRowError(row, '');
+    }
+    togglePicker(row);
+  }
+
+  /** The circle on the player's colour, and its grid when open: the avatars of the others are disabled. */
+  function renderAvatar(row, label) {
+    row.swatch.textContent = row.avatar;
+    row.swatch.style.backgroundColor = row.color;
+    row.swatch.title = t('entry.avatarTitle');
+    row.swatch.setAttribute('aria-label', t('entry.avatarLabel', { label: label }));
+    row.swatch.setAttribute('aria-expanded', String(picking === row));
+    row.pop.hidden = picking !== row;
+    row.pop.setAttribute('aria-label', t('entry.avatarTitle'));
+    const taken = allRows().filter((r) => r !== row).map((r) => r.avatar);
+    row.pop.replaceChildren(...(row.pop.hidden ? [] : AVATARS.map((a) => h('button', {
+      type: 'button', className: 'avatar-opt' + (a === row.avatar ? ' is-picked' : ''), text: a,
+      disabled: taken.indexOf(a) !== -1, 'aria-pressed': String(a === row.avatar), onclick: () => pickAvatar(row, a),
+    }))));
   }
 
   function addRow(focus) {
@@ -239,10 +287,16 @@
     return controller.input.value.trim() ? [controller].concat(rows) : rows;
   }
 
+  function namesMax() {
+    return game === 'duel' ? DUEL_NAMES : NAMES_MAX;
+  }
+
   function renderRows() {
     [controller].concat(rows).forEach((row, i) => {
       const label = row === controller ? t('party.controller') : t('entry.label.players', { n: i });
       row.label.textContent = label;
+      row.color = COLORS[i % COLORS.length]; // a 9th row only without a controller, whose colour is free then
+      renderAvatar(row, label);
       row.input.id = 'party-name-' + i;
       row.label.htmlFor = row.input.id;
       row.error.id = 'party-name-error-' + i;
@@ -252,7 +306,7 @@
       row.remove.hidden = row === controller || rows.length < GAME_MIN[game];
       if (row.errorKey) row.error.textContent = t(row.errorKey);
     });
-    dom.add.hidden = nameRows().length >= NAMES_MAX;
+    dom.add.hidden = nameRows().length >= namesMax();
   }
 
   /** Choose a game: the setup has room for the names it needs. */
@@ -274,7 +328,7 @@
     const list = nameRows();
     const names = list.map((row) => row.input.value.trim());
     const keys = names.map((name) => name.toLowerCase());
-    setRowError(controller, list.length < GAME_MIN[game] ? 'party.fewNames.' + game : list.length > NAMES_MAX ? 'party.manyNames' : '');
+    setRowError(controller, list.length < GAME_MIN[game] ? 'party.fewNames.' + game : list.length > namesMax() ? (game === 'duel' ? 'party.manyNames.duel' : 'party.manyNames') : '');
     list.forEach((row, i) => {
       if (row === controller && row.errorKey) return;
       if (!names[i]) setRowError(row, names.filter(Boolean).length < GAME_MIN[game] ? 'party.fewNames.' + game : 'entry.required');
@@ -286,7 +340,7 @@
       return;
     }
     act(async () => {
-      const made = await call('party_create', { controller: list[0] === controller, contestants: names.map((name, i) => ({ name: name, color: COLORS[i] })) });
+      const made = await call('party_create', { controller: list[0] === controller, contestants: list.map((row, i) => ({ name: names[i], color: row.color, avatar: row.avatar })) });
       saveRoom({ code: made.code, token: made.host_token, seat: made.device_token });
       poll();
       return null;
@@ -304,12 +358,13 @@
     if (error && dom.msg.textContent !== error) dom.msg.textContent = error;
     dom.setup.hidden = room !== null;
     dom.create.disabled = busy;
-    dom['setup-hint'].textContent = t('party.setupHint', { min: GAME_MIN[game] });
+    dom['setup-hint'].textContent = t(game === 'duel' ? 'party.setupHint.duel' : 'party.setupHint', { min: GAME_MIN[game] });
     renderRows();
     const phase = view ? view.phase : null;
     const between = phase === 'lobby' || phase === 'end'; // no round is running
     dom.stage.hidden = !view || phase === 'lobby';
     dom.pick.hidden = !between;
+    renderLangs.forEach((draw) => draw());
     renderMine();
     renderSecret(); // also without a view: a closed room leaves no word behind
     renderAuction(Boolean(view) && isTimeUp());
@@ -338,18 +393,22 @@
       if (changed) dom.title.focus();
       return;
     }
-    dom['mine-name'].textContent = t('join.you', { name: iso(view.players[view.you].name) });
+    dom['mine-name'].textContent = t('join.you', { name: iso(avatarName(view.players[view.you])) });
     dom['mine-title'].textContent = stepTitle(view);
     showQuestion(dom['mine-question'], view);
     dom['mine-form'].hidden = !write;
     dom['mine-send'].disabled = busy;
     dom['mine-end'].disabled = busy;
     dom['mine-options'].hidden = write;
-    const shown = [i18n.lang(), view.step, busy].join();
+    const shown = [i18n.lang(), view.lang, view.step, busy].join();
     if (dom['mine-options'].dataset.shown !== shown) { // keeps the keyboard focus while others send
       dom['mine-options'].dataset.shown = shown;
       dom['mine-options'].replaceChildren(...choiceItems(view, busy, sendMine));
     }
+    dom['mine-rival'].hidden = !isDuel(view);
+    dom['mine-rival'].textContent = rivalText(view);
+    dom['mine-players'].hidden = !isDuel(view);
+    dom['mine-players'].replaceChildren(...(isDuel(view) ? view.players.map((p, i) => playerItem(view, p, i)) : []));
     dom['mine-msg'].hidden = !refused;
     dom['mine-msg'].textContent = refused ? t(refused) : '';
     renderTimer();
@@ -407,7 +466,7 @@
 
   function renderStage(phase) {
     const input = ['write', 'pick', 'vote'].indexOf(phase) !== -1; // everyone has something to send
-    dom.round.textContent = phase === 'end' ? t('party.' + view.game) : t('party.round', { n: view.round, total: view.rounds });
+    dom.round.textContent = roundText(view);
     dom.title.textContent = stepTitle(view);
     showQuestion(dom.question, view);
     dom.timer.hidden = !view.deadline;
@@ -420,12 +479,13 @@
     dom.players.replaceChildren(...view.players.map((p, i) => playerItem(view, p, i)));
     dom.standings.hidden = phase !== 'end';
     dom.standings.replaceChildren(...(phase === 'end' ? standingRows(view) : []));
-    dom.next.hidden = ['end', 'bid', 'deliver'].indexOf(phase) !== -1; // US-74: nobody ends the bidding early, only the judge the delivery
+    dom.next.hidden = ['end', 'bid', 'deliver'].indexOf(phase) !== -1 || (isDuel(view) && phase === 'pick'); // US-74: nobody ends the bidding early, only the judge the delivery; US-77: nor cuts the rival off
     dom.end.hidden = phase === 'end';
     dom.end.disabled = busy;
     dom.next.disabled = busy;
     dom.next.classList.toggle('btn-primary', phase === 'result');
-    dom.next.textContent = t(phase === 'talk' ? 'party.toVote' : phase !== 'result' ? 'party.skip' : view.round < view.rounds ? 'party.next' : 'party.toStandings');
+    const more = isDuel(view) ? !duelOver(view) : view.round < view.rounds;
+    dom.next.textContent = t(phase === 'talk' ? 'party.toVote' : phase !== 'result' ? 'party.skip' : !more ? 'party.toStandings' : isDuel(view) ? 'party.duel.next' : 'party.next');
   }
 
   function renderTimer() {
@@ -443,11 +503,12 @@
     const joined = view.players.filter((p) => p.joined).length;
     const min = GAME_MIN[game];
     const few = joined < min;
+    const crowd = game === 'duel' && view.players.length !== DUEL_NAMES;
     gameRadios.forEach((radio) => { radio.checked = radio.value === game; });
     if (!langChosen) langRadios.forEach((radio) => { radio.checked = radio.value === i18n.lang(); });
     dom.start.textContent = t(phase === 'end' && view.game === game ? 'party.again' : 'party.start', { game: t('party.' + game) });
-    dom.start.disabled = few || busy;
-    dom.need.textContent = view.players.length < min ? t('party.needRoom') : few ? t('party.need.' + game, { n: joined }) : '';
+    dom.start.disabled = few || crowd || busy;
+    dom.need.textContent = crowd ? t('party.refused.pair') : view.players.length < min ? t('party.needRoom') : few ? t('party.need.' + game, { n: joined }) : '';
   }
 
   function renderRoom(phase) {
@@ -472,7 +533,7 @@
       dot.style.backgroundColor = p.color;
       return h('li', { className: 'room-player' + (p.joined ? ' is-joined' : '') }, [
         dot,
-        h('span', { className: 'room-player-name', text: p.name, dir: 'auto' }),
+        h('span', { className: 'room-player-name', text: avatarName(p), dir: 'auto' }),
         h('span', { className: 'room-player-state', text: t(p.joined ? 'room.joined' : 'room.waiting') }),
         p.joined && i !== view.you ? h('button', { // the controller's own name stays with this page
           type: 'button', className: 'btn btn-small', text: t('room.release'), onclick: () => onRelease(i),

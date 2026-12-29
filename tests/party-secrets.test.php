@@ -1,8 +1,9 @@
 <?php
-// Party games over HTTP (US-72 to US-74): plays full games as a host with 3 and 8 phones and checks every reply at every step.
+// Party games over HTTP (US-72 to US-74, US-77): plays full games as a host with 3 and 8 phones and checks every reply at every step.
 // Fails if the real answer or an author of a fake reaches anyone before the result; in Who's the Faker?, if the
 // word reaches the faker or a phone without a seat, or if any reply lets someone else tell who the faker is.
 // The Big Bid has no secrets: there it checks the bids, who counts, the clock and the points.
+// Head to Head: the rival sees that a player has answered, not what, and nobody the right answer before the result.
 // Run: php tests/party-secrets.test.php http://localhost:8024 [http://localhost:8025]
 //   The second address (another server on the same database) lets two party_advance calls run at the same time;
 //   php -S answers one request at a time, so with one address that check is only one call after the other.
@@ -34,7 +35,11 @@ const VIEW_OF_AUCTION = [
     'deliver' => ['question', 'deadline', 'ready', 'mine', 'bidder', 'bid', 'count', 'judge'],
     'result' => ['question', 'bidder', 'bid', 'count', 'outcome', 'gains'],
 ] + VIEW_OF;
-const PLAYER = ['name', 'color', 'joined', 'score', 'place', 'playing', 'sent'];
+const VIEW_OF_DUEL = [
+    'pick' => ['question', 'deadline', 'ready', 'mine', 'options', 'other'],
+    'result' => ['question', 'other', 'options', 'gains'],
+] + VIEW_OF;
+const PLAYER = ['name', 'color', 'joined', 'avatar', 'score', 'place', 'playing', 'sent'];
 
 $bases = array_map(fn (string $url): string => rtrim($url, '/') . '/api/rooms.php?action=', array_slice($argv, 1));
 if (!$bases) {
@@ -104,7 +109,7 @@ function new_room(int $names, bool $controller = false): array
     global $codes;
     $contestants = [];
     for ($i = 0; $i < $names; $i++) {
-        $contestants[] = ['name' => "Guest $i", 'color' => '#e5484d'];
+        $contestants[] = ['name' => "Guest $i", 'color' => '#e5484d'] + ($i === 0 ? ['avatar' => "\u{1F436}"] : []);
     }
     $session = bin2hex(random_bytes(16));
     $made = expect(201, call('party_create', ['contestants' => $contestants, 'session' => $session, 'controller' => $controller]), 'party_create');
@@ -147,15 +152,18 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
     $phase = $party['phase'];
     $who = $you === null ? 'host' : "phone $you";
     $imposter = $party['game'] === 'imposter';
-    $fields = ['imposter' => VIEW_OF_FAKER, 'auction' => VIEW_OF_AUCTION][$party['game']] ?? VIEW_OF;
+    $duel = $party['game'] === 'duel' && $phase !== 'lobby' ? duel_standing($party['log'], count($view['players'])) : null;
+    $fields = ['duel' => VIEW_OF_DUEL, 'imposter' => VIEW_OF_FAKER, 'auction' => VIEW_OF_AUCTION][$party['game']] ?? VIEW_OF;
     ok(array_keys($view) === array_merge(VIEW, $fields[$phase]), "$who gets only the known fields at $phase", array_keys($view));
     ok($view['you'] === $you && $view['phase'] === $phase && $view['step'] === $party['step'], "$who is at the current step", $view);
     foreach ($view['players'] as $i => $player) {
-        ok(array_keys($player) === PLAYER, "$who gets only the known player fields", $player);
-        ok($player['score'] === $party['scores'][$i], "$who sees the totals", $view['players']);
+        ok(array_keys($player) === ($duel ? array_merge(PLAYER, ['hearts']) : PLAYER), "$who gets only the known player fields", $player);
+        ok($player['score'] === ($duel['scores'] ?? $party['scores'])[$i], "$who sees the totals", $view['players']);
+        ok($player['avatar'] === ($i === 0 ? "\u{1F436}" : ''), "$who sees the avatars", $player);
+        ok(!$duel || $player['hearts'] === $duel['hearts'][$i], "$who sees the hearts", $view['players']);
     }
     if ($phase === 'end') {
-        ok($party['log'] === [] ? $view['awards'] === null : count($view['awards']) === count($view['players']), "$who gets one award each", $view['awards']);
+        ok($party['log'] === [] || $duel ? $view['awards'] === null : count($view['awards']) === count($view['players']), "$who gets one award each", $view['awards']);
     }
     if ($imposter && $party['question'] !== null) {
         check_faker_view($view, $you, $party);
@@ -164,6 +172,12 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
         $q = $party['question'];
         ok([$view['question'], $view['bidder'], $view['bid'], $view['count'] ?? 0] === [$q['text'], $q['bidder'], $q['bid'], $q['count']], "$who sees the prompt, the top bid and the count", $view);
         ok($phase === 'result' ? $view['gains'] === $party['gains'] : $view['mine'] === null, "$who sees the points at the result", $view);
+    }
+    if ($duel && $party['question'] !== null) {
+        $other = $view['other'];
+        ok($other === $party['question']['other'] && ($other === null || (array_keys($other) === ['lang', 'question', 'options']
+            && $other['lang'] !== $view['lang'] && count($other['options']) === 3)), "$who gets the other language, with no choice marked", $view);
+        ok(($view['lang'] === 'ar') <= ($other !== null), 'an Arabic game always has the English');
     }
     if ($phase === 'write') {
         $seen = texts($view);
@@ -389,6 +403,7 @@ $two = [['name' => 'A', 'color' => '#e5484d'], ['name' => 'B', 'color' => '#e548
 expect(400, call('party_create', ['contestants' => [$two[0]], 'session' => $session]), 'one name');
 expect(400, call('party_create', ['contestants' => array_merge($two, [['name' => ' a ', 'color' => '#e5484d']]), 'session' => $session]), 'a duplicate name');
 expect(400, call('party_create', ['contestants' => array_merge($two, [['name' => ' ', 'color' => '#e5484d']]), 'session' => $session]), 'an empty name');
+expect(400, call('party_create', ['contestants' => [['avatar' => 'a long one'] + $two[0], $two[1]], 'session' => $session]), 'an avatar that is not one emoji');
 expect(400, call('party_create', ['contestants' => array_fill(0, 9, $two[0]), 'session' => $session]), 'nine names');
 
 $room = new_room(3);
@@ -1187,6 +1202,100 @@ advance($room, secrets($room)['step']);
 ok(dump($room)['phase'] === 'end', 'out of prompts: the standings');
 check_view(expect(200, call('party_start', host($room, $faker)), 'then the Faker'), null, secrets($room), []);
 ok(dump($room)['scores'] === [-30, 0, 0], 'the totals carry on');
+expect(200, call('close', host($room)), 'close');
+
+// ---------------------------------------------------------------------------
+// Head to Head (US-77)
+// ---------------------------------------------------------------------------
+$duel = ['game' => 'duel', 'lang' => 'en'];
+
+/** Answer the question for those in $right (contestant => right or wrong), the others miss it by the clock; then the result. */
+function duel_round(array $room, array $right): array
+{
+    $before = secrets($room);
+    ok($before['phase'] === 'pick' && count($before['options']) === 3, 'a question with 3 choices', $before);
+    ok(count(array_filter(array_column($before['options'], 'real'))) === 1, 'one right answer');
+    foreach ($right as $i => $isRight) {
+        ok(expect(200, call('party_advance', host($room, ['step' => $before['step']])), 'too early')['step'] === $before['step'], 'nobody can cut the rival off');
+        $view = expect(201, submit($room, $i, ['option' => option_for($room, $i, $isRight)]), "answer of $i");
+        check_view($view, $i, $before, []);
+        $rival = phone_view($room, 1 - $i);
+        ok($rival['players'][$i]['sent'] === true, 'the rival sees that they answered', $rival);
+        ok($rival['mine'] === null || isset($right[1 - $i]), 'and not what', $rival);
+        foreach ($rival['options'] as $option) {
+            ok(array_keys($option) === ['text', 'own'] && $option['own'] === false, 'no choice is marked', $option);
+        }
+        expect(409, submit($room, $i, ['option' => 0]), 'a second answer', 'sent');
+        dump($room);
+    }
+    if (count($right) < 2) {
+        ok(host_view($room)['ready'] === false, 'the clock is still running');
+        set_deadline($room, -2100);
+    }
+    ok(host_view($room)['ready'] === true, 'ready');
+    double_advance($room, $before['step']);
+    $after = dump($room);
+    ok($after['phase'] === 'result' && count($after['log']) === count($before['log']) + 1, 'scored once', $after['log']);
+    ok(end($after['log'])['right'] === [$right[0] ?? false, $right[1] ?? false], 'right and wrong', $after['log']);
+    ok($after['scores'] === $before['scores'], 'the totals of the room stay');
+    return $after;
+}
+function hearts(array $room): array
+{
+    return array_column(phone_view($room, 1)['players'], 'hearts');
+}
+
+$room = new_room(3);
+for ($i = 0; $i < 3; $i++) {
+    join_phone($room, $i);
+}
+expect(409, call('party_start', host($room, $duel)), 'a room with 3 names', 'pair');
+expect(200, call('close', host($room)), 'close');
+
+$room = new_room(2, true); // the controller plays
+expect(409, call('party_start', host($room, $duel)), 'one phone', 'few');
+join_phone($room, 1);
+expect(200, call('party_start', host($room, $auction)), 'The Big Bid first');
+bid($room, 0, 2);
+end_bidding($room);
+expect(201, submit($room, 1, ['gave_up' => true]), 'failed');
+expect(200, call('party_end', host($room)), 'party_end');
+$totals = secrets($room)['scores'];
+ok($totals === [-20, 0], 'totals from another game', $totals);
+
+expect(200, call('party_start', host($room, $duel)), 'Head to Head');
+dump($room);
+duel_round($room, [0 => true, 1 => true]);
+ok(hearts($room) === [3, 3], 'both right');
+advance($room, secrets($room)['step']);
+duel_round($room, [1 => true, 0 => false]);
+ok(hearts($room) === [2, 3], 'a wrong answer costs a heart');
+advance($room, secrets($room)['step']);
+duel_round($room, [1 => false]);
+ok(hearts($room) === [1, 2], 'so does no answer');
+expect(200, call('release', host($room, ['contestant' => 1])), 'the rival leaves');
+expect(409, call('party_advance', host($room, ['step' => secrets($room)['step']])), 'the match waits for them', 'few');
+join_phone($room, 1);
+advance($room, secrets($room)['step']);
+duel_round($room, [0 => false, 1 => true]);
+advance($room, secrets($room)['step']);
+$ended = dump($room);
+ok($ended['phase'] === 'end' && count(array_unique($ended['used'])) === 4, 'out of hearts: the end, no question twice', $ended);
+$players = host_view($room)['players'];
+ok(array_column($players, 'place') === [2, 1] && array_column($players, 'score') === [1, 3], 'the winner by the score of the match', $players);
+
+expect(200, call('party_start', host($room, ['lang' => 'ar'] + $duel)), 'a rematch in Arabic');
+ok(hearts($room) === [3, 3] && preg_match('/\p{Arabic}/u', secrets($room)['question']['text']) === 1, 'fresh hearts, an Arabic question');
+for ($n = 0; $n < 3; $n++) {
+    duel_round($room, [0 => false, 1 => false]);
+    advance($room, secrets($room)['step']);
+}
+ok(dump($room)['phase'] === 'end' && array_column(host_view($room)['players'], 'place') === [1, 1], 'the last heart together: a draw');
+expect(200, call('party_start', host($room, $duel)), 'a third match');
+expect(200, call('party_end', host($room)), 'ended while answering');
+ok(dump($room)['question'] === null && hearts($room) === [3, 3], 'the unfinished question is dropped');
+expect(200, call('party_start', host($room, $auction)), 'The Big Bid again');
+ok(dump($room)['scores'] === $totals, 'the totals carry on');
 expect(200, call('close', host($room)), 'close');
 
 // ---------------------------------------------------------------------------

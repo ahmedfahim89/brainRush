@@ -1,6 +1,6 @@
 # CR US-55: Christmas theme: developer notes
 
-Branch `christmas-theme` (2026-11-16). Owner request, D-66. Game page (`index.html`) only. Built to be removed after Christmas: see the removal checklist at the end.
+Branch `christmas-theme` (2026-11-16). Owner request, D-66. Game page (`index.html`) only; since 2026-12-29 (owner request, branch `party-duel`) also `party.html`, `party-play.html` and `join.html`, without the greeting strip. Built to be removed after Christmas: see the removal checklist at the end.
 
 ## What it does
 - **Admin > Game settings** has a checkbox "Christmas theme on the game page" (`christmas_theme`, 0/1) and a text field "Christmas greeting" (`christmas_banner_text`, max 150 characters, may be empty). They load and save with the other settings.
@@ -68,7 +68,7 @@ The ux-ui plugin gates (`validate_contrast`, `lint_hardcodes`, `check_no_emoji`)
 
 ## Removal checklist (after Christmas, separate CR)
 1. Delete `css/christmas.<hash>.css` and `js/christmas.<hash>.js`.
-2. `index.html`: remove the `CHRISTMAS` comment and `<link rel="stylesheet" href="css/christmas.<hash>.css">` in `<head>`, the `CHRISTMAS` comment and `<script src="js/christmas.<hash>.js">` at the top of `<body>`, and the `CHRISTMAS` comment and `<p id="xmas-greeting" …>` after `#new-banner`.
+2. `index.html`: remove the `CHRISTMAS` comment and `<link rel="stylesheet" href="css/christmas.<hash>.css">` in `<head>`, the `CHRISTMAS` comment and `<script src="js/christmas.<hash>.js">` at the top of `<body>`, and the `CHRISTMAS` comment and `<p id="xmas-greeting" …>` after `#new-banner`. Also in `party.html`, `party-play.html` and `join.html`: the `CHRISTMAS` comment and `<link>` in `<head>`, and the `CHRISTMAS` comment and `<script>` at the top of `<body>`.
 3. `admin.html`: remove everything from `<!-- CHRISTMAS (US-55, D-66) … -->` to `<!-- /CHRISTMAS -->` in Game settings.
 4. `js/admin.*.js` (search `CHRISTMAS`): the 2 `dom` entries (`settingChristmasTheme`, `settingChristmasText`); the 3 lines in `fillSettings`; the 4 lines that compute `christmasText` / `christmasError` in `onSettingsSubmit`; `christmasError /* CHRISTMAS */,` in the errors list; the 2 keys in the PUT body.
 5. `api/settings.php` (search `CHRISTMAS`): the header comment line; `'christmas_theme'` in `SETTING_RULES`; `'christmas_banner_text'` in `TEXT_SETTING_RULES`; the `EMPTY_TEXT_ALLOWED` constant and its comment; the 2 default lines and their comment in `load_settings()`. In `validate_settings()`, put the `TEXT_SETTING_RULES` loop back to:
@@ -80,4 +80,4 @@ The ux-ui plugin gates (`validate_contrast`, `lint_hardcodes`, `check_no_emoji`)
 6. Database (local and live): `DELETE FROM settings WHERE name IN ('christmas_theme','christmas_banner_text');`
 7. Check: `grep -rni "christmas\|xmas" --exclude-dir=node_modules --exclude-dir=docs .` finds nothing. `php -l api/settings.php`, then Admin save and the game page work.
 8. Docs: mark US-55 / D-66 removed in `docs/product-backlog.md` (and the story status table), and update `docs/deploy-hostinger.md` / the sprint-plan status line as usual.
-9. Deploy: `index.html`, `admin.html`, the new hashed `admin.*.js` and `api/settings.php`. Remove the two christmas assets from the server. Players' saved `brainrush.christmas` key is harmless once the script is gone.
+9. Deploy: `index.html`, `party.html`, `party-play.html`, `join.html`, `admin.html`, the new hashed `admin.*.js` and `api/settings.php`. Remove the two christmas assets from the server. Players' saved `brainrush.christmas` key is harmless once the script is gone.

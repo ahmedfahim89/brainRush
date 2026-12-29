@@ -17,7 +17,7 @@
 //   <YYYY-MM-DD HH:MM, server time> | crossword: - | categories: all
 //   <YYYY-MM-DD HH:MM, server time> | speed: - | categories: all
 // Party games (D-90) are logged by api/party.php itself at each start, with the names of the players in it:
-//   <YYYY-MM-DD HH:MM, server time> | party: <name>, <name> | categories: Liar Liar (or Who's the Faker? / The Big Bid)
+//   <YYYY-MM-DD HH:MM, server time> | party: <name>, <name> | categories: Liar Liar (or Who's the Faker? / The Big Bid / Head to Head)
 // Category names come from the database, so the log never holds client-made category text. The
 // built-in Kilo Meshakkal column (US-53 / D-53) is MIX_ID (-1) and is logged as MIX_NAME (both in db.php).
 // Public on purpose (every game start calls it); read_json_body() forces a CORS preflight.

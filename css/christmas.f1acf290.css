@@ -1,4 +1,5 @@
-/* CHRISTMAS (US-55, D-66): Christmas theme for the game page (index.html only). Remove after Christmas.
+/* CHRISTMAS (US-55, D-66): Christmas theme for the game page (index.html) and the party and join pages (party.html,
+   party-play.html, join.html). Remove after Christmas.
    Everything is scoped under body.theme-christmas, which js/christmas.js adds only while the Admin
    switch (christmas_theme) is on; without the class this file changes nothing.
    Palette: deep pine background and panels, festive red accent, the brand gold kept for point values
@@ -50,6 +51,11 @@
   background: linear-gradient(90deg, var(--gold-dark), var(--gold) 30%, var(--xmas-gold-light) 70%, var(--gold));
 }
 
+/* the phones' small board (css/join.css): the open cells as .board-cell below */
+.theme-christmas.join { --cell-top: #1d4a30; --cell-bottom: #153a25; }
+/* Head to Head (US-77): a lost heart on --panel-2, 3:1 or more */
+.theme-christmas .party-hearts { --heart-off: #7a83a5; }
+
 /* ---------- Header: pine bar, red edge, a string of lights and a Santa hat on the logo ---------- */
 .theme-christmas .page-header {
   background: var(--xmas-header);
@@ -91,6 +97,7 @@
   transform: rotate(-12deg);
 }
 html[dir="rtl"] .theme-christmas .page-header h1::before { left: auto; right: 0; }
+.theme-christmas .join-header h1::before { top: -0.5rem; } /* a lower header: keep the hat tip inside the page */
 .theme-christmas .xmas-title-emoji { margin-inline-start: 0.45rem; font-size: 0.8em; vertical-align: 0.1em; }
 
 /* ---------- Greeting strip on the setup screen (text from Admin, or the built-in EN/AR one) ---------- */

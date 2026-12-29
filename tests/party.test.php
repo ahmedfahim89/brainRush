@@ -1,5 +1,5 @@
 <?php
-// Party game rules (US-72 to US-74, D-90): matching, tidying, options, the vote, the judge, scoring, places. No database needed.
+// Party game rules (US-72 to US-74, D-90, and US-77): matching, tidying, options, the vote, the judge, scoring, places. No database needed.
 // Run: php tests/party.test.php
 if (PHP_SAPI !== 'cli') {
     exit;
@@ -220,5 +220,15 @@ same(['snacks', 'close', 'spender'], $titles(auction_awards([$close, $big], 3)),
 same('sport', auction_awards([$round(1, 9, 0, 'nojudge', [0, 1, 0], [0, 0, 0])], 3)[1]['key'], 'a bid of 9 is not big, and nobody to count is no failure');
 $got = auction_awards([$round(1, 20, 1, 'failed', [0, 1], [100, -200]), $round(1, 30, 30, 'delivered', [0, 1], [100, 110])], 2);
 same(['comeback', 300], [$got[1]['key'], $got[1]['n']], 'a comeback from below 0');
+
+// ---------- Head to Head (US-77) ----------
+
+$log = fn (array ...$rounds): array => array_map(fn (array $right): array => ['right' => $right], $rounds);
+same(['scores' => [0, 0], 'hearts' => [3, 3]], duel_standing([], 2), 'the start');
+same(['scores' => [2, 1], 'hearts' => [3, 2]], duel_standing($log([true, true], [true, false]), 2), 'a miss costs a heart');
+same(['scores' => [3, 0], 'hearts' => [3, 0]], duel_standing($log([true, false], [true, false], [true, false]), 2), 'three misses');
+$draw = duel_standing($log([false, false], [true, true], [false, false], [false, false]), 2);
+same(['scores' => [1, 1], 'hearts' => [0, 0]], $draw, 'the last heart together');
+same([1, 1], party_places($draw['scores']), 'is a draw');
 
 echo "OK: $checks checks\n";

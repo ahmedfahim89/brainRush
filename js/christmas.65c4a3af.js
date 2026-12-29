@@ -1,4 +1,5 @@
-// CHRISTMAS (US-55, D-66): Christmas theme for the game page (index.html only). Remove after Christmas.
+// CHRISTMAS (US-55, D-66): Christmas theme for the game page (index.html) and the party and join pages
+// (party.html, party-play.html, join.html: no greeting strip there). Remove after Christmas.
 // Loaded as the first element of <body>, so the last known state (saved on this device) is applied
 // before the first paint and returning players see no flash of the normal theme. It then reads
 // api/settings.php itself (game.js is not changed): christmas_theme 1 turns the theme on, anything
@@ -173,7 +174,7 @@
       return;
     }
     // RAMADAN (US-67, D-85 e): Ramadan wins when both are on (js/ramadan.js removes the class); delete with the Ramadan theme (FU-144)
-    if (settings.ramadan_theme === 1) { save(false); return; }
+    if (settings.ramadan_theme === 1) { save(false); body.classList.remove(THEME_CLASS); return; } // the party pages have no js/ramadan.js to remove it
     const on = settings.christmas_theme === 1;
     save(on);
     if (on) {
