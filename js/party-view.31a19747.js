@@ -1,6 +1,6 @@
 // Mokh Rush party games (US-72, D-90): the lists the controller's page (js/party.js) and the phones
 // (js/party-play.js) both show: the step's title and buttons, the hold button of Who's the Faker? (US-73), the
-// bids and the counter of The Big Bid (US-74), the hearts of Head to Head (US-77), the result of a round and the standings, from a view of api/party.php.
+// bids and the counter of The Big Bid (US-74), the votes of Meen Fina? (US-75), the hearts of Head to Head (US-77), the result of a round and the standings, from a view of api/party.php.
 // Names, words and fakes are rendered with textContent.
 'use strict';
 
@@ -119,6 +119,7 @@ window.PartyView = (function () {
   function stepTitle(view) {
     if (view.phase === 'end') return isDuel(view) ? duelEnd(view) : t('over.standings');
     if (isDuel(view) && view.phase === 'pick') return t('party.duel.pick');
+    if (view.game === 'fina' && view.phase === 'vote') return t('party.fina.pick');
     if (view.phase === 'deliver') {
       return t(view.bidder === activeSeat(view) ? 'party.title.deliverYou' : 'party.title.deliver', { name: iso(view.players[view.bidder].name), n: view.bid });
     }
@@ -136,8 +137,9 @@ window.PartyView = (function () {
     node.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }
 
-  /** What can be tapped at this step: { value, text, own, name }. The vote leaves out the player themselves. */
+  /** What can be tapped at this step: { value, text, own, name, me }. The vote leaves out the player themselves, but not in Meen Fina? (US-75). */
   function choices(view) {
+    if (view.game === 'fina' && view.phase === 'vote') return view.candidates.map((i) => ({ value: i, text: avatarName(view.players[i]), name: true, me: i === view.you }));
     if (view.phase === 'vote') return view.candidates.filter((i) => i !== view.you).map((i) => ({ value: i, text: view.players[i].name, name: true }));
     if (view.phase !== 'pick' && view.phase !== 'guess') return [];
     return (view.options || []).map((o, i) => ({ value: i, text: o.text, own: o.own }));
@@ -153,7 +155,7 @@ window.PartyView = (function () {
         onclick: () => send({ option: o.value }),
       }, [
         h('span', { className: 'play-option-text', text: o.text, dir: 'auto', lang: o.name ? '' : view.lang }),
-        o.own ? h('span', { className: 'play-option-tag', text: t('party.own') }) : null,
+        o.own || o.me ? h('span', { className: 'play-option-tag', text: t(o.own ? 'party.own' : 'party.fina.you') }) : null,
       ]),
     ]));
   }
@@ -426,14 +428,18 @@ window.PartyView = (function () {
     ]);
   }
 
+  /** Who voted for each player, in the order of the names: a list of voters each. */
+  function votersOf(view) {
+    return view.players.map((p, i) => view.votes.map((vote, who) => (vote === i ? who : -1)).filter((who) => who !== -1));
+  }
+
   /** The faker with how it went, the word, and who voted for whom. */
   function fakerItems(view) {
     const note = (text, tag) => h('span', { className: 'party-option-note' + (tag ? ' party-option-tag' : ''), text: text });
     const right = view.guess === view.word;
     const end = !view.caught ? t('party.escaped') : view.guess === null ? t('party.caughtNoGuess')
       : t(right ? 'party.caughtRight' : 'party.caughtWrong', { word: iso(view.guess) });
-    const voted = view.players.map((p, i) => view.votes.map((vote, who) => (vote === i ? who : -1)).filter((who) => who !== -1));
-    const items = voted.map((who, i) => (who.length ? optionItem(view, { text: view.players[i].name, name: true }, [note(t('party.votedBy', { names: joinNames(view, who) }))]) : null));
+    const items = votersOf(view).map((who, i) => (who.length ? optionItem(view, { text: view.players[i].name, name: true }, [note(t('party.votedBy', { names: joinNames(view, who) }))]) : null));
     return [
       optionItem(view, { text: view.players[view.faker].name, name: true, real: true }, [note(t('party.theFaker'), true), note(end)]),
       optionItem(view, { text: view.word }, [note(t('party.theWord'))]),
@@ -450,7 +456,22 @@ window.PartyView = (function () {
     ])];
   }
 
+  /** Everyone who got votes, most first, with who gave them; before them, that there is no top choice (US-75). */
+  function finaItems(view) {
+    const voters = votersOf(view);
+    const picked = view.players.map((p, i) => i).filter((i) => voters[i].length).sort((a, b) => voters[b].length - voters[a].length);
+    const items = picked.map((i) => {
+      const top = view.top.indexOf(i) !== -1;
+      return optionItem(view, { text: avatarName(view.players[i]), name: true, real: top }, [
+        top ? h('span', { className: 'party-option-note party-option-tag', text: t('party.fina.top') }) : null,
+        h('span', { className: 'party-option-note', text: t('party.votedBy', { names: joinNames(view, voters[i]) }) }),
+      ]);
+    });
+    return (view.top.length ? [] : [h('li', { className: 'party-option', text: t(items.length ? 'party.fina.split' : 'party.noVotes') })]).concat(items);
+  }
+
   function resultItems(view) {
+    if (view.game === 'fina') return finaItems(view);
     if (view.game === 'auction') return auctionItems(view);
     return view.game === 'imposter' ? fakerItems(view) : view.options.map((o) => resultOption(view, o));
   }
@@ -472,13 +493,14 @@ window.PartyView = (function () {
   }
 
   const AWARD_ICONS = { // rocket, masks, magnifier, heart with arrow, fishing rod, flushed face, popcorn, handshake; dash, brain, magnifier, siren, compass;
-    // flexed arm, loudspeaker, grimace, money with wings, rising chart
+    // flexed arm, loudspeaker, grimace, money with wings, rising chart; star, crystal ball, selfie, unicorn
     comeback: 0x1f680, liar: 0x1f3ad, detector: 0x1f50d, fan: 0x1f498, gullible: 0x1f3a3, poker: 0x1f633, snacks: 0x1f37f, sport: 0x1f91d,
     escape: 0x1f4a8, thief: 0x1f9e0, detective: 0x1f50d, suspect: 0x1f6a8, astray: 0x1f9ed,
     kept: 0x1f4aa, talk: 0x1f4e2, close: 0x1f62c, spender: 0x1f4b8, raiser: 0x1f4c8,
+    star: 0x1f31f, knows: 0x1f52e, ownfan: 0x1f933, mind: 0x1f984,
   };
 
-  /** "🎭 Master of lies – times their fakes worked: 5" (the server picks it: bluff_awards, imposter_awards, auction_awards in api/party.php). */
+  /** "🎭 Master of lies – times their fakes worked: 5" (the server picks it: bluff_awards, imposter_awards, auction_awards, fina_awards in api/party.php). */
   function awardLine(view, award) {
     const params = Object.assign({}, award, { name: award.of === null ? '' : iso(view.players[award.of].name) });
     const line = h('span', { className: 'result-award' }, [

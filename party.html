@@ -17,7 +17,7 @@
   <!-- CHRISTMAS (US-55, D-66): seasonal theme, only active under body.theme-christmas; remove after Christmas -->
   <link rel="stylesheet" href="css/christmas.f1acf290.css">
   <!-- Interface language (US-49): loaded first, so an Arabic page is right to left from its first paint -->
-  <script src="js/i18n.e5a38124.js"></script>
+  <script src="js/i18n.25465534.js"></script>
 </head>
 <body class="join">
   <!-- CHRISTMAS (US-55, D-66): first in <body> so the last known theme is applied before the first paint; remove after Christmas -->
@@ -119,6 +119,11 @@
               <small id="party-auction-how" class="hint" data-i18n="party.auctionHow">Bid on how many things you can name in 45 seconds. The top bidder has to name them out loud. 2 to 8 players, 6 rounds. Delivered: +10 for each one bid. Not delivered: −10 for each.</small></span>
           </label>
           <label class="control-option">
+            <input type="radio" name="game" value="fina" aria-describedby="party-fina-how">
+            <span class="control-text"><span class="control-name" data-i18n="party.fina">Meen Fina?</span>
+              <small id="party-fina-how" class="hint" data-i18n="party.finaHow">Who fits the question best? Everyone picks a player, themselves included. 3 to 8 players, 8 rounds, 20 seconds each. If you pick the group's top choice: +100.</small></span>
+          </label>
+          <label class="control-option">
             <input type="radio" name="game" value="duel" aria-describedby="party-duel-how">
             <span class="control-text"><span class="control-name" data-i18n="party.duel">Head to Head</span>
               <small id="party-duel-how" class="hint" data-i18n="party.duelHow">Sudden Death against each other: the same question, 3 choices, 30 seconds. A wrong answer or no answer costs a heart. 3 hearts each, and the last one with a heart wins. Exactly 2 players.</small></span>
@@ -171,7 +176,7 @@
   </div>
 
   <script src="js/qrcode.3ccdae91.js"></script>
-  <script src="js/party-view.a9a02bc2.js"></script>
-  <script src="js/party.5612b918.js"></script>
+  <script src="js/party-view.31a19747.js"></script>
+  <script src="js/party.fff6032a.js"></script>
 </body>
 </html>

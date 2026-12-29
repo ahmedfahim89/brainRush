@@ -1,15 +1,16 @@
 <?php
-// Party games over HTTP (US-72 to US-74, US-77): plays full games as a host with 3 and 8 phones and checks every reply at every step.
+// Party games over HTTP (US-72 to US-75, US-77): plays full games as a host with 3 and 8 phones and checks every reply at every step.
 // Fails if the real answer or an author of a fake reaches anyone before the result; in Who's the Faker?, if the
 // word reaches the faker or a phone without a seat, or if any reply lets someone else tell who the faker is.
 // The Big Bid has no secrets: there it checks the bids, who counts, the clock and the points.
+// Meen Fina?: nobody gets a vote before the result.
 // Head to Head: the rival sees that a player has answered, not what, and nobody the right answer before the result.
 // Run: php tests/party-secrets.test.php http://localhost:8024 [http://localhost:8025]
 //   The second address (another server on the same database) lets two party_advance calls run at the same time;
 //   php -S answers one request at a time, so with one address that check is only one call after the other.
 // Needs the same database as the server: it reads game_rooms.party to know the secrets, and moves a deadline
 //   (or the faker) of its own rooms. Needs sql/add-party-faker-words.sql and
-//   sql/add-party-auction-prompts.sql.
+//   sql/add-party-auction-prompts.sql and sql/add-party-fina-prompts.sql.
 if (PHP_SAPI !== 'cli') {
     exit;
 }
@@ -34,6 +35,10 @@ const VIEW_OF_AUCTION = [
     'bid' => ['question', 'deadline', 'ready', 'mine', 'bidder', 'bid'],
     'deliver' => ['question', 'deadline', 'ready', 'mine', 'bidder', 'bid', 'count', 'judge'],
     'result' => ['question', 'bidder', 'bid', 'count', 'outcome', 'gains'],
+] + VIEW_OF;
+const VIEW_OF_FINA = [
+    'vote' => ['question', 'deadline', 'ready', 'mine', 'candidates'],
+    'result' => ['question', 'votes', 'top', 'gains'],
 ] + VIEW_OF;
 const VIEW_OF_DUEL = [
     'pick' => ['question', 'deadline', 'ready', 'mine', 'options', 'other'],
@@ -153,7 +158,7 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
     $who = $you === null ? 'host' : "phone $you";
     $imposter = $party['game'] === 'imposter';
     $duel = $party['game'] === 'duel' && $phase !== 'lobby' ? duel_standing($party['log'], count($view['players'])) : null;
-    $fields = ['duel' => VIEW_OF_DUEL, 'imposter' => VIEW_OF_FAKER, 'auction' => VIEW_OF_AUCTION][$party['game']] ?? VIEW_OF;
+    $fields = ['duel' => VIEW_OF_DUEL, 'imposter' => VIEW_OF_FAKER, 'auction' => VIEW_OF_AUCTION, 'fina' => VIEW_OF_FINA][$party['game']] ?? VIEW_OF;
     ok(array_keys($view) === array_merge(VIEW, $fields[$phase]), "$who gets only the known fields at $phase", array_keys($view));
     ok($view['you'] === $you && $view['phase'] === $phase && $view['step'] === $party['step'], "$who is at the current step", $view);
     foreach ($view['players'] as $i => $player) {
@@ -172,6 +177,12 @@ function check_view(array $view, ?int $you, array $party, array $fakes): void
         $q = $party['question'];
         ok([$view['question'], $view['bidder'], $view['bid'], $view['count'] ?? 0] === [$q['text'], $q['bidder'], $q['bid'], $q['count']], "$who sees the prompt, the top bid and the count", $view);
         ok($phase === 'result' ? $view['gains'] === $party['gains'] : $view['mine'] === null, "$who sees the points at the result", $view);
+    }
+    if ($party['game'] === 'fina' && $party['question'] !== null) {
+        $q = $party['question'];
+        ok($view['question'] === $q['text'], "$who sees the question", $view);
+        ok($phase === 'result' ? [$view['votes'], $view['top'], $view['gains']] === [$q['votes'], $q['top'], $party['gains']]
+            : $view['candidates'] === array_keys(array_filter($party['devices'])), "$who sees who can be picked, then all votes", $view);
     }
     if ($duel && $party['question'] !== null) {
         $other = $view['other'];
@@ -1202,6 +1213,101 @@ advance($room, secrets($room)['step']);
 ok(dump($room)['phase'] === 'end', 'out of prompts: the standings');
 check_view(expect(200, call('party_start', host($room, $faker)), 'then the Faker'), null, secrets($room), []);
 ok(dump($room)['scores'] === [-30, 0, 0], 'the totals carry on');
+expect(200, call('close', host($room)), 'close');
+
+// ---------------------------------------------------------------------------
+// Meen Fina? (US-75)
+// ---------------------------------------------------------------------------
+$fina = ['game' => 'fina', 'lang' => 'en'];
+
+/** Vote for everyone in $votes (contestant => contestant), end the step and check the top choices and the points. $sent: votes already in. */
+function fina_round(array $room, array $votes, array $top, array $sent = []): array
+{
+    $before = secrets($room);
+    ok($before['phase'] === 'vote', 'the vote', $before);
+    foreach ($votes as $i => $vote) {
+        $view = expect(201, submit($room, $i, ['option' => $vote]), "vote of $i");
+        check_view($view, $i, $before, []);
+        ok($view['mine'] === $vote, 'the vote is kept');
+        expect(409, submit($room, $i, ['option' => $vote]), 'a second vote', 'sent');
+    }
+    dump($room);
+    double_advance($room, $before['step']);
+    $after = dump($room);
+    $votes += $sent;
+    $points = array_map(fn (int $i): int => in_array($votes[$i] ?? null, $top, true) ? 100 : 0, range(0, $room['names'] - 1));
+    ok($after['phase'] === 'result' && $after['question']['top'] === $top, 'the top choice', $after['question']);
+    ok($after['gains'] === $points && count($after['log']) === count($before['log']) + 1, 'the points, once', $after['gains']);
+    ok($after['scores'] === array_map(fn (int $a, int $b): int => $a + $b, $before['scores'], $points), 'added to the totals', $after['scores']);
+    return $after;
+}
+
+$room = new_room(2);
+join_phone($room, 0);
+join_phone($room, 1);
+expect(409, call('party_start', host($room, $fina)), '2 names', 'few3');
+expect(200, call('close', host($room)), 'close');
+
+$room = new_room(5, true); // the controller plays
+join_phone($room, 1);
+expect(409, call('party_start', host($room, $fina)), '2 phones', 'few3');
+join_phone($room, 2);
+join_phone($room, 3);
+expect(200, call('party_start', host($room, $fina)), 'Meen Fina?');
+$party = dump($room);
+ok($party['round'] === 1 && host_view($room)['rounds'] === 8 && $party['deadline'] - now_test() <= 20000, '8 rounds of 20 s', $party);
+foreach ([4, 5, -1, '1', null, 1.5] as $wrong) { // 4 has not joined
+    expect(400, submit($room, 1, ['option' => $wrong]), 'a vote for ' . json_encode($wrong));
+}
+join_phone($room, 4);
+expect(409, submit($room, 4, ['option' => 1]), 'a late joiner', 'wait');
+$after = fina_round($room, [0 => 1, 1 => 1, 2 => 1, 3 => 0], [1]); // 1 picks themselves
+ok(host_view($room)['votes'] === [1, 1, 1, 0, null], 'who voted for whom');
+advance($room, $after['step']);
+ok(secrets($room)['devices'][4] !== null, 'plays from the next round');
+$after = fina_round($room, [0 => 1, 1 => 0, 2 => 1, 3 => 0, 4 => 2], [1, 0]);
+advance($room, $after['step']);
+$after = fina_round($room, [0 => 1, 1 => 2, 2 => 3], []); // nobody has 2 votes; the host doesn't wait for 3 and 4
+advance($room, $after['step']);
+$after = fina_round($room, [], []);
+advance($room, $after['step']);
+expect(201, submit($room, 3, ['option' => 4]), 'a vote before a release');
+expect(200, call('release', host($room, ['contestant' => 3])), 'release');
+expect(200, call('release', host($room, ['contestant' => 4])), 'release');
+unset($room['phones'][3], $room['phones'][4]);
+$after = fina_round($room, [0 => 4, 1 => 0], [4], [3 => 4]); // what 3 sent counts, and 4 can still be picked
+ok($after['gains'] === [100, 0, 0, 100, 0], 'the points go to the name', $after['gains']);
+expect(200, call('release', host($room, ['contestant' => 2])), 'release');
+expect(409, call('party_advance', host($room, ['step' => $after['step']])), 'no next round with 2 phones', 'few3');
+join_phone($room, 2);
+advance($room, $after['step']);
+for ($n = 6; $n <= 8; $n++) {
+    $after = fina_round($room, [0 => 0, 1 => 0, 2 => 2], [0]);
+    advance($room, $after['step']);
+}
+$ended = dump($room);
+ok($ended['phase'] === 'end' && count($ended['log']) === 8 && count(array_unique($ended['words'])) === 8, '8 rounds, no question twice', $ended['words']);
+ok($ended['scores'] === [600, 500, 200, 200, 0], 'the totals', $ended['scores']);
+ok(array_column(host_view($room)['awards'], 'key') === ['star', 'sport', 'ownfan', 'sport', 'sport'], 'the awards, none passed down', host_view($room)['awards']);
+
+// No prompts left, as in The Big Bid; then another game in the same room
+$every = array_map('intval', db()->query("SELECT id FROM party_prompts WHERE game = 'fina'")->fetchAll(PDO::FETCH_COLUMN));
+ok(count($every) === 60, '60 prompts', count($every));
+$play = function (array $words) use ($room): void {
+    db()->prepare("UPDATE game_rooms SET party = JSON_SET(party, '$.words', JSON_EXTRACT(?, '$')) WHERE code = ?")->execute([json_encode($words), $room['code']]);
+};
+$play($every);
+expect(409, call('party_start', host($room, $fina)), 'every prompt is played', 'prompts');
+$play(array_slice($every, 1));
+expect(200, call('party_start', host($room, ['lang' => 'ar'] + $fina)), 'one prompt left, in Arabic');
+ok(preg_match('/\p{Arabic}/u', secrets($room)['question']['text']) === 1, 'an Arabic question');
+$after = fina_round($room, [], []);
+advance($room, $after['step']);
+ok(dump($room)['phase'] === 'end', 'out of prompts: the standings');
+expect(200, call('party_start', host($room, $faker)), 'then the Faker');
+to_vote($room);
+expect(409, submit($room, 1, ['option' => 1]), 'where a vote for yourself is still refused', 'own');
+ok(secrets($room)['scores'] === [600, 500, 200, 200, 0], 'the totals carry on');
 expect(200, call('close', host($room)), 'close');
 
 // ---------------------------------------------------------------------------

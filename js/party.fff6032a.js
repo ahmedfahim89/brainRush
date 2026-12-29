@@ -3,7 +3,7 @@
 // page only shows the view it gets, about once a second, and asks to move on (party_advance) when the server
 // says the step is `ready` or the host taps. The step it names is left once, however often it is asked.
 // The room is kept in localStorage, so a refreshed page goes on; the newest tab wins, as in Phone buzzer.
-// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen, ?game=auction The Big Bid (US-74), ?game=duel Head to Head (US-77).
+// party.html?game=imposter (the card of Who's the Faker?, US-73) opens it with that game chosen, ?game=auction The Big Bid (US-74), ?game=fina Meen Fina? (US-75), ?game=duel Head to Head (US-77).
 // Every text comes from js/i18n.js; names, questions, words and fakes are rendered with textContent.
 'use strict';
 
@@ -16,7 +16,7 @@
   const STORE_KEY = 'brainrush.party'; // { code, token }: the room this device hosts; seat: the device token of a controller who plays
   const SESSION = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   const GRACE_MS = 2000; // PARTY_GRACE_MS in api/party.php
-  const GAME_MIN = { bluff: 2, imposter: 3, auction: 2, duel: 2 }; // PARTY_GAMES and PARTY_MAX in api/party.php
+  const GAME_MIN = { bluff: 2, imposter: 3, auction: 2, fina: 3, duel: 2 }; // PARTY_GAMES and PARTY_MAX in api/party.php
   const NAMES_MAX = 8;
   const DUEL_NAMES = 2; // US-77: exactly
   const NAME_MAX = 30; // ROOM_NAME_MAX in api/rooms.php
