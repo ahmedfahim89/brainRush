@@ -302,6 +302,8 @@ The database content and `api/config.php` belong to the live site. A redeploy on
 
 ## 9. Ads (Google AdSense, US-38, D-41)
 
+> **Deprecated 2026-12-29 (D-93): skip this section.** Ads will not go live. Keep **Show ads** off in Admin.
+
 The code ships with ads **off**, so you can deploy it before AdSense approves the site. There is no database change.
 
 1. **Deploy the code** (section 8, step 3). With File Manager/FTP, upload `api/settings.php`, `index.html`, `admin.html`, `privacy.html` (new), `terms.html`, `how-to-play.html`, `llms.txt`, `.htaccess`, the new site icon files `img/logo.svg`, `img/favicon-32.png` and `img/apple-touch-icon.png`, and the new hashed `js/game.*.js`, `js/admin.*.js` and `css/style.*.css`, then delete the old js/css files they replace. Check that `https://mokhrush.online/privacy.html` opens.
@@ -322,7 +324,7 @@ To turn ads off, untick **Show ads**. Maintenance mode also hides them.
 ## 10. Search engines and link previews (US-39, D-42)
 
 1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `admin.html`, `llms.txt`, the new `robots.txt`, `sitemap.xml` and `img/og-image.png`, and the new hashed `css/style.*.css` (delete the old one). Check that `https://mokhrush.online/robots.txt` and `/sitemap.xml` open.
-2. **Google Search Console** (search.google.com/search-console, same Google account as AdSense):
+2. *(Skip: cancelled 2026-12-29, D-93.)* **Google Search Console** (search.google.com/search-console, same Google account as AdSense):
    1. **Add property** → **URL prefix** → `https://mokhrush.online/`.
    2. Verify with **HTML file**: download Google's `google….html` file and upload it unchanged into the BrainRush folder in File Manager (next to `index.html`), then click **Verify**. **Keep the file there**: deleting it un-verifies the site. A Git deploy does not remove it, because it is not in the repository.
    3. **Sitemaps** → enter `sitemap.xml` → **Submit**. The status should become **Success**.
@@ -334,6 +336,8 @@ To turn ads off, untick **Show ads**. Maintenance mode also hides them.
 4. **Keep the sitemap current:** when a page's text changes noticeably, update its `<lastmod>` date in `sitemap.xml`. Add a new public page to the sitemap too.
 
 ## 11. Android app (US-40, D-43)
+
+> **Deprecated 2026-12-29 (D-93): skip this section.** The Android app will not be released.
 
 The Android app is a Trusted Web Activity: it opens this site full screen in Chrome, so every web deploy also updates the app. This web part can go live on its own, before the app exists. There is no database change.
 
@@ -361,7 +365,7 @@ The Android app is a Trusted Web Activity: it opens this site full screen in Chr
 
 1. **Deploy the code** (section 8, step 3). With File Manager/FTP upload the new `about.html` and `contact.html`, the changed `index.html`, `how-to-play.html`, `terms.html`, `privacy.html`, `sitemap.xml` and `llms.txt`, and the new hashed `css/style.*.css` (delete the old one). No database change.
 2. Check that `https://mokhrush.online/about.html` and `/contact.html` open, and that the footer links work on the game's setup screen and on the guide.
-3. In Google Search Console, **Sitemaps** → open `sitemap.xml` → it is read again on its own; to speed it up, use **URL inspection** → **Request indexing** for the two new pages.
+3. *(Skip: cancelled 2026-12-29, D-93.)* In Google Search Console, **Sitemaps** → open `sitemap.xml` → it is read again on its own; to speed it up, use **URL inspection** → **Request indexing** for the two new pages.
 
 ## 13. Integration Quiz (hidden team page)
 
@@ -398,9 +402,9 @@ On 2026-12-04 the game moved from `brainrush.integration.ninja` to its own domai
 3. `https://mokhrush.online/sql/schema.sql` and `/api/config.php` are blocked (403/404), and `/.well-known/assetlinks.json` opens as JSON.
 
 **D. After the move**
-- **Search Console:** add a property for `https://mokhrush.online/` and verify it (Google gives a new file or meta tag for it). Then open the **old** property → **Settings → Change of address** → pick the new one. The old property must stay verified. Its `google….html` file stays reachable on the old host, because the redirect rule skips it. Submit `https://mokhrush.online/sitemap.xml` in the new property.
-- **AdSense:** add `mokhrush.online` under **Sites**, put `ads.txt` in the new site's `public_html` (section 9, step 3), and change the privacy policy URL in the consent messages to `https://mokhrush.online/privacy.html`.
-- **Android app:** build a new version (versionCode 2, which now opens mokhrush.online) with Bubblewrap and upload it (section 11). The package name `ninja.integration.brainrush` and the signing key stay the same, so `.well-known/assetlinks.json` works on the new domain unchanged. Check it with Google's checker using `source.web.site=https://mokhrush.online`. An installed old version follows the redirect, but shows a Chrome address bar until it is updated.
+- *(Skip: cancelled 2026-12-29, D-93.)* **Search Console:** add a property for `https://mokhrush.online/` and verify it (Google gives a new file or meta tag for it). Then open the **old** property → **Settings → Change of address** → pick the new one. The old property must stay verified. Its `google….html` file stays reachable on the old host, because the redirect rule skips it. Submit `https://mokhrush.online/sitemap.xml` in the new property.
+- *(Skip: cancelled 2026-12-29, D-93.)* **AdSense:** add `mokhrush.online` under **Sites**, put `ads.txt` in the new site's `public_html` (section 9, step 3), and change the privacy policy URL in the consent messages to `https://mokhrush.online/privacy.html`.
+- *(Skip: cancelled 2026-12-29, D-93.)* **Android app:** build a new version (versionCode 2, which now opens mokhrush.online) with Bubblewrap and upload it (section 11). The package name `ninja.integration.brainrush` and the signing key stay the same, so `.well-known/assetlinks.json` works on the new domain unchanged. Check it with Google's checker using `source.web.site=https://mokhrush.online`. An installed old version follows the redirect, but shows a Chrome address bar until it is updated.
 - **Claude connector:** the connector URL is now `https://mokhrush.online/api/mcp.php` (`docs/claude-connector.md`). Existing connectors keep working through the 307, but re-add them with the new URL.
 - **What does not move:** what each browser keeps for itself (localStorage: a running game, streak name and hearts, Daily and Crossword progress). It belongs to the old domain, and browsers do not share it with another domain. Players start fresh there once. Everything in the database moves.
 - Keep the old domain and its hosting for at least a year, so old links and Google keep finding the game.

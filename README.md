@@ -97,6 +97,8 @@ Players read the guide at `how-to-play.html`, linked as "How to play" in the gam
 
 ## Android app
 
+> **Deprecated 2026-12-29 (D-93):** the app will not be released. The code is still in the repository.
+
 The Android app (US-40, D-43) is a Trusted Web Activity: a thin wrapper, kept in `android/`, that opens the live site full screen in Chrome. A web deploy therefore also updates the app. The web side of it:
 
 - **`manifest.webmanifest`** and **`img/mokh-icon-192.png`, `img/mokh-icon-512.png`, `img/mokh-icon-maskable-512.png`**: app name, colours and icons. It is linked from the game, guide, Terms and Privacy pages. The icons are not content-hashed: give a changed icon a new file name.
