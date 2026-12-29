@@ -221,7 +221,6 @@ label { display: block; margin: 0.4rem 0 0.2rem; color: var(--muted); font-size:
 
 .stack input { max-width: 12rem; }
 .stack input.wide-input { max-width: none; }
-.stack input.id-input { max-width: 18rem; } /* AdSense publisher ID (D-41) */
 .stack .hint { margin: 0.2rem 0 0; }
 /* Checkbox and its text on one line (banner on/off in Game settings) */
 .check-label { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.8rem; color: var(--text); cursor: pointer; }
@@ -1902,12 +1901,6 @@ body[data-screen="crossword"] .site-footer { display: none; }
   .cw-clue-btn { min-height: 44px; }
 }
 
-/* Ads (D-41): AdSense banner under the Streak leaderboard buttons, well apart from them so it is never
-   clicked by mistake. No reserved height: nothing sits below it, so a late ad moves nothing (D-30). */
-.ad-slot { margin: 1.6rem auto 0; padding-top: 0.6rem; border-top: 1px solid var(--border); text-align: center; }
-.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; } /* no ad to show: no empty box */
-.ad-label { display: block; margin-bottom: 0.3rem; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
-
 /* ---------- Report a question (US-42, D-45) ---------- */
 /* "Report" (and the speaker, US-48) sit in the question panel's top right corner, so they add no
    height (D-30); the heading keeps clear of them. Report is muted until hovered: it is not part of
@@ -2206,7 +2199,7 @@ html[dir="rtl"] .question-main.can-speak .question-heading { padding-right: 0; p
 html[dir="rtl"] .question-main.can-report.can-speak .question-heading { padding-right: 0; padding-left: 8rem; }
 /* Arabic letters are joined: letter spacing would pull them apart */
 html[lang="ar"] .question-heading, html[lang="ar"] .board-cat, html[lang="ar"] .answer-label,
-html[lang="ar"] .streak-count-line, html[lang="ar"] .final-category-label, html[lang="ar"] .ad-label { letter-spacing: 0; }
+html[lang="ar"] .streak-count-line, html[lang="ar"] .final-category-label { letter-spacing: 0; }
 @media (max-width: 600px) {
   html[dir="rtl"] .lb-meta { margin-left: 0; margin-right: 2.7rem; }
   html[dir="rtl"] .question-tools { right: auto; left: 0.6rem; }

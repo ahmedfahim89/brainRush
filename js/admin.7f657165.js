@@ -9,9 +9,6 @@
   const LABEL_MAX = 60; // question text length used in confirms and button labels
   const BANNER_MAX = 150; // banner_text limit in api/settings.php
   const BANNER_DEFAULT = 'New questions added - try them now!'; // same as the seed in sql/schema.sql
-  // AdSense IDs (D-41): same formats as api/settings.php; empty clears them.
-  const ADS_CLIENT_PATTERN = /^(ca-pub-\d{10,20})?$/;
-  const ADS_SLOT_PATTERN = /^\d{0,20}$/;
   // Picture questions: same rule as api/questions.php (a file under img/questions/).
   const IMAGE_PATTERN = /^img\/questions\/[a-z0-9][a-z0-9-]*\.(svg|jpg|jpeg|png|webp)$/;
   // "3 choices" helper (US-32): wrong-option fields, as in api/questions.php.
@@ -46,7 +43,7 @@
   const STATS_RESET_EMPTY = 'Nothing to reset: no question has any attempts yet.';
 
   const state = {
-    settings: null,    // { categories_per_game, timer_seconds, banner_enabled, banner_text, ..., ads_enabled, ads_client, ads_slot }
+    settings: null,    // { categories_per_game, timer_seconds, banner_enabled, banner_text, ... }
     points: [],        // [{ id, points, enabled, question_count }] ascending
     tournamentPoints: [], // US-61 (D-77 aa): the ticked tournament board values (numbers), saved with Save settings
     categories: [],    // [{ id, name, name_ar, question_count }] sorted by name; name_ar = Arabic name or null
@@ -105,9 +102,6 @@
     settingBotAccuracyOut: byId('setting-bot-accuracy-out'),
     settingBotAccuracyHint: byId('setting-bot-accuracy-hint'),
     botAccuracyMsg: byId('bot-accuracy-msg'),
-    settingAdsEnabled: byId('setting-ads-enabled'),
-    settingAdsClient: byId('setting-ads-client'),
-    settingAdsSlot: byId('setting-ads-slot'),
     settingsMsg: byId('settings-msg'),
     togglesForm: byId('toggles-form'), // Feature toggles panel
     togglesMsg: byId('toggles-msg'),
@@ -442,15 +436,12 @@
     dom.settingDeadOrbit.checked = settings.dead_orbit_enabled === 1; // US-76: a missing row means off
     dom.settingParty.checked = settings.party_enabled === 1; // US-72: a missing row means off
     dom.settingBannerText.value = typeof settings.banner_text === 'string' ? settings.banner_text : BANNER_DEFAULT;
-    dom.settingAdsEnabled.checked = settings.ads_enabled === 1; // a missing row means off
     // CHRISTMAS (US-55): a missing row means off / empty greeting
     dom.settingChristmasTheme.checked = settings.christmas_theme === 1;
     dom.settingAdminUnslop.checked = settings.admin_unslop === 1; // unslop: a missing row means the old UI
     applyAdminDesign(settings.admin_unslop === 1);
     dom.settingChristmasText.value = typeof settings.christmas_banner_text === 'string' ? settings.christmas_banner_text : '';
     fillRamadan(settings); // RAMADAN (US-67, D-85)
-    dom.settingAdsClient.value = typeof settings.ads_client === 'string' ? settings.ads_client : '';
-    dom.settingAdsSlot.value = typeof settings.ads_slot === 'string' ? settings.ads_slot : '';
     state.tournamentPoints = parsePointList(settings.tournament_points); // US-61: "" or missing = none ticked
     renderTournamentPoints();
     setBotAccuracy(settings.bot_accuracy); // US-63
@@ -562,14 +553,7 @@
     if (!bannerText) bannerError = 'Banner text is required.';
     // Array.from counts characters like the server does (an emoji is one, not two)
     else if (Array.from(bannerText).length > BANNER_MAX) bannerError = 'Banner text must be at most ' + BANNER_MAX + ' characters.';
-    const adsEnabled = dom.settingAdsEnabled.checked;
-    const adsClient = dom.settingAdsClient.value.trim();
-    const adsSlot = dom.settingAdsSlot.value.trim();
-    let adsError = '';
-    if (!ADS_CLIENT_PATTERN.test(adsClient)) adsError = 'The publisher ID must look like ca-pub-1234567890123456.';
-    else if (!ADS_SLOT_PATTERN.test(adsSlot)) adsError = 'The ad unit slot ID must be digits only.';
-    else if (adsEnabled && (!adsClient || !adsSlot)) adsError = 'To show ads, enter the publisher ID and the ad unit slot ID.';
-    const errors = [perGame.error, timer.error, bannerError, adsError].filter(Boolean);
+    const errors = [perGame.error, timer.error, bannerError].filter(Boolean);
     if (errors.length) {
       showError(dom.settingsMsg, errors.join('\n'));
       return;
@@ -589,9 +573,6 @@
         crossword_enabled: dom.settingCrossword.checked ? 1 : 0, // US-58
         speed_enabled: dom.settingSpeed.checked ? 1 : 0, // US-59
         party_enabled: dom.settingParty.checked ? 1 : 0, // US-72
-        ads_enabled: adsEnabled ? 1 : 0,
-        ads_client: adsClient,
-        ads_slot: adsSlot,
       });
       fillSettings(saved);
       showSuccess(dom.settingsMsg, 'Settings saved.');

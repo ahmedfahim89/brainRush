@@ -3,7 +3,7 @@
   "short_name": "Mokh Rush",
   "description": "Free Jeopardy-style trivia quiz game for parties, classrooms and family nights, in English and Arabic.",
   "id": "./",
-  "start_url": "./?source=twa",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "theme_color": "#0b1026",

@@ -589,7 +589,6 @@
     playedReset: byId('played-reset'),
     startBtn: byId('start-btn'),
     maintenanceOverlay: byId('maintenance-overlay'),
-    adSlots: { leaderboard: byId('ad-leaderboard') }, // D-41: screen name -> ad slot
     main: document.querySelector('.game-main'),
     // The page behind a popup (header, game, footer): made inert together while a popup is open.
     pageBehind: [document.querySelector('.page-header'), document.querySelector('.game-main'), document.querySelector('.site-footer')]
@@ -776,7 +775,7 @@
         group[key] = document.createElement('div');
         group[key].hidden = true;
       } else if (Object.getPrototypeOf(node) === Object.prototype) {
-        addStandIns(node); // dom.screens, dom.adSlots
+        addStandIns(node); // dom.screens
       }
     });
   }
@@ -1492,237 +1491,14 @@
     document.body.setAttribute('data-screen', name); // CSS: one-screen board layout (FU-03)
     window.scrollTo(0, 0);
     saveState();
-    showAd(name);
-    syncBack();
   }
 
-  // ---------- Ads (D-41) ----------
-  // Google AdSense banner on the Streak leaderboard screen only: never during play, and not on Results,
-  // so the consent message never covers the winner. Off unless the admin turned it on and entered both
-  // IDs; the script (and Google's consent message) loads when the leaderboard first opens.
-
-  const AD_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-  const ads = {
-    config: undefined, // { client, slot } when ads are on, null when off, undefined until settings are known
-    loading: null,     // pending settings.php request
-    script: false,     // adsbygoogle.js tag added
-    failed: false,     // the script could not load (ad blocker, offline)
-  };
-
-  /** This computer: AdSense runs in test mode (placeholder ads, nothing counted). */
+  /** This computer. */
   function isLocalHost() {
     return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   }
 
-  /** Remember the ad settings from settings.php (every settings load calls this). */
-  function setAdConfig(settings) {
-    const on = settings.ads_enabled === 1 && settings.start_game_hidden !== 1
-      && typeof settings.ads_client === 'string' && /^ca-pub-\d{10,20}$/.test(settings.ads_client)
-      && typeof settings.ads_slot === 'string' && /^\d{1,20}$/.test(settings.ads_slot);
-    ads.config = on ? { client: settings.ads_client, slot: settings.ads_slot } : null;
-  }
-
-  /** The ad settings; loaded once here when a restored game skipped the setup screen. */
-  async function loadAdConfig() {
-    if (ads.config !== undefined) return ads.config;
-    if (!ads.loading) {
-      ads.loading = apiGet('settings.php')
-        .then((settings) => {
-          if (isPlainObject(settings)) setAdConfig(settings);
-          else ads.config = null;
-        })
-        .catch(() => { ads.config = null; })
-        .then(() => { ads.loading = null; });
-    }
-    await ads.loading;
-    return ads.config;
-  }
-
-  /**
-   * Add adsbygoogle.js once. It also defines the H5 Games Ads helpers (adBreak/adConfig) so
-   * interstitial or rewarded placements can be added later; none are used yet.
-   */
-  function loadAdScript(config) {
-    if (ads.script) return;
-    ads.script = true;
-    window.adsbygoogle = window.adsbygoogle || [];
-    window.adConfig = window.adConfig || function (o) { window.adsbygoogle.push(o); };
-    window.adBreak = window.adBreak || window.adConfig;
-    const script = document.createElement('script');
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    if (isLocalHost()) script.setAttribute('data-adbreak-test', 'on');
-    script.src = AD_SCRIPT + '?client=' + encodeURIComponent(config.client);
-    script.addEventListener('error', () => {
-      ads.failed = true;
-      Object.keys(dom.adSlots).forEach((key) => { dom.adSlots[key].hidden = true; });
-    });
-    document.head.appendChild(script);
-  }
-
-  /** Show the banner when an ad screen (the Leaderboard) opens; the screen must be visible first. */
-  async function showAd(name) {
-    if (isApp || INTEGRATION) return; // no ads in the Android app (D-43) or the Integration Quiz
-    const slot = dom.adSlots[name];
-    if (!slot) return;
-    if (name === 'leaderboard' && lbBoard !== 'streak') { // US-60: the Speed leaderboard has no ad
-      slot.hidden = true;
-      return;
-    }
-    const config = await loadAdConfig();
-    if (!config || ads.failed || state.screen !== name) return;
-    loadAdScript(config);
-    slot.hidden = false;
-    if (slot.querySelector('ins')) return; // filled once: AdSense does not allow refreshing a unit
-    const ins = document.createElement('ins');
-    ins.className = 'adsbygoogle';
-    ins.style.display = 'block';
-    ins.setAttribute('data-ad-client', config.client);
-    ins.setAttribute('data-ad-slot', config.slot);
-    ins.setAttribute('data-ad-format', 'auto');
-    ins.setAttribute('data-full-width-responsive', 'true');
-    if (isLocalHost()) ins.setAttribute('data-adtest', 'on');
-    slot.appendChild(ins);
-    try {
-      window.adsbygoogle.push({});
-    } catch (err) {
-      slot.hidden = true;
-    }
-  }
-
-  // ---------- Android app (US-40, D-43) ----------
-  // js/app.js (loaded first) tells whether this tab is the Android app and already removed the
-  // header's Admin link and kept the site's links in the app window. Here: no ads, no Admin link in
-  // the setup messages, and the Android Back button closes the open popup or goes back one screen.
-  // The website is unchanged.
-
-  const isApp = window.brainrushApp === true;
-
-  // Android Back. Away from the root (the setup screen without the Streak setup open), one extra
-  // history entry of ours sits on top. Back pops it: popstate runs the screen's own way back, with
-  // its confirm, then history.forward() returns to our entry if the app is still not at the root.
-  // At the root there is no entry, so Back leaves the app. The entry is added only once the page
-  // has had a tap: Chrome's Back skips entries a page adds without one. Known limitation: a game
-  // restored at app start has no entry until the first tap, so Back before any tap leaves the app
-  // (the game stays saved).
-  const BACK_STATE = 'brainrushBack';
-  const back = { armed: false, handling: false, leaving: false };
-
-  function atBackRoot() {
-    return state.screen === 'setup' && (INTEGRATION || !(state.setup && state.setup.streak));
-  }
-
-  /** After a screen change: add our history entry, or drop it at the root. */
-  function syncBack() {
-    if (!isApp || back.handling) return;
-    const away = !atBackRoot();
-    if (away && !back.armed) {
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // on the first tap
-      window.history.pushState({ [BACK_STATE]: true }, '');
-      back.armed = true;
-    } else if (!away && back.armed) {
-      back.armed = false;
-      back.leaving = true;
-      window.history.back();
-    }
-  }
-
-  /** What Back does: the same as the screen's own way back, confirms included. */
-  function goBack() {
-    if (isRoomTakenOpen()) {
-      return;                                        // BUG-52-02: only "Use this tab" leaves it
-    } else if (dom.streakWheel && !dom.streakWheel.hidden) {
-      return;                                        // US-68: the wheel takes a few seconds; Back waits for the question
-    } else if (!dom.coinOverlay.hidden) {
-      finishCoin();                                  // US-62: the coin flip, skipped to its end
-    } else if (isRoomPanelOpen()) {
-      closeRoomPanel();                              // US-52: the share panel, as Close
-    } else if (!dom.doubleOverlay.hidden) {
-      closeDoublePopup();
-    } else if (isReportOpen()) {
-      closeReport();                                 // US-42: the report form, as Cancel
-    } else if (isPickOpen()) {
-      closePicker();                                 // US-61: the match categories popup, as Cancel
-    } else if (isSpeedOverlayOpen()) {
-      onSpeedOverlayBack();                          // US-59: rules or countdown -> no run; Paused -> "End the run now?"
-    } else if (speedOnScreen()) {
-      onSpeedEnd();                                  // US-59: "End the run now?" confirm
-    } else if (state.screen === 'speed') {
-      onSpeedNewGame();                              // US-59: the result -> setup, as New Game
-    } else if (state.screen === 'bracket') {
-      onEndTournament();                             // US-61: "End the tournament?" confirm
-    } else if (state.screen === 'match') {
-      onMatchContinue();                             // US-61: the match result, as Continue
-    } else if (state.screen === 'tresults') {
-      onTourneyNewGame();                            // US-61: setup, as New game
-    } else if (state.screen === 'final') {
-      onFinalBack();                                 // final round (US-44): offer -> board, wagers -> ask
-    } else if (state.screen === 'question') {
-      if (finalOnScreen()) {                         // final round question (US-44)
-        onFinalLeave();                              // "Stop the final round?" confirm
-      } else if (dailyOnScreen()) {                  // Daily Challenge (US-43)
-        if (daily.current.picked !== null) onDailyNext(); // answered: on, as Next
-        else onDailyLeave();                         // "Leave today's Daily Challenge?" confirm
-      } else if (!streakOnScreen()) confirmBackToBoard(); // "Back to Board", after a confirm
-      else if (isStreakPending(streak)) onChanceEnd();  // US-54: Back in the second-chance popup is See results
-      else if (streak.over) onStreakNext();          // lost run: on to the leaderboard, as Next
-      else onStreakEnd();                            // "End the run now?" confirm
-    } else if (state.screen === 'daily') {
-      onDailyNewGame();                              // the Daily result: back to setup, as New Game
-    } else if (state.screen === 'crossword') {
-      onCrosswordBack();                             // US-58: back to setup, progress kept, no confirm
-    } else if (state.screen === 'board') {
-      endGame();                                     // D-09 confirm while questions are left
-    } else if (state.screen === 'results') {
-      newGame();
-    } else if (state.screen === 'leaderboard') {
-      if (leaderboardResult && lbBoard === 'streak') onLeaderboardNewGame(); // asks first if the streak was not saved
-      else onLeaderboardBack();                      // US-60: the Speed board goes back to its result or setup
-    } else if (state.setup && state.setup.streak) {
-      onStreakCancel();
-    }
-  }
-
-  /**
-   * Back on a board question: a Back press is easily made by mistake and an opened question can
-   * never be reopened (D-06), so ask first. Cancel keeps the question open; its timer runs on.
-   */
-  function confirmBackToBoard() {
-    const cur = state.game && state.game.current;
-    if (!cur || botAnswerPending(state.game)) return; // US-62: the bot's question closes once it is scored
-    const text = Object.keys(cur.marks).length ? t('question.leaveMarked') : t('question.leaveUnmarked');
-    if (!window.confirm(text)) return;
-    if (state.game && state.game.current === cur) backToBoard();
-  }
-
-  function onPopState(event) {
-    if (event.state && event.state[BACK_STATE]) return; // our history.forward()
-    if (back.leaving) { // our history.back() at the root
-      back.leaving = false;
-      return;
-    }
-    if (!back.armed) return;
-    back.armed = false;
-    back.handling = true;
-    try {
-      goBack();
-    } finally {
-      back.handling = false;
-    }
-    if (!atBackRoot()) { // a confirm was cancelled, or one screen back is not the root yet
-      back.armed = true;
-      window.history.forward();
-    }
-  }
-
-  function initApp() {
-    if (!isApp) return;
-    if (window.history.state && window.history.state[BACK_STATE]) back.armed = true; // reloaded on our entry
-    window.addEventListener('popstate', onPopState);
-    document.addEventListener('click', syncBack); // a restored game screen gets its entry on the first tap
-  }
-
-  /** Offline page (US-40, D-43): sw.js shows offline.html when a page cannot load. Errors are ignored. */
+  /** sw.js shows offline.html when a page cannot load, and keeps the join page (US-52). Errors are ignored. */
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
@@ -2146,9 +1922,7 @@
   function renderNotEnough() {
     clear(dom.catWarning);
     dom.catWarning.appendChild(document.createTextNode(t('cat.notEnoughStart')));
-    // No link to the admin page in the Android app (US-40); the word stays so the sentence reads on
-    const admin = t('nav.admin');
-    dom.catWarning.appendChild(isApp ? document.createTextNode(admin) : h('a', { href: 'admin.html', text: admin }));
+    dom.catWarning.appendChild(h('a', { href: 'admin.html', text: t('nav.admin') }));
     dom.catWarning.appendChild(document.createTextNode(t('cat.notEnoughEnd')));
     dom.catWarning.hidden = false;
   }
@@ -2194,8 +1968,7 @@
     clear(dom.loadMsg);
     dom.loadMsg.className = 'msg msg-error';
     dom.loadMsg.appendChild(h('span', { text: text() + ' ' }));
-    // No link to the admin page in the Android app (US-40)
-    if (withAdminLink && !isApp) dom.loadMsg.appendChild(h('a', { href: 'admin.html', text: t('load.openAdmin') }));
+    if (withAdminLink) dom.loadMsg.appendChild(h('a', { href: 'admin.html', text: t('load.openAdmin') }));
     if (withRetry) {
       dom.loadMsg.appendChild(h('button', {
         type: 'button',
@@ -2240,7 +2013,6 @@
         ? settings.categories_per_game : null;
       s.timerDefault = Number.isInteger(settings.timer_seconds) ? settings.timer_seconds : null;
       renderBanner(settings);
-      setAdConfig(settings);
       s.maintenance = settings.start_game_hidden === 1;
       s.helpersOn = settings.helpers_enabled !== 0; // a missing row means on
       s.phoneHelpersOn = settings.phone_helpers_enabled === 1; // US-64: a missing row means off
@@ -2277,7 +2049,7 @@
 
   /**
    * Integration Quiz setup: only the default timer comes from the settings. No categories, played
-   * bar, banner, ads or maintenance screen (the page has none of them).
+   * bar, banner or maintenance screen (the page has none of them).
    */
   async function loadQuizSetup() {
     const s = state.setup;
@@ -3248,9 +3020,8 @@
 
   /**
    * The question text in its language (board game and Streak Challenge). Arabic text is marked
-   * translate="no" (US-40): otherwise Chrome offers "Translate page?" over the question, and in
-   * the Android app that sheet also takes the first Back press. The same goes for every Arabic
-   * answer, choice and label below.
+   * translate="no": otherwise Chrome offers "Translate page?" over the question. The same goes for
+   * every Arabic answer, choice and label below.
    */
   function renderQuestionText(text, arabic) {
     dom.qText.textContent = text;
@@ -4040,7 +3811,6 @@
     dom.streakBlock.hidden = !s.streak;
     renderControlBlock(); // US-52
     updateStartButton();
-    syncBack(); // Android Back closes the Streak setup (US-40)
   }
 
   /** "Streak Challenge (solo)": open the challenger name field (prefilled from the player's name). */
@@ -5480,14 +5250,6 @@
     else onStreakEnd();
   }
 
-  /** Android Back on an open question (US-40): leave after a confirm; the questions left score 0. */
-  function onDailyLeave() {
-    if (!dailyOnScreen() || daily.current.picked !== null) return;
-    if (!window.confirm(t('daily.leave'))) return;
-    if (!dailyOnScreen() || daily.current.picked !== null) return; // the time ran out meanwhile
-    finishDaily();
-  }
-
   /** End a run where it stands: the questions not answered yet score 0 (wrong). */
   function closeDaily(run) {
     while (run.results.length < run.questions.length) run.results.push(false);
@@ -5822,10 +5584,6 @@
     if (dom.speedOverlay.hidden !== open) return; // already in that state
     dom.speedOverlay.hidden = !open;
     setPageInert(open); // keyboard focus stays on the card
-  }
-
-  function isSpeedOverlayOpen() {
-    return !dom.speedOverlay.hidden;
   }
 
   /** The name step (US-60): every run asks, prefilled; the rules show above it every time. */
@@ -6239,7 +5997,7 @@
     if (document.hidden) pauseSpeed();
   }
 
-  /** End run (or Android Back): the clock is frozen while the confirm is open. */
+  /** End run: the clock is frozen while the confirm is open. */
   function onSpeedEnd() {
     if (!speedOnScreen() || speedPhase === 'over' || speedPhase === 'paused') return;
     const wasLive = speedPhase === 'live';
@@ -7824,56 +7582,6 @@
     openFinalOffer(f.round + 1, f.usedIds.slice());
   }
 
-  /**
-   * Android Back on the final question (US-40): ask, then the results; anyone not scored keeps their
-   * score. Everyone marked and still tied asks too, as it skips the next round (FU-34, D-52 b).
-   */
-  function onFinalLeave() {
-    if (!finalOnScreen()) return;
-    const g = state.game;
-    if (isMatch(g)) { // US-61 (D-77 f): close the question after a confirm; a level match plays on
-      if (!window.confirm(t('tournament.goalLeave'))) return;
-      if (!finalOnScreen() || state.game !== g) return;
-      if (isTiedAtTop(g)) nextFinalRound();
-      else finishFinal();
-      return;
-    }
-    const unscored = g.contestants.some((c) => !hasOwn(g.final.marks, String(c.id)));
-    if (unscored && !window.confirm(t('final.leave.' + MODES[g.mode].key))) return;
-    if (!unscored && isTiedAtTop(g) && !window.confirm(t('final.leaveTied'))) return;
-    if (phoneBetsHidden(g.final)) { // US-65: the marked contestants' bets count; the others keep their score
-      phoneRevealBets(finishFinal);
-      return;
-    }
-    finishFinal();
-  }
-
-  /**
-   * Android Back on the Golden Goal screen: the first offer goes back to the board (undoes End Game);
-   * a repeat offer goes to the results, as Skip (the board is over); the bets ask first.
-   */
-  function onFinalBack() {
-    const g = state.game;
-    const f = g && g.final;
-    if (!f || isMatch(g)) return; // US-61 (D-77 f): ignored on the offer and the bets of a match
-    if (f.stage === 'offer') {
-      g.final = null;
-      if (f.round > 1) {
-        showResults();
-        return;
-      }
-      renderGame();
-      showScreen('board');
-      armBotTurn(); // US-69: AI Roulette's bot picks again if it is its turn
-      return;
-    }
-    if (!window.confirm(t('final.backConfirm'))) return;
-    if (state.game !== g || g.final !== f || state.screen !== 'final') return;
-    if (phoneOn()) phoneCloseBets(f); // US-65: no more bets on the phones
-    g.final = null;
-    showResults();
-  }
-
   function bindFinalEvents() {
     dom.finalPlay.addEventListener('click', onFinalPlay);
     dom.finalSkip.addEventListener('click', onFinalSkip);
@@ -8349,7 +8057,7 @@
     if (first) first.focus();
   }
 
-  /** Cancel, Escape or Android Back: back to the bracket, nothing started. */
+  /** Cancel or Escape: back to the bracket, nothing started. */
   function closePicker() {
     if (!isPickOpen()) return;
     dom.pickOverlay.hidden = true;
@@ -9275,7 +8983,7 @@
     dom.reportReasons[0].focus();
   }
 
-  /** Cancel, Close, Escape or Android Back. A report still being sent is not cancelled. */
+  /** Cancel, Close or Escape. A report still being sent is not cancelled. */
   function closeReport() {
     if (!isReportOpen()) return;
     dom.reportOverlay.hidden = true;
@@ -10708,7 +10416,6 @@
     bindEvents();
     initReadAloud();
     initSoundButton();
-    initApp();
     registerServiceWorker();
     // The Integration Quiz restores only its own run: the board game and the Daily Challenge are index.html's.
     let saved = INTEGRATION ? null : loadState();

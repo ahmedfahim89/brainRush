@@ -1,4 +1,4 @@
-// Mokh Rush service worker (US-40, D-43): an offline page, and the Phone buzzer join page (US-52).
+// Mokh Rush service worker: an offline page, and the Phone buzzer join page (US-52).
 // It lives at the site root (not in js/), because the pre-commit hook gives every js/*.js a
 // content-hashed name and a service worker needs a fixed URL; its scope is this folder.
 // - Install: cache offline.html (in a versioned cache; activate deletes older ones).
